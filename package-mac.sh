@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+name=Bentriarch-0.10.0-Apple-Silicon
+stage=$(mktemp -d build/package.XXXXXX)
+folder="$stage/$name"
+mkdir "$folder"
+plugin="$folder/Bentriarch.vst3"
+ditto build-universal/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3 "$plugin"
+binary="$plugin/Contents/MacOS/Bentriarch"
+if [[ $(lipo -archs "$binary") != arm64 ]]; then
+  lipo "$binary" -thin arm64 -output "$stage/thin"
+  mv "$stage/thin" "$binary"
+fi
+codesign --force --sign - "$plugin"
+cp build/Bentriarch-10.wav "$folder/Listen.wav"
+cp docs/Mac-test.txt "$folder/Read me.txt"
+cp vendor/JUCE/LICENSE.md "$folder/JUCE-LICENSE.md"
+ditto -c -k --keepParent "$folder" "$stage/$name.zip"
+ditto -x -k "$stage/$name.zip" "$stage/extract"
+testplugin="$stage/extract/$name/Bentriarch.vst3"
+codesign --verify --strict --deep "$testplugin"
+otool -arch arm64 -l "$testplugin/Contents/MacOS/Bentriarch" | grep -A5 LC_BUILD_VERSION > evidence/mac-target.txt
+build/PluginCheck_artefacts/Release/PluginCheck "$testplugin" > evidence/package-check.txt
+cp "$stage/$name.zip" build/
+shasum -a 256 "build/$name.zip" > evidence/package-sha256.txt
+cat evidence/mac-target.txt evidence/package-check.txt

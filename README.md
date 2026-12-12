@@ -7,7 +7,7 @@
 
 Use the on-screen keyboard or click it to focus and play A S D F G H J K plus W E T Y U. Connect an external MIDI keyboard before launch and select its input from the top menu. Choose Initial saw or Tidal, then adjust waveform, mono/duo/four-note mode and the eight knobs. Save copy writes a new .bent file under ~/Library/Bentriarch/Presets. Changing presets or saving restarts the audio engine and cuts tails. The meter shows the larger channel peak. The live knob display uses MIDI-scaled values and does not mirror external CC edits in real time.
 
-[Keyboard callback test](evidence/play.txt) and [sample-accurate preset recall tests](evidence/recall.txt). The standalone window has no FL Studio plugin target yet. MIDI velocity currently gates notes at fixed gain. CC64 controls sustain, CC80 selects mono, duo or four-note priority in three equal bands and CC81 selects saw, square, triangle, sine or pulse in five bands. Pitch and modulation wheels are performance inputs. The paraphonic voices share envelopes and filters.
+[Keyboard callback test](evidence/play.txt) and [sample-accurate preset recall tests](evidence/recall.txt). The separate VST3 target has passed local host checks. FL Studio validation remains open. MIDI velocity currently gates notes at fixed gain. CC64 controls sustain, CC80 selects mono, duo or four-note priority in three equal bands and CC81 selects saw, square, triangle, sine or pulse in five bands. Pitch and modulation wheels are performance inputs. The paraphonic voices share envelopes and filters.
 
 ## Sound Lab command line
 
@@ -207,3 +207,22 @@ Each line contains a source, destination and signed depth from −1 to 1. Lines 
 Send CC102 with the source index, CC103 with the destination index and CC104 with the signed depth (0 inverted, 64 disconnected, 127 full positive). CC105 at 127 clears all routes. The instrument combines channels and uses one shared selection. Existing wheel and pitch-bend behavior remains active. Destination sums are limited to ±1 and smoothed with a 4 ms time constant. The matrix runs on the audio thread with fixed storage. File parsing and printing run outside the callback.
 
 [Tests](evidence/matrix.txt) cover all 72 inverted connections in isolation, smoothing, disconnects, invalid files, serialization and a three-rate stress sweep with all routes at both extremes. The live loopback sets triangle to spacing at −0.5 and verifies the stored depth. This stage provides control routing only. Audio cabling and a graphical patch panel remain open.
+
+## Bentriarch VST3 · 0.10.0
+
+The VST3 is a separate stereo instrument with an on-screen keyboard, eight rotary controls, waveform, voice mode and Ember. The host persists these eleven parameters. Incoming note events are applied at their sample offsets. Control automation updates once per block. Host MIDI accepts pitch bend, wheel, sustain and note release commands. Link hardware knobs to plugin parameters through your host. Note velocity currently gates a fixed level. The standalone patch matrix, full .bent file loader and standalone preset browser are not exposed in this first plugin.
+
+[Listen to the comparison](build/Bentriarch-10.wav). The first eight seconds are the initial four-oscillator saw, followed by the same phrase RMS matched with [Ember](patches/Ember.bent). To reproduce the second pass in the VST3, select the saw, enable Ember and set cutoff to 620 Hz, resonance to 58%, drive to 2.4 and delay to 34%. Ember adds octave layering, drift, contour, opposite stereo motion and cross-feedback. Both passes are software. No hardware fidelity score is implied.
+
+    cmake --build build --config Release --target BentriarchSynth_VST3 PluginCheck -j 6
+    build/PluginCheck_artefacts/Release/PluginCheck build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3
+
+[Installed plugin tests](evidence/installed-plugin.txt) use an independent local JUCE host process. It discovers the bundle, schedules overlapping notes and releases, checks for premature audio, automates cutoff, restores state in fresh instances, compares rendered samples and constructs an editor. Tests cover seven buffer lengths per rate. These results do not demonstrate FL Studio compatibility.
+
+### Apple Silicon test package
+
+    cmake -S . -B build-universal -G Xcode -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+    cmake --build build-universal --config Release --target BentriarchSynth_VST3 -j 6
+    bash package-mac.sh
+
+The packaging script selects the ARM64 slice, signs locally, archives the bundle with listening example and [instructions](docs/Mac-test.txt), then extracts it and repeats the host tests. The deployment target is a build setting. Compatibility on older macOS versions remains untested. This development package lacks Developer ID signing and notarization. Confirm applicable JUCE terms before distribution.

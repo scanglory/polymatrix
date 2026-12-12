@@ -1,5 +1,7 @@
+#include "Ember.h"
 #include "Engine.h"
 #include "PatchFile.h"
+#include "Preset.h"
 #include <fstream>
 #include <iostream>
 #include <vector>
@@ -9,7 +11,47 @@ int renderDemo(int version) {
   constexpr int rate = 48000;
   std::vector<float> audio;
   float peak = 0;
-  if (version == 9) {
+  if (version == 10) {
+    for (bool ember : {false, true}) {
+      Engine e(rate, .155f);
+      e.candidate = 1;
+      e.factor = 4;
+      e.amp.curved = e.contour.curved = true;
+      applyEmber(e, ember);
+      if (ember) {
+        e.cutoff = 620;
+        e.res = .58f;
+        e.drive = 2.4f;
+        e.delay = .34f;
+        std::ofstream preset("build/Ember.bent");
+        preset << presetText(e);
+      }
+      constexpr int notes[] = {45, 52, 57, 60, 47, 55, 59, 62, 43, 50, 55, 59};
+      auto begin = audio.size();
+      double energy = 0;
+      for (int n = 0; n < 8 * rate; ++n) {
+        for (int j = 0; j < 12; ++j) {
+          if (n == j * rate / 2)
+            e.on(notes[j]);
+          if (n == j * rate / 2 + rate * 3 / 4)
+            e.off(notes[j]);
+        }
+        for (float v : e.tick()) {
+          if (!std::isfinite(v))
+            return 1;
+          energy += double(v) * v;
+          audio.push_back(v);
+        }
+      }
+      if (energy < 1)
+        return 2;
+      float gain = std::sqrt((audio.size() - begin) / energy);
+      for (size_t i = begin; i < audio.size(); i++) {
+        audio[i] *= gain;
+        peak = std::max(peak, std::abs(audio[i]));
+      }
+    }
+  } else if (version == 9) {
     Matrix tidal;
     std::ifstream input("patches/tidal.matrix");
     if (!readPatch(input, tidal))
@@ -104,7 +146,8 @@ int renderDemo(int version) {
     }
   if (peak < .01f)
     return 2;
-  std::ofstream out("build/Bentriarch-0" + std::to_string(version) + ".wav",
+  std::ofstream out("build/Bentriarch-" + std::string(version < 10 ? "0" : "") +
+                        std::to_string(version) + ".wav",
                     std::ios::binary);
   auto put = [&](uint32_t n, int count = 4) {
     out.write(reinterpret_cast<char *>(&n), count);
@@ -126,4 +169,6 @@ int renderDemo(int version) {
   return out.good() ? 0 : 3;
 }
 
-int main() { return renderDemo(7) || renderDemo(8) || renderDemo(9); }
+int main() {
+  return renderDemo(7) || renderDemo(8) || renderDemo(9) || renderDemo(10);
+}

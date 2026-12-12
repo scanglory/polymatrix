@@ -4,3 +4,6 @@ tar[g]et_compile_definitions\(Soun[d]Lab PRI[V]ATE JUCE_USE_CURL=0 JUCE_WEB_BROW
 tar[g]et_sources\(Bentriarc[h]App PRI[V]ATE Play\.cpp\)$
 tar[g]et_link_libraries\(Bentriarc[h]App PRI[V]ATE juce::juce_audio_utils\)$
 tar[g]et_compile_definitions\(Bentriarc[h]App PRI[V]ATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0\)$
+tar[g]et_sources\(BentriarchSynth PRI[V]ATE Plugin\.cpp\)$
+tar[g]et_sources\(PluginCheck PRI[V]ATE PluginCheck\.cpp\)$
+tar[g]et_compile_definitions\(PluginCheck PRI[V]ATE JUCE_PLUGINHOST_VST3=1\)$

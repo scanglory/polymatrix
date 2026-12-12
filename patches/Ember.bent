@@ -1,0 +1,57 @@
+Bentriarch 1
+duty 0.155000001
+voices 4
+candidate 1
+factor 4
+sourceFactor 4
+route 2
+wave 0
+count 4
+harmonicTop 1
+cutoff 620
+res 0.579999983
+res2 -1
+tracking 0
+drive 2.4000001
+noise 0
+drift 2.5
+detune 3
+envAmount 2.79999995
+spacing 0.349999994
+delay 0.340000004
+feedback 0.449999988
+depthMs 2
+timeMs 312
+spacingMs -77
+pingPong 1
+multiTrigger 0
+resetPhase 0
+amp.attack 0.00800000038
+amp.decay 0.150000006
+amp.sustain 0.75999999
+amp.release 0.180000007
+amp.curved 1
+contour.attack 0.0250000004
+contour.decay 0.349999994
+contour.sustain 0.25
+contour.release 0.200000003
+contour.curved 1
+mod.rateHz 5
+mod.auxHz 0.310000002
+mod.pitchCents 35
+mod.filterOctaves 0
+mod.auxOctaves 0.360000014
+mod.pwm 0.0649999976
+mod.group 0
+cents[0] -1200
+cents[1] -5
+cents[2] 6
+cents[3] 1200
+gain[0] 0.649999976
+gain[1] 1
+gain[2] 0.860000014
+gain[3] 0.379999995
+matrix
+triangle spacing 0.209999993
+filter_env drive 0.239999995
+end

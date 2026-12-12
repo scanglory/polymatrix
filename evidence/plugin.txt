@@ -1,0 +1,7 @@
+Found Bentriarch 0.10.0
+Buffer sweep 32/64/127/128/256/512/1024 PASS
+44100 Hz PASS including Ember recall, 866 state bytes, 960x410 editor
+Buffer sweep 32/64/127/128/256/512/1024 PASS
+48000 Hz PASS including Ember recall, 866 state bytes, 960x410 editor
+Buffer sweep 32/64/127/128/256/512/1024 PASS
+96000 Hz PASS including Ember recall, 866 state bytes, 960x410 editor
