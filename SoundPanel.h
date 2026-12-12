@@ -5,7 +5,7 @@ struct SoundPanel final : Component {
   std::array<Slider, 18> knobs;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> menus;
   std::vector<std::unique_ptr<State::SliderAttachment>> dials;
-  SoundPanel(State &state) {
+  SoundPanel(State &state, std::atomic<float> *extended) {
     auto bind = [&](int index, String id, Colour tint, String unit) {
       auto &k = knobs[index];
       addAndMakeVisible(k);
@@ -17,10 +17,16 @@ struct SoundPanel final : Component {
       k.setColour(Slider::rotarySliderFillColourId, tint);
       dials.push_back(std::make_unique<State::SliderAttachment>(state, id, k));
       auto scale = unit == "%" ? 100. : 1.;
-      k.textFromValueFunction = [scale, unit](double x) {
+      double limit = unit == " ms" ? details[index - 8].hi : 0;
+      k.textFromValueFunction = [scale, unit, extended, limit](double x) {
+        if (limit)
+          x = envelopeMs(x, limit, extended->load() > .5f);
         return String(x * scale, unit == " oct" ? 2 : 0) + unit;
       };
-      k.valueFromTextFunction = [scale](const String &s) {
+      k.valueFromTextFunction = [scale, extended, limit](const String &s) {
+        if (limit)
+          return envelopeMs(s.getDoubleValue(), limit, extended->load() > .5f,
+                            true);
         return s.getDoubleValue() / scale;
       };
       k.updateText();

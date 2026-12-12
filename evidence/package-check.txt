@@ -1,15 +1,18 @@
 Native editor expansion and 72 zero-depth defaults PASS
-Found Bentriarch 0.11.0
+Found Bentriarch 0.12.0
 Signed sine-to-cutoff automation and cable recall PASS
 Four oscillators, mixer and envelope audio recall PASS
 Buffer sweep 32/64/127/128/256/512/1024 PASS
-44100 Hz PASS including Ember recall, 5448 state bytes, 960x410 editor
+44100 Hz PASS including Ember recall, 6204 state bytes, 960x410 editor
 Signed sine-to-cutoff automation and cable recall PASS
 Four oscillators, mixer and envelope audio recall PASS
 26 individual Sound controls affect the render PASS
+Split and independent resonance channel isolation, drone, filter, trigger, tune, tracking, glide and level PASS
+Legato versus separated glide, 10 s release recall and live filter transitions PASS
+120 BPM host eighth note matches 250 ms free delay, spacing and ping pong PASS
 Buffer sweep 32/64/127/128/256/512/1024 PASS
-48000 Hz PASS including Ember recall, 5448 state bytes, 960x410 editor
+48000 Hz PASS including Ember recall, 6204 state bytes, 960x410 editor
 Signed sine-to-cutoff automation and cable recall PASS
 Four oscillators, mixer and envelope audio recall PASS
 Buffer sweep 32/64/127/128/256/512/1024 PASS
-96000 Hz PASS including Ember recall, 5448 state bytes, 960x410 editor
+96000 Hz PASS including Ember recall, 6204 state bytes, 960x410 editor

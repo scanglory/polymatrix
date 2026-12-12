@@ -30,6 +30,9 @@ struct Engine {
   float feedback = 0.45f, depthMs = 2.0f;
   float timeMs = 312, spacingMs = -77;
   bool pingPong = false, multiTrigger = false;
+  int vcaMode = 0;
+  float volume = 1, glideMs = 0;
+  bool legatoGlide = false;
   bool resetPhase = false; // first note after complete release only
 
   struct ADSR {
@@ -141,7 +144,7 @@ struct Engine {
     }
     erase(midi);
     notes[held++] = midi;
-    assign();
+    assign(held > 1);
   }
   void off(int midi) noexcept {
     if (!held)
@@ -190,7 +193,14 @@ struct Engine {
       float offset = bendCents + cents[i] + motion.cents[i] +
                      (n == 1 ? 0 : spread * (2.f * i / (n - 1) - 1)) +
                      wander * std::sin(tau * lfo[i]);
-      float hz = 440 * std::exp2((pitch[i] - 69 + offset * 0.01f) / 12);
+      if (remainingGlide[i] > 0 && glideMs > 0) {
+        glidePitch[i] += (pitch[i] - glidePitch[i]) / remainingGlide[i];
+        --remainingGlide[i];
+      } else {
+        remainingGlide[i] = 0;
+        glidePitch[i] = pitch[i];
+      }
+      float hz = 440 * std::exp2((glidePitch[i] - 69 + offset * 0.01f) / 12);
       steps[i] = smooth(increment[i], std::clamp(hz * dt, 1e-7f, 0.45f)) / os;
       smooth(level[i], i < n ? gain[i] : 0.f);
     }
@@ -265,18 +275,49 @@ struct Engine {
     float r = std::clamp(smooth(peak, res) + patch[8], 0.f, 1.f);
     float r2 =
         std::clamp(smooth(peak2, res2 < 0 ? res : res2) + patch[9], 0.f, 1.f);
-    float a = left.tick(x, std::clamp(f, 20.f, rate * 0.44f), r, rate,
-                        candidate, factor, route != 2);
-    float b = right.tick(route == 0 ? a : x, std::clamp(g, 20.f, rate * 0.44f),
-                         r2, rate, candidate, factor);
-    if (route == 0)
-      a = b;
-    // Identical oversampling on both branches gives matched FIR delay.
-    if (route == 1)
-      a = b = (a + b) * 0.5f;
-    std::array<float, 2> out{a * amplitude, b * amplitude};
+    // A high-pass state cannot be reused as a low-pass state. Fade from the
+    // running pair to a fresh pair. Coalesce further switches during the fade.
+    if (first)
+      activeRoute = route;
+    if (activeRoute != route && fadeRemaining == 0) {
+      oldLeft = left;
+      oldRight = right;
+      previousRoute = activeRoute;
+      activeRoute = route;
+      left = {};
+      right = {};
+      fadeRemaining = fadeLength;
+    }
+    auto filtered = [&](Filter &filter1, Filter &filter2, int mode) {
+      float a = filter1.tick(x, std::clamp(f, 20.f, rate * 0.44f), r, rate,
+                             candidate, factor, mode != 2);
+      float b =
+          filter2.tick(mode == 0 ? a : x, std::clamp(g, 20.f, rate * 0.44f), r2,
+                       rate, candidate, factor);
+      if (mode == 0)
+        a = b;
+      // Identical oversampling on both branches gives matched FIR delay.
+      if (mode == 1)
+        a = b = (a + b) * 0.5f;
+      return std::array<float, 2>{a, b};
+    };
+    auto [a, b] = filtered(left, right, activeRoute);
+    if (fadeRemaining) {
+      auto old = filtered(oldLeft, oldRight, previousRoute);
+      float blend = float(fadeRemaining--) / fadeLength;
+      a = std::lerp(a, old[0], blend);
+      b = std::lerp(b, old[1], blend);
+    }
+    float split = smooth(splitMix, vcaMode == 1 ? 1.f : 0.f);
+    float drone = smooth(droneMix, vcaMode == 2 ? 1.f : 0.f);
+    std::array<float, 2> out{
+        a * std::lerp(std::lerp(amplitude, shape, split), 1.f, drone),
+        b * std::lerp(amplitude, 1.f, drone)};
     delayLine.process(out, delay + patch[10], feedback + patch[11], depthMs,
                       timeMs, spacingMs, pingPong);
+    float gainOut = smooth(master, volume);
+    for (auto &sample : out)
+      sample *= gainOut;
     first = false;
     return out;
   }
@@ -347,17 +388,30 @@ private:
         return;
       }
   }
-  void assign() noexcept {
+  void assign(bool connected = true) noexcept {
     // Last-note priority, duplicate active pitches across spare oscillators.
     trackingNote = notes[held - 1];
     int voices = std::min({held, voicesMode, std::clamp(count, 1, 4)});
     for (int i = 0; i < 4; ++i) {
       int slot = voicesMode == 2 && voices == 2 ? i / 2 : i % voices;
-      pitch[i] = notes[held - voices + slot];
-      if (amp.value == 0)
+      float target = notes[held - voices + slot];
+      if (!played || target != pitch[i] || (!connected && legatoGlide)) {
+        remainingGlide[i] = played && (!legatoGlide || connected)
+                                ? int(rate * glideMs * .001f)
+                                : 0;
+        pitch[i] = target;
+        if (!remainingGlide[i])
+          glidePitch[i] = target;
+      }
+      if (amp.value == 0 && !remainingGlide[i] && vcaMode != 2)
         increment[i] = 440 * dt * std::exp2((pitch[i] - 69) / 12);
     }
+    played = true;
   }
+  bool played = false;
+  std::array<int, 4> remainingGlide{};
+  std::array<float, 4> glidePitch{69, 69, 69, 69};
+  float splitMix = 0, droneMix = 0, master = 1;
   std::array<float, 4> pitch{69, 69, 69, 69}, increment{}, lfo{}, level{};
   std::array<std::array<float, 5>, 4> blendWeights{};
   std::array<double, 4> phase{};
@@ -397,7 +451,9 @@ private:
     }
   } guard;
   Decimator sourceInner, sourceMiddle, sourceOuter;
-  Filter left{}, right{};
+  Filter left{}, right{}, oldLeft{}, oldRight{};
+  const int fadeLength = std::max(1, int(rate * .006f));
+  int activeRoute = 2, previousRoute = 2, fadeRemaining = 0;
   int trackingNote = 57;
   float trackOctaves = 0, peak2 = 0;
   StereoDelay delayLine;

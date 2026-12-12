@@ -1,6 +1,8 @@
-Bentriarch 0.11.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.12.0 | Apple Silicon Mac | Private development test
 
-The 16-second WAV plays the same phrase twice. The first eight seconds use the initial saw. The second eight use Ember, with cutoff 620 Hz, resonance 0.58, drive 2.4 and delay 0.34. Both are software renders, RMS matched. No hardware reference is included.
+Flow.wav plays one phrase three times. At 0 s hear the base patch, at 5 s add legato glide, key tracking, Split and independent resonance, and at 10 s add ping pong delay. All three use one output gain.
+
+The 16-second Listen.wav plays the same phrase twice. The first eight seconds use the initial saw. The second eight use Ember, with cutoff 620 Hz, resonance 0.58, drive 2.4 and delay 0.34. Both are software renders, RMS matched. No hardware reference is included.
 
 The instrument is a stereo VST3. Run FL Studio natively on an M-series Mac. The plugin targets macOS 12 or later. Only the development Mac has been tested. This build is ad hoc signed and has no Apple notarization. If macOS blocks it, stop and record the exact message. Leave security settings intact.
 
@@ -8,7 +10,8 @@ The instrument is a stereo VST3. Run FL Studio natively on an M-series Mac. The 
 2. Start FL Studio. Open Options > Manage plugins and run Find installed plugins or Find more plugins with verification enabled. Add Bentriarch as an instrument to a blank test project.
 3. Play an overlapping C–E–G pattern in the Piano Roll. Check note release in Mono, Duo and Four notes. Drag Cutoff while playing. Enable Ember and try the values above. Automate Cutoff and render a short WAV.
 4. Open Sound. Set oscillator 2 to Triangle, 4 ft and 50% level. Turn Filter Amount up and try a slower filter attack. Global follows the main waveform. Open Patch and drag Sine LFO to Cutoff. Drag the cable vertically to adjust its depth, hold Shift for fine changes, then try Invert and Undo. Save the test project as a new FLP, close it, reopen it and compare both panels and playback. The host stores instrument parameters and routes. The standalone .bent file browser is separate.
-5. For a MIDI-capable Juno, connect its MIDI output to the Mac via supported USB MIDI or a MIDI interface. In Options > MIDI settings, enable the input. Select the Bentriarch channel. Test notes, sustain, pitch bend and the modulation lever. Knobs may need FL Studio controller links.
+5. Open Flow. Set the host to 120 BPM. Set Delay to 35%, Clock to 1/8, Spacing in Stereo Delay to 0 ms and Motion to 0 ms. Both times should read 250 ms. Select Independent resonance and change Res 2. Test Split with different envelope releases. Drone sustains sound without a key, so lower Volume before trying it and return to Amp envelope afterwards. Save and reopen.
+6. For a MIDI-capable Juno, connect its MIDI output to the Mac via supported USB MIDI or a MIDI interface. In Options > MIDI settings, enable the input. Select the Bentriarch channel. Test notes, sustain, pitch bend and the modulation lever. Knobs may need FL Studio controller links.
 
 Report macOS and FL Studio versions, sample rate, buffer size, plugin scan result, saved-state result and any errors. Juno model and connection are useful if testing MIDI.
 

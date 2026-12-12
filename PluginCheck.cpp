@@ -8,7 +8,7 @@ void check(bool pass, const char *label) {
 }
 int main(int argc, char **argv) try {
   ScopedJuceInitialiser_GUI init;
-  check(argc == 2, "Pass the VST3 bundle path");
+  check(argc == 2 || argc == 3, "Pass the VST3 bundle path");
   {
     std::unique_ptr<AudioProcessor> native(createPluginFilter());
     std::unique_ptr<AudioProcessorEditor> editor(
@@ -33,6 +33,7 @@ int main(int argc, char **argv) try {
         }
       check(false, "missing panel");
     };
+    toggle("Flow");
     toggle("Sound");
     int checked = 0;
     for (auto *param : native->getParameters()) {
@@ -185,6 +186,38 @@ int main(int argc, char **argv) try {
           "oscillator and envelope recall");
     std::cout << "Four oscillators, mixer and envelope audio recall PASS"
               << std::endl;
+    if (argc == 3 && String(argv[2]) != "demo") {
+      auto file = [&](String suffix) {
+        return File::getCurrentWorkingDirectory().getChildFile(
+            "build/v11-" + String(rate) + suffix);
+      };
+      auto audioBytes = customAudio.size() * sizeof(float);
+      if (String(argv[2]) == "export11") {
+        check(list[0]->version == "0.11.0", "legacy version");
+        check(
+            file(".state").replaceWithData(customState.getData(),
+                                           customState.getSize()) &&
+                file(".audio").replaceWithData(customAudio.data(), audioBytes),
+            "legacy export");
+        continue;
+      }
+      MemoryBlock prior, samples;
+      check(file(".state").loadFileAsData(prior) &&
+                file(".audio").loadFileAsData(samples),
+            "legacy fixture");
+      auto migrated = create();
+      for (auto *param : migrated->getParameters())
+        if (param->getName(64) == "VCA mode")
+          param->setValueNotifyingHost(1);
+      migrated->setStateInformation(prior.getData(), int(prior.getSize()));
+      auto rendered = play(*migrated);
+      check(samples.getSize() == audioBytes &&
+                std::memcmp(rendered.data(), samples.getData(), audioBytes) ==
+                    0,
+            "legacy sound changed");
+      std::cout << rate << " Hz 0.11.0 state to 0.12.0 sample-identical PASS"
+                << std::endl;
+    }
     if (rate == 48000) {
       auto renderEdit = [&](String label, float value, bool filter) {
         custom = create();
@@ -211,6 +244,224 @@ int main(int argc, char **argv) try {
         ++tested;
       }
       std::cout << tested << " individual Sound controls affect the render PASS"
+                << std::endl;
+    }
+    if (rate == 48000) {
+      auto flow = [&](String name, float v) {
+        custom = create();
+        adjust(name, v);
+        return play(*custom);
+      };
+      auto split = flow("VCA mode", .5f);
+      bool leftChanged = false;
+      for (size_t i = 0; i < normal.size(); i += 2) {
+        leftChanged |= normal[i] != split[i];
+        check(normal[i + 1] == split[i + 1], "split right channel");
+      }
+      check(leftChanged, "split left channel");
+      for (auto label : {"Filter mode", "Key tracking", "Fine tune", "Glide",
+                         "Detune", "Volume", "Trigger"})
+        check(flow(label, .62f) != normal, label);
+      custom = create();
+      adjust("VCA mode", 1);
+      AudioBuffer<float> b(2, 512);
+      b.clear();
+      MidiBuffer m;
+      custom->processBlock(b, m);
+      check(b.getMagnitude(0, 512) > .0001f, "silent drone");
+      adjust("VCA mode", 0);
+      for (int j = 0; j < 12; j++)
+        custom->processBlock(b, m);
+      check(b.getMagnitude(0, 512) < .00001f, "drone disengage");
+      custom = create();
+      adjust("Resonance link", 1);
+      adjust("Resonance 2", .68f);
+      auto separate = play(*custom);
+      bool rightChanged = false;
+      for (size_t i = 0; i < normal.size(); i += 2) {
+        check(normal[i] == separate[i], "res2 changed left");
+        rightChanged |= normal[i + 1] != separate[i + 1];
+      }
+      check(rightChanged, "res2 did not change right");
+      std::cout << "Split and independent resonance channel isolation, drone, "
+                   "filter, trigger, tune, tracking, glide and level PASS"
+                << std::endl;
+      auto glidePhrase = [&](float time, float legato, bool overlap) {
+        custom = create();
+        adjust("Glide", time);
+        adjust("Legato glide", legato);
+        std::vector<float> data;
+        for (int i = 0; i < 35; ++i) {
+          b.clear();
+          m.clear();
+          if (i == 0 || i == 24)
+            m.addEvent(MidiMessage::noteOn(1, i == 0 ? 48 : 67, .9f), 0);
+          if (i == 2 && !overlap)
+            m.addEvent(MidiMessage::noteOff(1, 48), 0);
+          custom->processBlock(b, m);
+          data.insert(data.end(), b.getReadPointer(0),
+                      b.getReadPointer(0) + 512);
+        }
+        return data;
+      };
+      auto dry = glidePhrase(0, 0, false);
+      check(glidePhrase(.45f, 1, false) == dry &&
+                glidePhrase(.45f, 0, false) != dry &&
+                glidePhrase(.45f, 1, true) != glidePhrase(0, 1, true),
+            "legato glide behavior");
+      custom = create();
+      adjust("10 s envelopes", 1);
+      adjust("Release", 1);
+      MemoryBlock full;
+      custom->getStateInformation(full);
+      custom = create();
+      custom->setStateInformation(full.getData(), int(full.getSize()));
+      float tail = 0;
+      for (int j = 0; j < 950; j++) {
+        b.clear();
+        m.clear();
+        if (!j)
+          m.addEvent(MidiMessage::noteOn(1, 52, .9f), 0);
+        if (j == 4)
+          m.addEvent(MidiMessage::noteOff(1, 52), 0);
+        custom->processBlock(b, m);
+        if (j == 900)
+          tail = b.getMagnitude(0, 512);
+      }
+      check(tail > 1.e-6f && b.getMagnitude(0, 512) < 1.e-7f,
+            "extended release recall");
+      custom = create();
+      for (int j = 0; j < 48; j++) {
+        b.clear();
+        m.clear();
+        if (!j)
+          m.addEvent(MidiMessage::noteOn(1, 52, .9f), 0);
+        adjust("Filter mode", float((j / 4) % 3) * .5f);
+        custom->processBlock(b, m);
+        for (int frame = 0; frame < 512; ++frame) {
+          auto left = b.getSample(0, frame), right = b.getSample(1, frame);
+          check(std::isfinite(left) && std::isfinite(right) &&
+                    std::abs(left) < 1 && std::abs(right) < 1,
+                "route transition");
+          if ((j / 4) % 3 != 2 && frame > 320)
+            check(left == right, "series or parallel mismatch");
+        }
+      }
+      std::cout << "Legato versus separated glide, 10 s release recall and "
+                   "live filter transitions PASS"
+                << std::endl;
+      struct Clock final : AudioPlayHead {
+        Optional<PositionInfo> getPosition() const override {
+          PositionInfo info;
+          info.setBpm(120.);
+          return info;
+        }
+      } clock;
+      if (argc == 3 && String(argv[2]) == "demo") {
+        // Same MIDI phrase, 120 BPM, one fixed output gain over all three
+        // takes.
+        const int length = 5 * rate;
+        AudioBuffer<float> demo(2, length * 3);
+        for (int take = 0; take < 3; ++take) {
+          custom = create();
+          custom->setPlayHead(&clock);
+          adjust("Voice mode", 0);
+          adjust("Cutoff", .35f);
+          adjust("Filter amount", .68f);
+          adjust("Osc 2 waveform", .6f);
+          adjust("Osc 3 range", .25f);
+          adjust("Osc 4 level", .46f);
+          adjust("Resonance", .46f);
+          if (take > 0) {
+            adjust("Glide", .32f);
+            adjust("Legato glide", 1);
+            adjust("Key tracking", .55f);
+            adjust("VCA mode", .5f);
+            adjust("Resonance link", 1);
+            adjust("Resonance 2", .65f);
+          }
+          if (take == 2) {
+            adjust("Delay", .53f);
+            adjust("Feedback", .57f);
+            adjust("Feedback path", 1);
+            adjust("Clock", .5f);
+            adjust("Delay spacing", .584f);
+          }
+          int notes[]{45, 52, 57, 60, 64, 59, 52, 48, 45, 52, 55, 59, 57, 52};
+          for (int frame = 0; frame < length; frame += 512) {
+            b.clear();
+            m.clear();
+            for (int i = 0; i < int(std::size(notes)); i++) {
+              int start = i * 12000, end = start + (i % 3 == 0 ? 13500 : 9300);
+              if (start >= frame && start < frame + 512)
+                m.addEvent(MidiMessage::noteOn(1, notes[i], .86f),
+                           start - frame);
+              if (end >= frame && end < frame + 512)
+                m.addEvent(MidiMessage::noteOff(1, notes[i]), end - frame);
+            }
+            custom->processBlock(b, m);
+            for (int ch = 0; ch < 2; ++ch)
+              demo.copyFrom(ch, take * length + frame, b, ch, 0,
+                            std::min(512, length - frame));
+          }
+          custom->setPlayHead(nullptr);
+          demo.applyGainRamp((take + 1) * length - 4800, 4800, 1.f, 0.f);
+        }
+        float maximum = demo.getMagnitude(0, demo.getNumSamples());
+        check(maximum > .01f && maximum < 1, "demo peak");
+        demo.applyGain(.75f / maximum);
+        auto file = File::getCurrentWorkingDirectory().getChildFile(
+            "build/Bentriarch-12.wav");
+        auto out = file.createOutputStream();
+        check(out != nullptr, "demo stream");
+        out->setPosition(0);
+        out->truncate();
+        std::unique_ptr<OutputStream> stream = std::move(out);
+        auto writer = WavAudioFormat().createWriterFor(
+            stream, AudioFormatWriterOptions{}
+                        .withSampleRate(rate)
+                        .withNumChannels(2)
+                        .withBitsPerSample(24));
+        check(writer && writer->writeFromAudioSampleBuffer(
+                            demo, 0, demo.getNumSamples()),
+              "demo write");
+        std::cout << "15 s Flow demo rendered through loaded VST3" << std::endl;
+      }
+      auto impulse = [&](float division, float freeTime, float offset,
+                         float cross) {
+        custom = create();
+        custom->setPlayHead(&clock);
+        adjust("Delay", 1);
+        adjust("Delay motion", 0);
+        adjust("Delay spacing", offset);
+        adjust("Feedback path", cross);
+        adjust("Clock", division);
+        adjust("Delay time", freeTime);
+        std::vector<float> output;
+        for (int j = 0; j < 90; ++j) {
+          b.clear();
+          m.clear();
+          if (j == 0)
+            m.addEvent(MidiMessage::noteOn(1, 52, .9f), 0);
+          if (j == 1)
+            m.addEvent(MidiMessage::noteOff(1, 52), 0);
+          custom->processBlock(b, m);
+          for (int i = 0; i < 512; i++)
+            for (int ch = 0; ch < 2; ch++)
+              output.push_back(b.getSample(ch, i));
+        }
+        custom->setPlayHead(nullptr);
+        return output;
+      };
+      auto synced = impulse(.5f, 0, .5f, .5f);
+      auto free = impulse(0, 215.f / 745.f, .5f, .5f);
+      check(free == synced && free != impulse(0, 0, .5f, .5f),
+            "120 BPM eighth note");
+      check(free != impulse(.5f, 0, .55f, .5f) &&
+                free != impulse(.5f, 0, .5f, 1),
+            "delay offset or ping pong");
+      std::cout << "120 BPM host eighth note matches 250 ms free delay, "
+                   "spacing and ping pong PASS"
                 << std::endl;
     }
     auto warm = create();

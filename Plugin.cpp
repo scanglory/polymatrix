@@ -34,6 +34,7 @@ constexpr Detail details[] = {
     {"ampSustain", "Amp sustain", 0, 1, .76f, 1},
     {"release", "Amp release", 2, 5000, 180, .3f},
     {"noise", "Noise", 0, 1, 0, 1}};
+#include "FlowPanel.h"
 State::ParameterLayout parameters() {
   State::ParameterLayout result;
   auto add = [&](int i, float lo, float hi, float v, float skew = 1.f) {
@@ -79,6 +80,17 @@ State::ParameterLayout parameters() {
       result.add(std::make_unique<AudioParameterFloat>(
           ParameterID{d.id, 3}, d.label,
           NormalisableRange<float>(d.lo, d.hi, 0, d.skew), d.initial));
+  for (auto &d : flowDials)
+    result.add(std::make_unique<AudioParameterFloat>(
+        ParameterID{d.id, 4}, d.label,
+        NormalisableRange<float>(d.lo, d.hi, 0, d.skew), d.initial));
+  for (auto &m : flowMenus)
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{m.id, 4}, m.name, m.items, m.initial));
+  result.add(std::make_unique<AudioParameterBool>(ParameterID{"legatoGlide", 4},
+                                                  "Legato glide", false));
+  result.add(std::make_unique<AudioParameterBool>(ParameterID{"extended", 4},
+                                                  "10 s envelopes", false));
   return result;
 }
 class Instrument final : public AudioProcessor {
@@ -88,12 +100,23 @@ public:
   std::array<std::atomic<float> *, 72> cables{};
   std::array<std::array<std::atomic<float> *, 4>, 4> bank{};
   std::array<std::atomic<float> *, 10> env{};
+  std::array<std::atomic<float> *, 9> dial{};
+  std::array<std::atomic<float> *, 6> mode{};
+  std::atomic<float> *legato = nullptr;
+  std::atomic<float> *extended = nullptr;
+  std::atomic<int> clockMs{0};
   std::unique_ptr<Engine> engine;
   MidiBridge bridge;
   std::atomic<int> meter{0};
   Instrument()
       : AudioProcessor(BusesProperties().withOutput(
             "Stereo", AudioChannelSet::stereo(), true)) {
+    for (int i = 0; i < 9; i++)
+      dial[i] = state.getRawParameterValue(flowDials[i].id);
+    for (int i = 0; i < 6; i++)
+      mode[i] = state.getRawParameterValue(flowMenus[i].id);
+    extended = state.getRawParameterValue("extended");
+    legato = state.getRawParameterValue("legatoGlide");
     for (int i = 0; i < 4; ++i) {
       int j = 0;
       for (auto suffix : {"Shape", "Range", "Tune", "Level"})
@@ -135,8 +158,20 @@ public:
   }
   void setStateInformation(const void *data, int size) override {
     if (auto xml = getXmlFromBinary(data, size))
-      if (xml->hasTagName(state.state.getType()))
-        state.replaceState(ValueTree::fromXml(*xml));
+      if (xml->hasTagName(state.state.getType())) {
+        auto tree = ValueTree::fromXml(*xml);
+        // Older state chunks omit new controls. Never inherit a previous Drone.
+        for (auto *param : getParameters()) {
+          if (auto *v = dynamic_cast<RangedAudioParameter *>(param);
+              v && !tree.getChildWithProperty("id", v->paramID).isValid())
+            tree.appendChild(
+                ValueTree("PARAM", {{"id", v->paramID},
+                                    {"value", v->convertFrom0to1(
+                                                  v->getDefaultValue())}}),
+                nullptr);
+        }
+        state.replaceState(tree);
+      }
   }
   float depth(int k) const noexcept {
     return std::round(cables[k]->load(std::memory_order_relaxed) * 1000.f) /
@@ -160,6 +195,32 @@ public:
         std::clamp(e.matrix.depth[1][7] + spacingOffset, -1.f, 1.f);
     e.matrix.depth[2][5] =
         std::clamp(e.matrix.depth[2][5] + driveOffset, -1.f, 1.f);
+    e.route = int(mode[0]->load());
+    e.res2 = mode[1]->load() > 0 ? dial[0]->load() : -1;
+    e.tracking = dial[1]->load();
+    e.vcaMode = int(mode[2]->load());
+    e.multiTrigger = mode[3]->load() > 0;
+    e.glideMs = dial[3]->load();
+    e.legatoGlide = legato->load() > .5f;
+    e.detune = dial[4]->load();
+    e.volume = dial[5]->load();
+    e.timeMs = dial[6]->load();
+    e.spacingMs = dial[7]->load();
+    e.depthMs = dial[8]->load();
+    int division = int(mode[4]->load()), sync = 0;
+    if (division > 0 && division < int(std::size(beats)))
+      if (auto *head = getPlayHead())
+        if (auto pos = head->getPosition())
+          if (auto bpm = pos->getBpm();
+              bpm && *bpm > 0 && std::isfinite(*bpm)) {
+            e.timeMs =
+                std::clamp(float(60000. * beats[division] / *bpm), 35.f, 780.f);
+            sync = int(std::round(e.timeMs));
+          }
+    clockMs.store(sync);
+    int path = int(mode[5]->load());
+    if (path)
+      e.pingPong = path == 2;
     e.cutoff = val(0);
     e.res = val(1);
     e.spacing = val(2);
@@ -167,14 +228,20 @@ public:
     for (int i = 0; i < 4; ++i) {
       auto &row = bank[i];
       e.oscillatorWave[i] = int(row[0]->load()) - 1;
-      e.cents[i] += 1200.f * (row[1]->load() - 2.f) + row[2]->load();
+      e.cents[i] +=
+          dial[2]->load() + 1200.f * (row[1]->load() - 2.f) + row[2]->load();
       e.gain[i] *= row[3]->load();
     }
+    const bool longTimes = extended->load() > .5f;
+    auto seconds = [&](int i) {
+      return float(envelopeMs(env[i]->load(), details[i].hi, longTimes)) *
+             .001f;
+    };
     auto setEnvelope = [&](Engine::ADSR &a, int index) {
-      a.attack = env[index]->load() * .001f;
-      a.decay = env[index + 1]->load() * .001f;
+      a.attack = seconds(index);
+      a.decay = seconds(index + 1);
       a.sustain = env[index + 2]->load();
-      a.release = env[index + 3]->load() * .001f;
+      a.release = seconds(index + 3);
     };
     setEnvelope(e.contour, 0);
     setEnvelope(e.amp, 5);
@@ -224,7 +291,8 @@ struct Editor final : AudioProcessorEditor,
   Instrument &synth;
   Skin skin;
   PatchPanel bay;
-  TextButton studio{"Patch"}, sound{"Sound"};
+  TextButton studio{"Patch"}, sound{"Sound"}, flow{"Flow"};
+  FlowPanel routing;
   SoundPanel controls;
   MidiKeyboardState state;
   Keys keys{state};
@@ -234,8 +302,11 @@ struct Editor final : AudioProcessorEditor,
   std::unique_ptr<State::ButtonAttachment> emberBind;
   std::array<std::unique_ptr<State::SliderAttachment>, 8> bindings;
   std::unique_ptr<State::ComboBoxAttachment> waveBind, voiceBind;
+  bool longTimes = false;
   float peak = 0;
-  Editor(Instrument &s) : AudioProcessorEditor(s), synth(s), controls(s.state) {
+  Editor(Instrument &s)
+      : AudioProcessorEditor(s), synth(s), routing(s.state),
+        controls(s.state, s.extended) {
     setLookAndFeel(&skin);
     state.addListener(this);
     addAndMakeVisible(keys);
@@ -243,11 +314,15 @@ struct Editor final : AudioProcessorEditor,
     addAndMakeVisible(studio);
     addChildComponent(controls);
     addAndMakeVisible(sound);
-    for (auto *button : {&studio, &sound}) {
+    addChildComponent(routing);
+    addAndMakeVisible(flow);
+    for (auto *button : {&studio, &sound, &flow}) {
       button->setClickingTogglesState(true);
       button->onClick = [this, button] {
-        auto &other = button == &studio ? sound : studio;
-        other.setToggleState(false, dontSendNotification);
+        for (auto *other : {&studio, &sound, &flow})
+          if (other != button)
+            other->setToggleState(false, dontSendNotification);
+        routing.setVisible(flow.getToggleState());
         bay.setVisible(studio.getToggleState());
         controls.setVisible(sound.getToggleState());
         bay.refresh();
@@ -291,11 +366,14 @@ struct Editor final : AudioProcessorEditor,
                                                             : coral);
       bindings[i] =
           std::make_unique<State::SliderAttachment>(s.state, ids[i], k);
-      k.textFromValueFunction = [i](double v) {
+      k.textFromValueFunction = [this, i](double v) {
         if (i == 0)
           return String(v, 0) + " Hz";
         if (i == 4 || i == 5)
-          return String(v, 0) + " ms";
+          return String(envelopeMs(v, i == 4 ? 3000 : 5000,
+                                   synth.extended->load() > .5f),
+                        0) +
+                 " ms";
         if (i == 2)
           return String(v, 2) + " oct";
         if (i == 3)
@@ -316,7 +394,16 @@ struct Editor final : AudioProcessorEditor,
   void timerCallback() override {
     peak = std::max(.84f * peak, synth.meter.load() * .0001f);
     bay.refresh();
-    repaint(740, 0, 220, 65);
+    if (longTimes != (synth.extended->load() > .5f)) {
+      longTimes = !longTimes;
+      knobs[4].updateText();
+      knobs[5].updateText();
+      for (auto &k : controls.knobs)
+        k.updateText();
+    }
+    if (routing.isVisible())
+      routing.update(synth.clockMs.load());
+    repaint(800, 0, 160, 65);
   }
   void handleNoteOn(MidiKeyboardState *, int, int n, float v) override {
     synth.bridge.handleIncomingMidiMessage(nullptr,
@@ -328,8 +415,10 @@ struct Editor final : AudioProcessorEditor,
   void resized() override {
     bay.setBounds(10, 236, 940, 286);
     controls.setBounds(bay.getBounds());
+    routing.setBounds(bay.getBounds());
+    flow.setBounds(665, 16, 64, 34);
     sound.setBounds(588, 16, 72, 34);
-    studio.setBounds(665, 16, 68, 34);
+    studio.setBounds(734, 16, 68, 34);
     ember.setBounds(492, 16, 90, 34);
     wave.setBounds(205, 16, 128, 34);
     voices.setBounds(342, 16, 138, 34);
@@ -352,11 +441,11 @@ struct Editor final : AudioProcessorEditor,
       g.drawText(names[i], 16 + i * 116, 78, 116, 26, Justification::centred);
     }
     g.setColour(ink);
-    g.drawText("Out", 741, 16, 35, 34, Justification::centredLeft);
+    g.drawText("Out", 807, 16, 35, 34, Justification::centredLeft);
     float level = 1 + Decibels::gainToDecibels(peak, -60.f) / 60;
-    for (int i = 0; i < 24; ++i) {
-      g.setColour(i < level * 24 ? (i > 20 ? coral : mint) : panel);
-      g.fillRect(776 + i * 7, 25, 5, 16);
+    for (int i = 0; i < 15; ++i) {
+      g.setColour(i < level * 15 ? (i > 12 ? coral : mint) : panel);
+      g.fillRect(839 + i * 7, 25, 5, 16);
     }
   }
 };

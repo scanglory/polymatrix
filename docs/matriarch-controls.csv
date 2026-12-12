@@ -1,18 +1,18 @@
-Section,Manual pages,Player task,Status,0.11 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.12 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets
 Performance,11-13,Bend pitch,Available,MIDI bend with two semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
-Performance,11-13,Set glide time,Missing,Pitch smoothing has no glide control
-Performance,11-13,Select legato glide,Missing,No glide mode
+Performance,11-13,Set glide time,Available,Flow glide up to 10 s
+Performance,11-13,Select legato glide,Available,Flow legato glide tested with overlapping and separated notes
 Performance,10-13,Route velocity,Missing,Velocity only gates notes
 Performance,10-13,Route channel pressure,Missing,No aftertouch source
 Performance,50,Select mono duo or four notes,Available,Voice mode selector
 Performance,50,Replicate note assignment under steals and releases,Partial,Last-note policy needs comparison
-Performance,50,Select single or multi trigger,Missing,Engine flag has no VST control
+Performance,50,Select single or multi trigger,Available,Flow trigger
 Oscillators,13-16,Select waveform individually on all four,Available,Sound waveform including saw square triangle and pulse
 Oscillators,13-16,Select 16 8 4 or 2 foot range individually,Available,Sound range
 Oscillators,13-16,Detune oscillators 2 through 4 independently,Available,Sound tune in cents
-Oscillators,52-55,Retune whole instrument,Missing,No master fine tune
+Oscillators,52-55,Retune whole instrument,Available,Fine tune plus or minus 100 cents
 Oscillators,13-16,Enable oscillator sync globally,Missing,No phase-lock switch
 Oscillators,13-16,Hard sync adjacent pairs independently,Missing,No oscillator edge resets
 Oscillators,13-16,Apply linear FM,Missing,Pitch modulation is exponential
@@ -25,26 +25,26 @@ Mixer,17-19,Mix external audio,Missing,No input bus
 Mixer,17-19,Substitute a signal at a mixer input,Missing,No audio patching
 Filters,20-24,Sweep common cutoff across panel range,Partial,40 to 18000 Hz versus 20 to 20000
 Filters,20-24,Offset filter one in both directions,Available,Spacing
-Filters,20-24,Control both resonances independently,Partial,Linked base with separate modulation targets
+Filters,20-24,Control both resonances independently,Available,Flow independent resonance with isolated right channel test
 Filters,20-24,Play self oscillating filters,Partial,Resonance available but oscillation threshold unverified
 Filters,20-24,Set bipolar contour amount,Available,Filter amount
-Filters,20-24,Set keyboard tracking,Missing,Engine only
+Filters,20-24,Set keyboard tracking,Available,Flow key tracking
 Filters,20-24,Run stereo low pass pair,Available,Default VST path
-Filters,20-24,Switch to series high pass then low pass,Missing,Engine only
-Filters,20-24,Switch to parallel high and low pass,Missing,Engine only
+Filters,20-24,Switch to series high pass then low pass,Available,Flow series with 6 ms transition
+Filters,20-24,Switch to parallel high and low pass,Available,Flow parallel with 6 ms transition
 Envelopes and VCA,25-31,Edit filter ADSR,Available,Four controls on Sound
 Envelopes and VCA,25-31,Edit amplitude ADSR,Available,Four controls on Sound
-Envelopes and VCA,25-31,Set envelope times through 10 seconds,Partial,Attack caps at 3 seconds and decay and release at 5
+Envelopes and VCA,25-31,Set envelope times through 10 seconds,Available,Enable 10 s envelopes in Flow
 Envelopes and VCA,25-31,Gate both channels with amp contour,Available,Default VCA behavior
-Envelopes and VCA,25-31,Split contours between channels,Missing,No split
-Envelopes and VCA,25-31,Hold VCAs open,Missing,No drone
-Envelopes and VCA,25-31,Set main volume,Missing,Fixed output scale
+Envelopes and VCA,25-31,Split contours between channels,Available,Split VCA mode
+Envelopes and VCA,25-31,Hold VCAs open,Available,Drone VCA mode
+Envelopes and VCA,25-31,Set main volume,Available,Flow volume
 Delay,32-35,Blend stereo repeats,Available,Delay knob
 Delay,32-35,Set feedback,Available,Feedback knob
-Delay,32-35,Set delay time,Missing,Fixed 312 ms base
-Delay,32-35,Set left and right time offset,Missing,Fixed minus 77 ms
-Delay,32-35,Toggle ping pong independently,Partial,Tied to Ember
-Delay,32-35,Sync delay to clock divisions,Missing,No clock input
+Delay,32-35,Set delay time,Available,Free time from 35 to 780 ms
+Delay,32-35,Set left and right time offset,Available,Delay spacing offsets left relative to right
+Delay,32-35,Toggle ping pong independently,Available,Feedback path in Flow
+Delay,32-35,Sync delay to clock divisions,Available,Six DAW clock divisions limited to 35–780 ms
 Modulation,36-43,Set main oscillator rate,Missing,Fixed 5 Hz
 Modulation,36-43,Choose main modulation shape,Partial,Sine only on main
 Modulation,36-43,Generate random and sampled modulation,Missing,No sample and hold
