@@ -20,3 +20,4 @@ clang++ -std=c++20 -O3 capture.cpp -o build/capture-render
 build/capture-render
 .venv/bin/python capture.py --generate > evidence/capture-test.txt
 .venv/bin/python test_clip.py >> evidence/capture-test.txt
+.venv/bin/python narrow_test.py > evidence/narrow.txt

@@ -8,7 +8,7 @@ import numpy as np
 from compare import align, load, measure, db
 
 folder=Path("build/capture")
-waves={0:"saw",1:"square",2:"triangle",4:"pulse"}
+waves={0:"saw",1:"square",2:"triangle",4:"pulse",5:"narrow"}
 
 
 def generate():
@@ -66,4 +66,4 @@ if __name__=="__main__":
         sim=inspect(folder/f"{sys.argv[2]}-{ref['rate']}.wav")
         print(json.dumps(dict(recording=ref,model=sim),indent=2,allow_nan=False))
     else:
-        sys.exit("capture.py recording.wav saw|square|triangle|pulse")
+        sys.exit("capture.py recording.wav saw|square|triangle|pulse|narrow")

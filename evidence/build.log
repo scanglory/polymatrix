@@ -1,4 +1,4 @@
-2026-12-12 14:36:29.633 xcodebuild[51466:1255387]  DVTErrorPresenter: Unable to load simulator devices.
+2026-12-12 14:41:36.474 xcodebuild[52737:1266775]  DVTErrorPresenter: Unable to load simulator devices.
 Domain: DVTCoreSimulatorAdditionsErrorDomain
 Code: 3
 Failure Reason: The version of the CoreSimulator framework installed on this Mac is out-of-date and not supported by this version of Xcode.
@@ -9,7 +9,7 @@ Domain: DVTCoreSimulatorAdditionsErrorDomain
 Code: 3
 --
 
-2026-12-12 14:36:29.634 xcodebuild[51466:1255387]  iOSSimulator: [SimServiceContext sharedServiceContextForDeveloperDir:error:] returned nil (Error Domain=DVTCoreSimulatorAdditionsErrorDomain Code=3 "CoreSimulator is out of date. Current version (1171.7.0) is older than build version (1174.21.0)." UserInfo={NSLocalizedDescription=CoreSimulator is out of date. Current version (1171.7.0) is older than build version (1174.21.0).}). Simulator device support disabled.
+2026-12-12 14:41:36.475 xcodebuild[52737:1266775]  iOSSimulator: [SimServiceContext sharedServiceContextForDeveloperDir:error:] returned nil (Error Domain=DVTCoreSimulatorAdditionsErrorDomain Code=3 "CoreSimulator is out of date. Current version (1171.7.0) is older than build version (1174.21.0)." UserInfo={NSLocalizedDescription=CoreSimulator is out of date. Current version (1171.7.0) is older than build version (1174.21.0).}). Simulator device support disabled.
 Command line invocation:
     /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project PolyMatrix.xcodeproj build -configuration Release -parallelizeTargets -jobs 6 -hideShellScriptEnvironment -target SoundLab
 
@@ -45,8 +45,8 @@ ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeD
 
 ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
 
-Build description signature: 3162c0bcb6f4fe7617b99fae9cce0228
-Build description path: /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/XCBuildData/3162c0bcb6f4fe7617b99fae9cce0228.xcbuilddata
+Build description signature: c1603d2864c979d88847c88144eb5c93
+Build description path: /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/XCBuildData/c1603d2864c979d88847c88144eb5c93.xcbuilddata
 ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk /var/folders/zl/6kfr7kqd6_gf8s3s6nrtjy4w0000gn/C/com.apple.DeveloperTools/27.2-27B52/Xcode/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache
     cd /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/PolyMatrix.xcodeproj
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -o /var/folders/zl/6kfr7kqd6_gf8s3s6nrtjy4w0000gn/C/com.apple.DeveloperTools/27.2-27B52/Xcode/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache
@@ -93,9 +93,9 @@ RegisterExecutionPolicyException /Users/jeremychristopherson/Developer/projects/
     cd /Users/jeremychristopherson/Developer/projects/PolyMatrix
     builtin-RegisterExecutionPolicyException /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/SoundLab_artefacts/Release/SoundLab
 
-PruneExplicitPrecompiledModules /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SwiftExplicitPrecompiledModules
-
 PruneExplicitPrecompiledModules /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SwiftExplicitPrecompiledModules
 
 ** BUILD SUCCEEDED **
 

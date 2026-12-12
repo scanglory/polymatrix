@@ -1,4 +1,4 @@
-# PolyMatrix Sound Lab · PM0.3 · 2026-12-12
+# PolyMatrix Sound Lab · PM0.4 · 2026-12-12
 
 Standalone ARM64 command-line instrument test bench. Run from this folder. The preview plays a quiet two-note phrase on the default output for two seconds. No microphone input. Live MIDI is available separately below.
 
@@ -27,9 +27,9 @@ All three use original four-pole trapezoidal low-pass stages. Model 0 saturates 
 
 | Model | Nonharmonic residual | ns/sample | One core | Listen |
 |---|---:|---:|---:|---|
-| 0 | −73.92 dBc | 78.2 | 0.38% | [sweep](evidence/48000_0_4.wav) |
-| 1 | −70.77 dBc | 105.1 | 0.50% | [sweep](evidence/48000_1_4.wav) |
-| 2 | −70.46 dBc | 250.5 | 1.20% | [sweep](evidence/48000_2_4.wav) |
+| 0 | −73.92 dBc | 86.7 | 0.42% | [sweep](evidence/48000_0_4.wav) |
+| 1 | −70.77 dBc | 120.4 | 0.58% | [sweep](evidence/48000_1_4.wav) |
+| 2 | −70.46 dBc | 282.2 | 1.36% | [sweep](evidence/48000_2_4.wav) |
 
 **Provisional choice is model 1 at 4×.** It permits drive-dependent feedback compression at less than half model 2's cost. Model 0 wins on speed and measured residual at 48 kHz. Retain it as the baseline. Model 1 measured −22.34 and −39.17 dBc at 1× and 2× respectively.
 
@@ -85,3 +85,7 @@ Run `bash run.sh` to regenerate [the MIDI clip](build/capture/three-A3.mid) and 
     .venv/bin/python capture.py /path/to/dry-saw.wav saw > build/dry-saw.json
 
 The tool pairs native rates, checks timing and returns three sets of metrics for each input. Retain the gain readings when evaluating saturation. Measured pulse length uses a 5% peak threshold. Leading noise or a long release can invalidate detection. The generated files are software controls only. Actual hardware captures and listener judgments are still pending.
+
+## PM0.4 · Hardware access unavailable
+
+[Secondary oscillator measurements and limitations](docs/REFERENCE.md#pm04--secondary-shape-comparison). Compare [standard pulse](build/capture/pulse-48000.wav) and [experimental narrow pulse](build/capture/narrow-48000.wav). The software generates both mathematically. The narrow variant remains offline because it failed the high-drive aliasing target. All 69 standard WAV hashes remained unchanged.

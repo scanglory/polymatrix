@@ -52,9 +52,15 @@ struct Engine {
     };
     ADSR amp{0.008f,0.15f,0.76f,0.18f}, contour{0.025f,0.35f,0.25f,0.20f};
 
-    explicit Engine(double sampleRate)
+    explicit Engine(double sampleRate,float duty=0.25f)
         : rate(static_cast<float>(sampleRate)), dt(1/rate),
-          alpha(1-std::exp(-dt/0.004f)), line(static_cast<int>(rate*0.5f)+4) {}
+          alpha(1-std::exp(-dt/0.004f)), line(static_cast<int>(rate*0.5f)+4) {
+        pulseWidth=std::clamp(duty,0.05f,0.95f);
+        for(int k=1;k<=20;++k){
+            pulseSin[k]=std::sin(tau*k*pulseWidth);
+            pulseCos[k]=std::cos(tau*k*pulseWidth);
+        }
+    }
 
     void on(int midi) noexcept {
         if (midi<0 || midi>127) return;
@@ -103,8 +109,8 @@ struct Engine {
             float saw=2*p-1-edge;
             float square=(p<0.5f?1.f:-1.f)+edge-blep(q,inc);
             float tri=1-4*std::abs(p-0.5f)+4*inc*(blamp(p,inc)-blamp(q,inc));
-            float late=p<0.25f?p+0.75f:p-0.25f;
-            float pulse=(p<0.25f?1.5f:-0.5f)+edge-blep(late,inc);
+            float late=p<pulseWidth?p+(1-pulseWidth):p-pulseWidth;
+            float pulse=2*((p<pulseWidth?1.f:0.f)-pulseWidth)+edge-blep(late,inc);
             float signal=weights[0]*saw+weights[1]*square+weights[2]*tri
                          +weights[3]*std::sin(tau*p)+weights[4]*pulse;
             // Crossfade to a finite Fourier series above 1/40 sample rate.
@@ -155,6 +161,8 @@ struct Engine {
 private:
     static constexpr float tau=2*std::numbers::pi_v<float>;
     const float rate,dt,alpha;
+    float pulseWidth;
+    std::array<float,21> pulseSin{},pulseCos{};
     bool first=true;
     float smooth(float& state,float target) const noexcept {
         return state=first?target:state+alpha*(target-state);
@@ -162,12 +170,11 @@ private:
     float partialSum(float phase01,float step,float tri) const noexcept {
         float s=std::sin(tau*phase01), c=std::cos(tau*phase01);
         float sn=s, cn=c, y=weights[3]*s+weights[2]*tri;
-        constexpr float quarterSin[]={0,1,0,-1},quarterCos[]={1,0,-1,0};
         for(int k=1;k<=20 && k*step<0.49f;++k){
             float a=2/(tau*k);
             float term=-2*a*weights[0]*sn;
             if(k%2)term+=4*a*weights[1]*sn;
-            term+=2*a*weights[4]*(quarterSin[k%4]*cn+(1-quarterCos[k%4])*sn);
+            term+=2*a*weights[4]*(pulseSin[k]*cn+(1-pulseCos[k])*sn);
             y+=term*std::clamp((0.49f-k*step)*25,0.f,1.f);
             float next=sn*c+cn*s;
             cn=cn*c-sn*s;
