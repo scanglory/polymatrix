@@ -9,6 +9,59 @@ void check(bool pass, const char *label) {
 int main(int argc, char **argv) try {
   ScopedJuceInitialiser_GUI init;
   check(argc == 2, "Pass the VST3 bundle path");
+  {
+    std::unique_ptr<AudioProcessor> native(createPluginFilter());
+    std::unique_ptr<AudioProcessorEditor> editor(
+        native->createEditorIfNeeded());
+    auto toggle = [&](String name) {
+      for (auto *child : editor->getChildren())
+        if (auto *button = dynamic_cast<TextButton *>(child);
+            button && button->getButtonText() == name) {
+          button->setToggleState(true, sendNotificationSync);
+          check(editor->getHeight() == 704, "panel expansion");
+          auto image =
+              editor->createComponentSnapshot(editor->getLocalBounds());
+          auto file = File::getCurrentWorkingDirectory().getChildFile(
+              "build/" + name + ".png");
+          auto stream = file.createOutputStream();
+          check(stream != nullptr, "snapshot file");
+          stream->setPosition(0);
+          stream->truncate();
+          check(PNGImageFormat().writeImageToStream(image, *stream),
+                "snapshot");
+          return;
+        }
+      check(false, "missing panel");
+    };
+    toggle("Sound");
+    int checked = 0;
+    for (auto *param : native->getParameters()) {
+      auto *v = dynamic_cast<RangedAudioParameter *>(param);
+      if (!v || !v->paramID.startsWith("patch_"))
+        continue;
+      check(v->convertFrom0to1(v->getValue()) == 0.f, "phantom default cable");
+      ++checked;
+    }
+    check(checked == 72, "patch count");
+    toggle("Patch");
+    File::getCurrentWorkingDirectory()
+        .getChildFile("build/Patch.png")
+        .copyFileTo(
+            File::getCurrentWorkingDirectory().getChildFile("build/Empty.png"));
+    toggle("Sound");
+    for (auto *param : native->getParameters()) {
+      auto *v = dynamic_cast<RangedAudioParameter *>(param);
+      if (!v)
+        continue;
+      auto id = v->paramID;
+      if (id == "patch_0_6" || id == "patch_2_5" || id == "patch_3_10" ||
+          id == "patch_4_11" || id == "patch_1_7")
+        v->setValueNotifyingHost(id == "patch_1_7" ? .30f : .72f);
+    }
+    toggle("Patch");
+    std::cout << "Native editor expansion and 72 zero-depth defaults PASS"
+              << std::endl;
+  }
   AudioPluginFormatManager manager;
   auto format = std::make_unique<VST3PluginFormat>();
   OwnedArray<PluginDescription> list;
@@ -83,6 +136,83 @@ int main(int argc, char **argv) try {
     auto third = create();
     third->setStateInformation(saved.getData(), int(saved.getSize()));
     check(play(*third) == changed, "audio recall");
+    auto patched = create();
+    auto route = [](AudioPluginInstance &inst) {
+      for (auto *v : inst.getParameters())
+        if (v->getName(64) == "sine to cutoff")
+          return v;
+      throw std::runtime_error("missing patch automation");
+    };
+    route(*patched)->setValueNotifyingHost(.25f);
+    MemoryBlock routed;
+    patched->getStateInformation(routed);
+    auto routedSignal = play(*patched);
+    check(routedSignal != normal, "inaudible cable");
+    auto reload = create();
+    reload->setStateInformation(routed.getData(), int(routed.getSize()));
+    check(std::abs(route(*reload)->getValue() - .25f) < .001f &&
+              play(*reload) == routedSignal,
+          "cable state recall");
+    patched->releaseResources();
+    reload->releaseResources();
+    std::cout << "Signed sine-to-cutoff automation and cable recall PASS"
+              << std::endl;
+    auto custom = create();
+    auto adjust = [&](String name, float normalized) {
+      for (auto *x : custom->getParameters())
+        if (x->getName(64) == name) {
+          x->setValueNotifyingHost(normalized);
+          return;
+        }
+      throw std::runtime_error("missing " + name.toStdString());
+    };
+    adjust("Osc 2 waveform", .6f);
+    adjust("Osc 3 range", .25f);
+    adjust("Osc 4 tune", .52f);
+    adjust("Osc 1 level", .4f);
+    adjust("Filter amount", .72f);
+    adjust("Filter attack", .3f);
+    adjust("Amp decay", .24f);
+    adjust("Amp sustain", .48f);
+    adjust("Noise", .07f);
+    MemoryBlock customState;
+    custom->getStateInformation(customState);
+    auto customAudio = play(*custom);
+    auto detailRecall = create();
+    detailRecall->setStateInformation(customState.getData(),
+                                      int(customState.getSize()));
+    check(customAudio != normal && play(*detailRecall) == customAudio,
+          "oscillator and envelope recall");
+    std::cout << "Four oscillators, mixer and envelope audio recall PASS"
+              << std::endl;
+    if (rate == 48000) {
+      auto renderEdit = [&](String label, float value, bool filter) {
+        custom = create();
+        if (filter)
+          adjust("Filter amount", .64f);
+        adjust(label, value);
+        return play(*custom);
+      };
+      auto reference = renderEdit("Filter amount", .64f, false);
+      int tested = 0;
+      for (int i = 1; i <= 4; ++i)
+        for (auto suffix : {" waveform", " range", " tune", " level"}) {
+          String label = "Osc " + String(i) + suffix;
+          check(renderEdit(label, .68f, false) != normal, label.toRawUTF8());
+          ++tested;
+        }
+      for (auto label : {"Filter attack", "Filter decay", "Filter sustain",
+                         "Filter release", "Amp decay", "Amp sustain", "Attack",
+                         "Release", "Noise", "Filter amount"}) {
+        bool filter = String(label).startsWith("Filter ") &&
+                      String(label) != "Filter amount";
+        check(renderEdit(label, .24f, filter) != (filter ? reference : normal),
+              label);
+        ++tested;
+      }
+      std::cout << tested << " individual Sound controls affect the render PASS"
+                << std::endl;
+    }
     auto warm = create();
     bool found = false;
     for (auto *parameter : warm->getParameters()) {

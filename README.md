@@ -1,4 +1,12 @@
-# Bentriarch Sound Lab · PM0.10 · 2026-12-12
+# Bentriarch Sound Lab · PM0.11 · 2026-12-12
+
+## Bentriarch 0.11 · Sound and Patch
+
+[Apple Silicon VST3 development package](build/Bentriarch-0.11.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+
+Open **Sound** in the VST3 for individual waveform, octave range, cents and mixer level on each oscillator. Global follows the main wave menu. The filter and amplitude envelopes each have four stages. Raise filter Amount from zero to hear the filter contour. Ember adds its own contour and oscillator offsets. Edits to these controls are host parameters.
+
+Open **Patch** in the VST3 or **Studio** in the standalone. Drag a top plug to a lower jack or click the two in turn. New routes start at 25%. Drag a cable vertically for depth, hold Shift for fine adjustment or type a percentage. Negative routes carry a minus mark. Zero disconnects. Undo and Redo cover up to 128 cable edits in this editor session. Preset changes clear standalone history. The six sources and twelve destinations provide 72 control routes. Ember's built-in modulation is separate. Only the VST3 has the Sound page.
 
 ## Play on Mac
 
@@ -54,7 +62,7 @@ All three use original four-pole trapezoidal low-pass stages. Model 0 saturates 
 
 Model 1 at 4×, MIDI 57 held one second, one second release window. [Saw](evidence/48000_saw.wav), square, pulse, triangle and sine use one oscillator, 16 kHz cutoff. [Beating](evidence/48000_beat.wav) spreads four saws over ±3 cents. Drive raises mixer gain to 7. Noise adds seeded hiss and pitch wander. [Envelope](evidence/48000_envelope.wav) sweeps from 400 Hz with four octaves of contour. [Chord](evidence/48000_chord.wav) adds 60, 63 and 66 at 200 ms intervals. Series and parallel use the PM0.6 four-pole high-pass. Stereo uses offset low-passes. [Delay](evidence/48000_delay.wav) uses 235/312 ms modulated fractional taps, 45% feedback and 55% additive wet level. Stereo correlation measured 0.824. No validated BBD clock, bandwidth, companding or noise model.
 
-The render thread owns the fixed note stack and DSP state. Delay storage is allocated before processing. Gain, pitch, waveform weights and filter controls slew. Change model, routing and oversampling only between runs. Device output and deterministic generation passed. Physical keyboard testing, subjective click checks, host integration and hardware comparison remain open. Obtain isolated direct captures and repeat blinded comparisons before accepting fidelity. No VST3 or production UI in this phase.
+The render thread owns the fixed note stack and DSP state. Delay storage is allocated before processing. Gain, pitch, waveform weights and filter controls slew. Change model, routing and oversampling only between runs. Device output and deterministic generation passed. Physical keyboard testing, subjective click checks, host integration and hardware comparison remain open. Obtain isolated direct captures and repeat blinded comparisons before accepting fidelity. See the 0.11 section above for the current VST3.
 
 ## PM0.2 · Play the lab from MIDI
 
@@ -206,7 +214,7 @@ Each line contains a source, destination and signed depth from −1 to 1. Lines 
 
 Send CC102 with the source index, CC103 with the destination index and CC104 with the signed depth (0 inverted, 64 disconnected, 127 full positive). CC105 at 127 clears all routes. The instrument combines channels and uses one shared selection. Existing wheel and pitch-bend behavior remains active. Destination sums are limited to ±1 and smoothed with a 4 ms time constant. The matrix runs on the audio thread with fixed storage. File parsing and printing run outside the callback.
 
-[Tests](evidence/matrix.txt) cover all 72 inverted connections in isolation, smoothing, disconnects, invalid files, serialization and a three-rate stress sweep with all routes at both extremes. The live loopback sets triangle to spacing at −0.5 and verifies the stored depth. This stage provides control routing only. Audio cabling and a graphical patch panel remain open.
+[Tests](evidence/matrix.txt) cover all 72 inverted connections in isolation, smoothing, disconnects, invalid files, serialization and a three-rate stress sweep with all routes at both extremes. The live loopback sets triangle to spacing at −0.5 and verifies the stored depth. Version 0.11 adds graphical control routing. Audio cabling remains open.
 
 ## Bentriarch VST3 · 0.10.0
 

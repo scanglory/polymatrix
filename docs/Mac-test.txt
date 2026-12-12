@@ -1,4 +1,4 @@
-Bentriarch 0.10.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.11.0 | Apple Silicon Mac | Private development test
 
 The 16-second WAV plays the same phrase twice. The first eight seconds use the initial saw. The second eight use Ember, with cutoff 620 Hz, resonance 0.58, drive 2.4 and delay 0.34. Both are software renders, RMS matched. No hardware reference is included.
 
@@ -7,7 +7,7 @@ The instrument is a stereo VST3. Run FL Studio natively on an M-series Mac. The 
 1. Quit FL Studio. In Finder, use Go > Go to Folder and enter /Library/Audio/Plug-Ins/VST3. Copy the whole Bentriarch.vst3 bundle there. If an existing copy is present, keep it until you know which build you want. This is a plugin, so opening the bundle directly will not start an app.
 2. Start FL Studio. Open Options > Manage plugins and run Find installed plugins or Find more plugins with verification enabled. Add Bentriarch as an instrument to a blank test project.
 3. Play an overlapping C–E–G pattern in the Piano Roll. Check note release in Mono, Duo and Four notes. Drag Cutoff while playing. Enable Ember and try the values above. Automate Cutoff and render a short WAV.
-4. Save the test project as a new FLP, close it, then reopen it and compare the controls and playback. The plugin stores its own eleven controls in host state. Standalone .bent files and the full matrix are not exposed in this build.
+4. Open Sound. Set oscillator 2 to Triangle, 4 ft and 50% level. Turn Filter Amount up and try a slower filter attack. Global follows the main waveform. Open Patch and drag Sine LFO to Cutoff. Drag the cable vertically to adjust its depth, hold Shift for fine changes, then try Invert and Undo. Save the test project as a new FLP, close it, reopen it and compare both panels and playback. The host stores instrument parameters and routes. The standalone .bent file browser is separate.
 5. For a MIDI-capable Juno, connect its MIDI output to the Mac via supported USB MIDI or a MIDI interface. In Options > MIDI settings, enable the input. Select the Bentriarch channel. Test notes, sustain, pitch bend and the modulation lever. Knobs may need FL Studio controller links.
 
 Report macOS and FL Studio versions, sample rate, buffer size, plugin scan result, saved-state result and any errors. Juno model and connection are useful if testing MIDI.

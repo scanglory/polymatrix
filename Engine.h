@@ -19,6 +19,8 @@ struct Engine {
   float cutoff = 2000, res = 0.3f, drive = 1, noise = 0, drift = 0, detune = 3,
         delay = 0, envAmount = 0;
   std::array<float, 4> cents{}, gain{1, 1, 1, 1};
+  std::array<int, 4> oscillatorWave{-1, -1, -1,
+                                    -1}; // -1 follows the global selector
   bool harmonicTop = true;
   int sourceFactor = 4; // oscillator and mixer, fixed per run
   float bendCents = 0;
@@ -60,6 +62,8 @@ struct Engine {
     }
     float next(float dt) noexcept {
       if (curved) {
+        if (stage == hold)
+          value += (sustain - value) * std::min(1.f, dt * 250.f);
         if (stage == idle || stage == hold)
           return value;
         accumulator = destination + (accumulator - destination) * multiplier;
@@ -166,8 +170,11 @@ struct Engine {
     float duty = std::clamp(pulseWidth + motion.width, .05f, .95f);
 
     float spread = smooth(det, detune), wander = smooth(driftAmount, drift);
-    for (int j = 0; j < 5; ++j)
-      smooth(weights[j], j == wave ? 1.f : 0.f);
+    for (int i = 0; i < 4; ++i) {
+      int shapeIndex = oscillatorWave[i] < 0 ? wave : oscillatorWave[i];
+      for (int j = 0; j < 5; ++j)
+        smooth(blendWeights[i][j], j == shapeIndex ? 1.f : 0.f);
+    }
     int os = sourceFactor == 8   ? 8
              : sourceFactor == 4 ? 4
              : sourceFactor == 2 ? 2
@@ -206,6 +213,7 @@ struct Engine {
         float late = p < duty ? p + (1 - duty) : p - duty;
         float pulse =
             2 * ((p < duty ? 1.f : 0.f) - duty) + edge - blep(late, inc);
+        const auto &weights = blendWeights[i];
         float signal = weights[0] * saw + weights[1] * square +
                        weights[2] * tri + weights[3] * std::sin(tau * p) +
                        weights[4] * pulse;
@@ -216,7 +224,8 @@ struct Engine {
         float start = pulseWidth < 0.2f ? 0.0125f : 0.025f;
         if (harmonicTop && step > start && level[i] != 0) {
           float blend = std::min(1.f, (step - start) * (2.5f / start));
-          signal = std::lerp(signal, partialSum(p, step, tri, duty), blend);
+          signal =
+              std::lerp(signal, partialSum(p, step, tri, duty, weights), blend);
         }
         sum += signal * level[i];
         phase[i] += inc;
@@ -281,8 +290,8 @@ private:
   float smooth(float &state, float target) const noexcept {
     return state = first ? target : state + alpha * (target - state);
   }
-  float partialSum(float phase01, float step, float tri,
-                   float duty) const noexcept {
+  float partialSum(float phase01, float step, float tri, float duty,
+                   const std::array<float, 5> &weights) const noexcept {
     float s = std::sin(tau * phase01), c = std::cos(tau * phase01);
     float sn = s, cn = c, y = weights[3] * s + weights[2] * tri;
     const bool moving = duty != pulseWidth && weights[4] != 0;
@@ -350,7 +359,7 @@ private:
     }
   }
   std::array<float, 4> pitch{69, 69, 69, 69}, increment{}, lfo{}, level{};
-  std::array<float, 5> weights{};
+  std::array<std::array<float, 5>, 4> blendWeights{};
   std::array<double, 4> phase{};
   std::uint32_t seed = 0x217ac45u;
   float freq = 0, peak = 0, pre = 0, amount = 0, space = 0, det = 0,

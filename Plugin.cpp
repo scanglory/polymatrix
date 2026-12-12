@@ -1,6 +1,6 @@
-#include "Controls.h"
 #include "Ember.h"
 #include "MidiBridge.h"
+#include "PatchPanel.h"
 using namespace juce;
 namespace {
 using State = AudioProcessorValueTreeState;
@@ -12,6 +12,28 @@ constexpr const char *names[] = {"Cutoff", "Resonance", "Spacing", "Drive",
                                  "Wave",   "Voice mode"};
 const StringArray waves{"Saw", "Square", "Triangle", "Sine", "Pulse"},
     modes{"Mono", "Duo", "Four notes"};
+String routeId(int k) {
+  return "patch_" + String(k / 12) + "_" + String(k % 12);
+}
+const StringArray shapes{"Global",   "Saw",  "Square",
+                         "Triangle", "Sine", "Pulse"};
+const StringArray ranges{"32 ft", "16 ft", "8 ft", "4 ft", "2 ft"};
+String osc(int i) { return "osc" + String(i + 1); }
+struct Detail {
+  const char *id, *label;
+  float lo, hi, initial, skew;
+};
+constexpr Detail details[] = {
+    {"filterAttack", "Filter attack", 2, 3000, 25, .25f},
+    {"filterDecay", "Filter decay", 2, 5000, 350, .3f},
+    {"filterSustain", "Filter sustain", 0, 1, .25f, 1},
+    {"filterRelease", "Filter release", 2, 5000, 200, .3f},
+    {"envDepth", "Filter amount", -6, 6, 0, 1},
+    {"attack", "Amp attack", 2, 3000, 8, .25f},
+    {"ampDecay", "Amp decay", 2, 5000, 150, .3f},
+    {"ampSustain", "Amp sustain", 0, 1, .76f, 1},
+    {"release", "Amp release", 2, 5000, 180, .3f},
+    {"noise", "Noise", 0, 1, 0, 1}};
 State::ParameterLayout parameters() {
   State::ParameterLayout result;
   auto add = [&](int i, float lo, float hi, float v, float skew = 1.f) {
@@ -33,20 +55,56 @@ State::ParameterLayout parameters() {
                                                     names[9], modes, 2));
   result.add(std::make_unique<AudioParameterBool>(ParameterID{"ember", 1},
                                                   "Ember", false));
+  for (int k = 0; k < 72; ++k) {
+    String title = String(Matrix::sources[k / 12].data()) + " to " +
+                   String(Matrix::targets[k % 12].data());
+    result.add(std::make_unique<AudioParameterFloat>(
+        ParameterID{routeId(k), 2}, title, NormalisableRange<float>(-1, 1),
+        0.f));
+  }
+  for (int i = 0; i < 4; ++i) {
+    String title = "Osc " + String(i + 1);
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{osc(i) + "Shape", 3}, title + " waveform", shapes, 0));
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{osc(i) + "Range", 3}, title + " range", ranges, 2));
+    result.add(std::make_unique<AudioParameterFloat>(
+        ParameterID{osc(i) + "Tune", 3}, title + " tune",
+        NormalisableRange<float>(-1200, 1200, 1), 0));
+    result.add(std::make_unique<AudioParameterFloat>(
+        ParameterID{osc(i) + "Level", 3}, title + " level", 0.f, 1.f, 1.f));
+  }
+  for (auto &d : details)
+    if (String(d.id) != "attack" && String(d.id) != "release")
+      result.add(std::make_unique<AudioParameterFloat>(
+          ParameterID{d.id, 3}, d.label,
+          NormalisableRange<float>(d.lo, d.hi, 0, d.skew), d.initial));
   return result;
 }
 class Instrument final : public AudioProcessor {
 public:
   State state{*this, nullptr, "Bentriarch", parameters()};
   std::array<std::atomic<float> *, 11> p{};
+  std::array<std::atomic<float> *, 72> cables{};
+  std::array<std::array<std::atomic<float> *, 4>, 4> bank{};
+  std::array<std::atomic<float> *, 10> env{};
   std::unique_ptr<Engine> engine;
   MidiBridge bridge;
   std::atomic<int> meter{0};
   Instrument()
       : AudioProcessor(BusesProperties().withOutput(
             "Stereo", AudioChannelSet::stereo(), true)) {
+    for (int i = 0; i < 4; ++i) {
+      int j = 0;
+      for (auto suffix : {"Shape", "Range", "Tune", "Level"})
+        bank[i][j++] = state.getRawParameterValue(osc(i) + suffix);
+    }
+    for (int i = 0; i < 10; ++i)
+      env[i] = state.getRawParameterValue(details[i].id);
     for (size_t i = 0; i < p.size(); ++i)
       p[i] = state.getRawParameterValue(ids[i]);
+    for (int k = 0; k < 72; ++k)
+      cables[k] = state.getRawParameterValue(routeId(k));
   }
   const String getName() const override { return "Bentriarch"; }
   bool acceptsMidi() const override { return true; }
@@ -80,6 +138,10 @@ public:
       if (xml->hasTagName(state.state.getType()))
         state.replaceState(ValueTree::fromXml(*xml));
   }
+  float depth(int k) const noexcept {
+    return std::round(cables[k]->load(std::memory_order_relaxed) * 1000.f) /
+           1000.f;
+  }
   void processBlock(AudioBuffer<float> &buffer, MidiBuffer &midi) override {
     ScopedNoDenormals nd;
     buffer.clear();
@@ -89,13 +151,35 @@ public:
     }
     auto &e = *engine;
     auto val = [&](int i) { return p[i]->load(std::memory_order_relaxed); };
+    for (int k = 0; k < 72; ++k)
+      e.matrix.depth[k / 12][k % 12] = depth(k);
+    const float spacingOffset = e.matrix.depth[1][7],
+                driveOffset = e.matrix.depth[2][5];
     applyEmber(e, val(10) > .5f);
+    e.matrix.depth[1][7] =
+        std::clamp(e.matrix.depth[1][7] + spacingOffset, -1.f, 1.f);
+    e.matrix.depth[2][5] =
+        std::clamp(e.matrix.depth[2][5] + driveOffset, -1.f, 1.f);
     e.cutoff = val(0);
     e.res = val(1);
     e.spacing = val(2);
     e.drive = val(3);
-    e.amp.attack = val(4) * .001f;
-    e.amp.release = val(5) * .001f;
+    for (int i = 0; i < 4; ++i) {
+      auto &row = bank[i];
+      e.oscillatorWave[i] = int(row[0]->load()) - 1;
+      e.cents[i] += 1200.f * (row[1]->load() - 2.f) + row[2]->load();
+      e.gain[i] *= row[3]->load();
+    }
+    auto setEnvelope = [&](Engine::ADSR &a, int index) {
+      a.attack = env[index]->load() * .001f;
+      a.decay = env[index + 1]->load() * .001f;
+      a.sustain = env[index + 2]->load();
+      a.release = env[index + 3]->load() * .001f;
+    };
+    setEnvelope(e.contour, 0);
+    setEnvelope(e.amp, 5);
+    e.envAmount += env[4]->load();
+    e.noise = env[9]->load();
     e.delay = val(6);
     e.feedback = val(7);
     e.wave = int(val(8));
@@ -133,11 +217,15 @@ public:
     meter.store(int(peak * 10000));
   }
 };
+#include "SoundPanel.h"
 struct Editor final : AudioProcessorEditor,
                       private MidiKeyboardState::Listener,
                       private Timer {
   Instrument &synth;
   Skin skin;
+  PatchPanel bay;
+  TextButton studio{"Patch"}, sound{"Sound"};
+  SoundPanel controls;
   MidiKeyboardState state;
   Keys keys{state};
   std::array<Slider, 8> knobs;
@@ -147,10 +235,37 @@ struct Editor final : AudioProcessorEditor,
   std::array<std::unique_ptr<State::SliderAttachment>, 8> bindings;
   std::unique_ptr<State::ComboBoxAttachment> waveBind, voiceBind;
   float peak = 0;
-  Editor(Instrument &s) : AudioProcessorEditor(s), synth(s) {
+  Editor(Instrument &s) : AudioProcessorEditor(s), synth(s), controls(s.state) {
     setLookAndFeel(&skin);
     state.addListener(this);
     addAndMakeVisible(keys);
+    addChildComponent(bay);
+    addAndMakeVisible(studio);
+    addChildComponent(controls);
+    addAndMakeVisible(sound);
+    for (auto *button : {&studio, &sound}) {
+      button->setClickingTogglesState(true);
+      button->onClick = [this, button] {
+        auto &other = button == &studio ? sound : studio;
+        other.setToggleState(false, dontSendNotification);
+        bay.setVisible(studio.getToggleState());
+        controls.setVisible(sound.getToggleState());
+        bay.refresh();
+        setSize(960, button->getToggleState() ? 704 : 410);
+      };
+    }
+    bay.read = [this](int k) { return synth.depth(k); };
+    bay.write = [this](int k, float v) {
+      auto *param = synth.state.getParameter(routeId(k));
+      param->setValueNotifyingHost(param->convertTo0to1(v));
+    };
+    bay.gesture = [this](int k, bool begin) {
+      auto *param = synth.state.getParameter(routeId(k));
+      if (begin)
+        param->beginChangeGesture();
+      else
+        param->endChangeGesture();
+    };
     addAndMakeVisible(ember);
     emberBind =
         std::make_unique<State::ButtonAttachment>(s.state, "ember", ember);
@@ -200,6 +315,7 @@ struct Editor final : AudioProcessorEditor,
   }
   void timerCallback() override {
     peak = std::max(.84f * peak, synth.meter.load() * .0001f);
+    bay.refresh();
     repaint(740, 0, 220, 65);
   }
   void handleNoteOn(MidiKeyboardState *, int, int n, float v) override {
@@ -210,18 +326,21 @@ struct Editor final : AudioProcessorEditor,
     synth.bridge.handleIncomingMidiMessage(nullptr, MidiMessage::noteOff(1, n));
   }
   void resized() override {
-    ember.setBounds(595, 16, 106, 34);
-    wave.setBounds(260, 16, 148, 34);
-    voices.setBounds(420, 16, 148, 34);
+    bay.setBounds(10, 236, 940, 286);
+    controls.setBounds(bay.getBounds());
+    sound.setBounds(588, 16, 72, 34);
+    studio.setBounds(665, 16, 68, 34);
+    ember.setBounds(492, 16, 90, 34);
+    wave.setBounds(205, 16, 128, 34);
+    voices.setBounds(342, 16, 138, 34);
     for (int i = 0; i < 8; ++i)
       knobs[i].setBounds(16 + 116 * i, 106, 116, 112);
-    keys.setBounds(16, 244, 928, 150);
+    keys.setBounds(16, getHeight() - 166, 928, 150);
     keys.setKeyWidth(32);
   }
   void paint(Graphics &g) override {
     g.fillAll(base);
-    g.setColour(panel);
-    g.fillRoundedRectangle(10, 66, 940, 162, 9);
+    faceplate(g, {10, 66, 940, 162});
     g.setColour(gold);
     g.fillRoundedRectangle(20, 17, 5, 31, 2);
     g.setColour(ink);
@@ -233,7 +352,7 @@ struct Editor final : AudioProcessorEditor,
       g.drawText(names[i], 16 + i * 116, 78, 116, 26, Justification::centred);
     }
     g.setColour(ink);
-    g.drawText("Output", 708, 16, 68, 34, Justification::centredLeft);
+    g.drawText("Out", 741, 16, 35, 34, Justification::centredLeft);
     float level = 1 + Decibels::gainToDecibels(peak, -60.f) / 60;
     for (int i = 0; i < 24; ++i) {
       g.setColour(i < level * 24 ? (i > 20 ? coral : mint) : panel);

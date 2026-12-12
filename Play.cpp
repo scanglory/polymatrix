@@ -1,5 +1,5 @@
-#include "Controls.h"
 #include "AudioHost.h"
+#include "PatchPanel.h"
 #include <iostream>
 #include <juce_audio_utils/juce_audio_utils.h>
 using namespace juce;
@@ -9,6 +9,8 @@ struct Surface final : Component,
                        private MidiKeyboardState::Listener,
                        private Timer {
   Skin skin;
+  PatchPanel bay;
+  TextButton studio{"Studio"};
   Preview host;
   AudioDeviceManager devices;
   MidiKeyboardState state;
@@ -44,6 +46,7 @@ struct Surface final : Component,
   }
   void timerCallback() override {
     meter = std::max(meter * .84f, float(host.peak.load()) * .0001f);
+    bay.refresh();
     repaint(777, 0, 227, 72);
   }
   void focusKeys() {
@@ -57,6 +60,7 @@ struct Surface final : Component,
     devices.removeAudioCallback(&host);
     if (host.synth)
       host.midi.drain(*host.synth);
+    host.syncRoutes();
   }
   void start() {
     devices.addAudioCallback(&host);
@@ -112,6 +116,7 @@ struct Surface final : Component,
       }
     }
     stop();
+    bay.clearHistory();
     host.preset = presetText(*e);
     display(*e);
     status = "";
@@ -138,6 +143,18 @@ struct Surface final : Component,
   Surface() {
     setLookAndFeel(&skin);
     host.live = true;
+    addChildComponent(bay);
+    addAndMakeVisible(studio);
+    studio.setClickingTogglesState(true);
+    studio.onClick = [this] {
+      bool show = studio.getToggleState();
+      bay.setVisible(show);
+      bay.refresh();
+      setSize(1000, show ? 788 : 494);
+      focusKeys();
+    };
+    bay.read = [this](int k) { return host.visibleDepth[k].load(); };
+    bay.write = [this](int k, float v) { host.pending[k].store(v); };
     state.addListener(this);
     for (auto *c : {&presets, &wave, &voices, &input})
       addAndMakeVisible(*c);
@@ -246,16 +263,17 @@ struct Surface final : Component,
     input.setBounds(575, 19, 178, 34);
     wave.setBounds(25, 89, 178, 34);
     voices.setBounds(215, 89, 150, 34);
+    studio.setBounds(390, 89, 110, 34);
+    bay.setBounds(12, 300, 976, 286);
     panic.setBounds(843, 89, 132, 34);
     for (int i = 0; i < 8; i++)
       knobs[i].setBounds(22 + 120 * i, 172, 116, 109);
-    keys.setBounds(20, 316, 960, 158);
+    keys.setBounds(20, getHeight() - 178, 960, 158);
     keys.setKeyWidth(960.f / 29);
   }
   void paint(Graphics &g) override {
     g.fillAll(base);
-    g.setColour(panel);
-    g.fillRoundedRectangle(12, 72, 976, 220, 9);
+    faceplate(g, {12, 72, 976, 220});
     g.setColour(gold);
     g.fillRoundedRectangle(23, 21, 5, 31, 2);
     g.setFont(FontOptions(29, Font::bold));
@@ -263,10 +281,8 @@ struct Surface final : Component,
     g.drawText("Bentriarch", 40, 12, 205, 48, Justification::centredLeft);
     g.setFont(FontOptions(14));
     g.setColour(ink.withAlpha(.85f));
-    g.drawText(status.isEmpty()
-                   ? "White keys: A S D F G H J K     Sharps: W E T Y U"
-                   : status,
-               383, 87, 448, 36, Justification::centredLeft);
+    if (status.isNotEmpty())
+      g.drawText(status, 515, 87, 314, 36, Justification::centredLeft);
     g.drawText("Out", 774, 17, 38, 38, Justification::centredLeft);
     float level =
         juce::jlimit(0.f, 1.f, 1 + Decibels::gainToDecibels(meter, -60.f) / 60);
@@ -303,20 +319,63 @@ struct App final : JUCEApplication {
   };
   std::unique_ptr<Window> window;
   const String getApplicationName() override { return "Bentriarch"; }
-  const String getApplicationVersion() override { return "0.10.0"; }
+  const String getApplicationVersion() override { return "0.11.0"; }
   void initialise(const String &args) override {
     if (args == "--self-test") {
       Surface test;
       test.presets.setSelectedId(2, dontSendNotification);
       test.load();
+      test.studio.setToggleState(true, sendNotificationSync);
+      auto &bay = test.bay;
       test.state.noteOn(1, 48, .8f);
+      Thread::sleep(50);
+      bay.refresh();
+      bay.connect(5);
+      auto pt = bay.paths[5].getPointAlongPath(bay.paths[5].getLength() * .46f);
+      auto event = [&](float dy) {
+        return MouseEvent(Desktop::getInstance().getMainMouseSource(),
+                          pt.translated(0, dy),
+                          ModifierKeys(ModifierKeys::leftButtonModifier), 1, 0,
+                          0, 0, 0, &bay, &bay, Time(), pt, Time(), 1, dy != 0);
+      };
+      bay.mouseDown(event(0));
+      bay.mouseDrag(event(8));
+      bay.mouseDrag(event(15));
+      bay.mouseUp(event(15));
+      bool edits =
+          bay.past.size() == 2 && std::abs(bay.values[5] - .10f) < .001f;
+      bay.replay(false);
+      edits = edits && bay.values[5] == .25f;
+      bay.replay(true);
+      edits = edits && std::abs(bay.values[5] - .10f) < .001f;
+      bay.replay(false);
+      bay.invert.onClick();
+      edits = edits && bay.values[5] == -.25f && bay.future.empty();
+      bay.remove.onClick();
+      edits = edits && bay.values[5] == 0;
+      bay.replay(false);
+      bay.replay(false);
+      bay.hover(-1);
+      std::cout << "Cable drag, undo, redo, invert, disconnect "
+                << (edits ? "PASS" : "FAIL") << std::endl;
       Thread::sleep(350);
       test.state.noteOff(1, 48, 0);
       Thread::sleep(500);
+      test.bay.refresh();
+      auto image = test.createComponentSnapshot(test.getLocalBounds());
+      auto file =
+          File::getCurrentWorkingDirectory().getChildFile("build/Studio.png");
+      if (auto stream = file.createOutputStream()) {
+        stream->setPosition(0);
+        stream->truncate();
+        PNGImageFormat().writeImageToStream(image, *stream);
+      }
       test.stop();
-      bool ok = test.online && test.host.active > 1000 &&
+      bool ok = edits && test.online && test.host.active > 1000 &&
                 test.host.quietFrames > 1000 && test.host.synth &&
-                test.host.synth->wave == 4 && test.host.midi.drops == 0;
+                test.host.synth->wave == 4 &&
+                test.host.synth->matrix.depth[0][5] == .25f &&
+                test.host.midi.drops == 0;
       std::cout << "JUCE keyboard state to device: " << test.host.active.load()
                 << " non-silent frames, " << test.host.quietFrames.load()
                 << " trailing silent frames, " << test.host.midi.drops.load()

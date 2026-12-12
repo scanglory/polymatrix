@@ -1,0 +1,95 @@
+#pragma once
+// Included in the instrument namespace after its parameter definitions.
+struct SoundPanel final : Component {
+  std::array<ComboBox, 8> choices;
+  std::array<Slider, 18> knobs;
+  std::vector<std::unique_ptr<State::ComboBoxAttachment>> menus;
+  std::vector<std::unique_ptr<State::SliderAttachment>> dials;
+  SoundPanel(State &state) {
+    auto bind = [&](int index, String id, Colour tint, String unit) {
+      auto &k = knobs[index];
+      addAndMakeVisible(k);
+      k.setTitle(state.getParameter(id)->getName(64));
+      k.setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
+      k.setColour(Slider::textBoxOutlineColourId, Colours::transparentBlack);
+      k.setColour(Slider::textBoxBackgroundColourId, Colour(0xff171b20));
+      k.setTextBoxStyle(Slider::TextBoxBelow, false, 68, 18);
+      k.setColour(Slider::rotarySliderFillColourId, tint);
+      dials.push_back(std::make_unique<State::SliderAttachment>(state, id, k));
+      auto scale = unit == "%" ? 100. : 1.;
+      k.textFromValueFunction = [scale, unit](double x) {
+        return String(x * scale, unit == " oct" ? 2 : 0) + unit;
+      };
+      k.valueFromTextFunction = [scale](const String &s) {
+        return s.getDoubleValue() / scale;
+      };
+      k.updateText();
+    };
+    for (int i = 0; i < 4; ++i) {
+      for (int j = 0; j < 2; ++j) {
+        auto &c = choices[i * 2 + j];
+        auto id = osc(i) + (j ? "Range" : "Shape");
+        addAndMakeVisible(c);
+        c.setTitle(state.getParameter(id)->getName(64));
+        c.addItemList(j ? ranges : shapes, 1);
+        menus.push_back(
+            std::make_unique<State::ComboBoxAttachment>(state, id, c));
+      }
+      bind(2 * i, osc(i) + "Tune", violet, " ct");
+      bind(2 * i + 1, osc(i) + "Level", gold, "%");
+    }
+    for (int i = 0; i < 10; ++i)
+      bind(8 + i, details[i].id,
+           i < 5    ? mint
+           : i == 9 ? coral
+                    : gold,
+           i == 4               ? " oct"
+           : details[i].hi == 1 ? "%"
+                                : " ms");
+  }
+  void resized() override {
+    for (int i = 0; i < 4; ++i) {
+      int y = 30 + i * 63;
+      choices[i * 2].setBounds(54, y + 12, 121, 34);
+      choices[i * 2 + 1].setBounds(182, y + 12, 92, 34);
+      for (int j = 0; j < 2; ++j)
+        knobs[2 * i + j].setBounds(278 + 82 * j, y, 82, 60);
+    }
+    for (int i = 0; i < 10; ++i)
+      knobs[8 + i].setBounds(464 + (i % 5) * 94, 46 + 139 * (i / 5), 94, 94);
+  }
+  void paint(Graphics &g) override {
+    auto label = [&](String text, Colour color, int x, int y, int w) {
+      g.setColour(color);
+      g.setFont(FontOptions(14, Font::bold));
+      g.drawText(text, x, y, w, 20, Justification::centred);
+    };
+    for (auto box : {Rectangle<float>(0, 0, 454, 286),
+                     Rectangle<float>(462, 0, 478, 286)}) {
+      g.setGradientFill(ColourGradient(Colour(0xff343a42), 0, 0,
+                                       Colour(0xff1b1f25), 0, 286, false));
+      g.fillRoundedRectangle(box, 8);
+      g.setColour(Colours::white.withAlpha(.17f));
+      g.drawRoundedRectangle(box.reduced(.5f), 8, 1);
+    }
+    label("Osc", ink, 3, 6, 47);
+    label("Waveform", ink, 54, 6, 121);
+    label("Range", ink, 182, 6, 92);
+    label("Tune", violet, 278, 6, 82);
+    label("Level", gold, 360, 6, 82);
+    for (int i = 0; i < 4; ++i) {
+      label(String(i + 1), ink, 4, 49 + i * 63, 46);
+      g.setColour(base);
+      g.drawHorizontalLine(28 + i * 63, 9, 445);
+    }
+    label("FILTER ENVELOPE", mint, 468, 4, 370);
+    label("AMPLIFIER ENVELOPE", gold, 468, 143, 370);
+    g.setColour(base);
+    g.drawHorizontalLine(141, 470, 931);
+    g.drawVerticalLine(840, 10, 276);
+    const char *titles[] = {"Attack", "Decay", "Sustain", "Release", "Amount",
+                            "Attack", "Decay", "Sustain", "Release", "Noise"};
+    for (int i = 0; i < 10; ++i)
+      label(titles[i], ink, 464 + 94 * (i % 5), 25 + 139 * (i / 5), 94);
+  }
+};

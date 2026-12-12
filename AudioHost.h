@@ -7,6 +7,26 @@ struct Preview final : juce::AudioIODeviceCallback {
   int rate = 0;
   uint64_t frame = 0;
   MidiBridge midi;
+  static_assert(std::atomic<float>::is_always_lock_free);
+  std::array<std::atomic<float>, 72> pending{}, visibleDepth{};
+  Preview() {
+    for (auto &v : pending)
+      v.store(2);
+  }
+  void syncRoutes() noexcept {
+    if (!synth)
+      return;
+    for (int i = 0; i < 72; ++i) {
+      auto &d = synth->matrix.depth[i / 12][i % 12];
+      if (pending[i].load() != 2) {
+        auto v = pending[i].exchange(2);
+        if (v != 2)
+          d = v;
+      }
+      if (visibleDepth[i].load() != d)
+        visibleDepth[i].store(d);
+    }
+  }
   Matrix initial;
   std::string preset;
   int voices = 0;
@@ -47,8 +67,10 @@ struct Preview final : juce::AudioIODeviceCallback {
       const juce::AudioIODeviceCallbackContext &) override {
     int audible = 0;
     float maximum = 0;
-    if (live)
+    if (live) {
       midi.drain(*synth);
+      syncRoutes();
+    }
     for (int i = 0; i < frames; ++i, ++frame) {
       if (!live && frame == 0)
         synth->on(45);
