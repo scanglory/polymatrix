@@ -1,0 +1,3 @@
+44100 Hz pulse steps, held reset, run gate hysteresis, step pitch and velocity, S/H, simultaneous aux shapes, free and synced speed PASS
+48000 Hz pulse steps, held reset, run gate hysteresis, step pitch and velocity, S/H, simultaneous aux shapes, free and synced speed PASS
+96000 Hz pulse steps, held reset, run gate hysteresis, step pitch and velocity, S/H, simultaneous aux shapes, free and synced speed PASS

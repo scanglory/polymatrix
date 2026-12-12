@@ -7,6 +7,28 @@ void checkSequenceEditor() {
   Instrument processor;
   processor.prepareToPlay(48000, 512);
   Editor editor(processor);
+  editor.cvButton.setToggleState(true, sendNotificationSync);
+  auto &routes = editor.cvPanel;
+  routes.page.setToggleState(true, sendNotificationSync);
+  require(routes.signal[0].isVisible() && !routes.menus[0].isVisible());
+  routes.signal[0].setSelectedId(2, sendNotificationSync);
+  routes.signal[4].setSelectedId(ControlVoltage::sampleHold + 1,
+                                 sendNotificationSync);
+  routes.signal[6].setSelectedId(ControlVoltage::cut1 + 1,
+                                 sendNotificationSync);
+  routes.amount[3].setValue(.47, sendNotificationSync);
+  {
+    auto image = editor.createComponentSnapshot(editor.getLocalBounds());
+    auto stream = File::getCurrentWorkingDirectory()
+                      .getChildFile("build/Routes.png")
+                      .createOutputStream();
+    require(stream != nullptr);
+    stream->setPosition(0);
+    stream->truncate();
+    require(PNGImageFormat().writeImageToStream(image, *stream));
+  }
+  routes.page.setToggleState(false, sendNotificationSync);
+  require(!routes.signal[0].isVisible() && routes.menus[0].isVisible());
   editor.arpButton.setToggleState(true, sendNotificationSync);
   auto &panel = editor.arpPanel;
   panel.tapAt(1000);

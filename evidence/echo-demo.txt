@@ -2,7 +2,7 @@ Native editor expansion and 72 zero-depth defaults PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.20.0
+Found Bentriarch 0.21.0
 Glass MIDI and stereo render PASS
 0.0s Glass Classic, identical MIDI, -20.01 LUFS, -8.98 dBTP
 7.5s Glass Dark, identical MIDI, -20.00 LUFS, -8.51 dBTP

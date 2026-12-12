@@ -25,6 +25,14 @@ struct ControlVoltage {
     osc4,
     noise,
     keyPitch,
+    sampleHold,
+    auxTriangle,
+    auxSquare,
+    stepVelocity,
+    stepPitch,
+    stepGate,
+    stepClock,
+    pedal,
     sourceCount
   };
   enum Target {
@@ -45,6 +53,7 @@ struct ControlVoltage {
     pitch4,
     mainRate,
     auxRate,
+    arpRate,
     targetCount
   };
   enum Gate {
@@ -64,9 +73,9 @@ struct ControlVoltage {
     int source = dc, cv = dc, target = open;
     float amount = 0;
   };
-  std::array<Utility, 3> atten{};
+  std::array<Utility, 6> atten{};
   std::array<int, 2> trigger{};
-  std::array<float, 3> output{};
+  std::array<float, 6> output{};
   std::array<float, targetCount> values{};
   std::array<bool, targetCount> patched{};
   using Inputs = std::array<float, sourceCount>;
@@ -75,7 +84,7 @@ struct ControlVoltage {
     patched.fill(false);
     bool firstUsed = atten[0].target != open || trigger[0] == utility1 ||
                      trigger[1] == utility1;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 6; i++) {
       auto &u = atten[i];
       float amount =
           std::clamp(u.amount + (u.cv == dc ? 0.f : in[u.cv]), -1.f, 1.f);

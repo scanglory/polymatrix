@@ -1,10 +1,16 @@
-# Bentriarch Sound Lab · PM0.20 · 2026-12-12
+# Bentriarch Sound Lab · PM0.21 · 2026-12-12
 
-## Bentriarch 0.20 · Apple Silicon
+## Bentriarch 0.21 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.20.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.21.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
+
+[Stepped trap arpeggio](build/Steps.wav) · [Blind test](build/Steps-ABX.html) · [Routing panel](build/Routes.png) · [Sampled oscillator analysis](docs/SAMPLED-REFERENCES.md)
+
+CV > More routes adds three signed routes alongside the three attenuators. Use Step gate for LFO sync with Main rate at minimum and send Sample & hold to the two cutoffs. Independent auxiliary triangle and square, step pitch, velocity, gate, clock and Expression (CC11) are available for both Input and Gain CV. Arp speed modulates the internal free rate or selects adjacent divisions. To return to the original controls, select Attenuators. Both pages remain active.
+
+Step clock accepts one pulse per step on External L or R with a rising threshold of 0.36 and rearming below 0.18. Set Run on and play a chord. The first pulse advances the pattern. The preceding pulse interval controls subsequent gate and ratchet lengths. Step reset above 0.25 restarts immediately and holds playback on step one until released. Run gate replaces the Run button above 0.36 and disarms below 0.1, returning to direct keyboard playing. External settings need an enabled stereo input bus. These thresholds refer to normalized audio.
 
 [Glass delay comparison](build/Glass-Delay.wav) · [Blind ABX test](build/Delay-ABX.html) · [Delay tests](evidence/delay.txt)
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-name=Bentriarch-0.20.0-Apple-Silicon
+name=Bentriarch-0.21.0-Apple-Silicon
 stage=$(mktemp -d build/package.XXXXXX)
 folder="$stage/$name"
 mkdir "$folder"
@@ -21,6 +21,15 @@ cp "build/trap/Night Shift.wav" "build/trap/Sync comparison.wav" "$folder/"
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" atlanta > "$stage/atlanta.log"
 .venv/bin/python atlanta_mix.py >> "$stage/atlanta.log"
 cp "$stage/atlanta.log" evidence/atlanta.txt
+for mode in plain steps; do
+  build/PluginCheck_artefacts/Release/PluginCheck "$plugin" "$mode" >> "$stage/steps.log"
+done
+.venv/bin/python steps_compare.py >> "$stage/steps.log"
+.venv/bin/python blind_test.py build/steps/Plain.wav build/steps/Moving.wav build/Steps-ABX.html >> "$stage/steps.log"
+cp "$stage/steps.log" evidence/steps-demo.txt
+cp build/Steps.wav build/Steps-ABX.html "$folder/"
+cp build/steps/Dusk.txt "$folder/Steps.txt"
+cp build/steps/Dusk.mid "$folder/Steps.mid"
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" echo > "$stage/echo.log"
 .venv/bin/python echo_compare.py >> "$stage/echo.log"
 .venv/bin/python blind_test.py build/echo/Classic.wav build/echo/Dark.wav build/Delay-ABX.html >> "$stage/echo.log"

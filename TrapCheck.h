@@ -1,15 +1,17 @@
 #pragma once
 #include "Atlanta.h"
+#include "ControlVoltage.h"
 // Test the shipping VST3 via the host. Use the native parameter definitions to
 // translate musician-facing units to the normalized values used by the host.
 inline void renderTrap(AudioPluginFormatManager &manager,
                        const PluginDescription &desc, bool atlanta = false,
                        bool rack = false, bool cv = false, bool mix = false,
-                       bool echo = false) {
+                       bool echo = false, int steps = 0) {
   const int rate = 48000, step = atlanta ? 5625 : 5000,
             length = atlanta ? 256 * step : 128 * step + 2 * rate;
   auto folder = File::getCurrentWorkingDirectory().getChildFile(
-      echo      ? "build/echo"
+      steps     ? (steps == 1 ? "build/plain" : "build/steps")
+      : echo    ? "build/echo"
       : mix     ? "build/mix"
       : cv      ? "build/cv"
       : rack    ? "build/rack"
@@ -18,7 +20,7 @@ inline void renderTrap(AudioPluginFormatManager &manager,
   check(folder.createDirectory().wasOk(), "trap directory");
   std::unique_ptr<AudioProcessor> reference(createPluginFilter());
   for (int part = 0; part < (atlanta ? 4 : 3); part++) {
-    if ((echo && part != 1) || (cv && part != 2) ||
+    if ((steps && part != 2) || (echo && part != 1) || (cv && part != 2) ||
         (mix && part != 0 && part != 2))
       continue;
     String name = part == 0   ? "808"
@@ -57,6 +59,36 @@ inline void renderTrap(AudioPluginFormatManager &manager,
     };
     if (atlanta) {
       atlantaPart(part, set, note);
+      if (steps) {
+        set("voices", 0);
+        set("attack", 3);
+        set("release", 80);
+        set("arpOn", 1);
+        set("arpGate", 54);
+        set("tapBpm", 128);
+        set("swing", 56);
+        set("arpOrder", 1);
+        set("repeatEnds", 0);
+        set("mainHz", .07f);
+        set("wet", .21f);
+        set("feedback", .25f);
+        set("echoCircuit", 2);
+        set("echoClock", 1);
+        set("division", 4);
+        set("echoLeft", 3);
+        if (steps == 2) {
+          set("signal0", 1);
+          set("signal4", ControlVoltage::sampleHold);
+          set("signal6", ControlVoltage::cut1);
+          set("signal7", .47f);
+          set("signal8", ControlVoltage::sampleHold);
+          set("signal10", ControlVoltage::cut2);
+          set("signal11", .35f);
+          set("signal12", ControlVoltage::auxTriangle);
+          set("signal14", ControlVoltage::mix);
+          set("signal15", .13f);
+        }
+      }
       if (echo) {
         set("echoCircuit", 2);
         set("echoClock", 1);

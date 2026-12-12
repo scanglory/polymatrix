@@ -1,0 +1,15 @@
+Native editor expansion and 72 zero-depth defaults PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.21.0
+Dusk MIDI and stereo render PASS
+Native editor expansion and 72 zero-depth defaults PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.21.0
+Dusk MIDI and stereo render PASS
+0.0s Steps Plain, identical MIDI, -19.99 LUFS, -10.33 dBTP
+7.5s Steps Moving, identical MIDI, -20.00 LUFS, -9.84 dBTP
+ABX integrated LUFS and true peak dBTP [(-20.0, -10.34), (-20.0, -9.84)]

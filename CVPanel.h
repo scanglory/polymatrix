@@ -29,24 +29,72 @@ StringArray cvOptions(int i) {
     opts.set(0, "Off");
   return opts;
 }
+String signalId(int i) { return "signal" + String(i); }
+String signalName(int i) {
+  const char *names[]{"LFO sync", "Step clock", "Step reset", "Run gate"};
+  if (i < 4)
+    return names[i];
+  const char *suffix[]{" input", " control", " destination", " amount"};
+  return "Route " + String(i / 4) + suffix[i % 4];
+}
+StringArray signalOptions(int i) {
+  if (i == 0)
+    return {"Free",       "Step gate", "Step clock", "Keys held",
+            "Filter end", "Amp end",   "External L", "External R"};
+  if (i < 4)
+    return {i == 1   ? "Internal"
+            : i == 2 ? "Off"
+                     : "Run button",
+            "External L", "External R"};
+  if (i % 4 == 2) {
+    auto a = cvTargets;
+    a.add("Arp speed");
+    return a;
+  }
+  auto a = cvSources;
+  if (i % 4 == 1)
+    a.set(0, "Off");
+  a.addArray(StringArray{"Sample & hold", "Aux triangle", "Aux square",
+                         "Step velocity", "Step pitch", "Step gate",
+                         "Step clock", "Expression"});
+  return a;
+}
 struct CVPanel final : Component {
   std::array<ComboBox, 14> menus;
-  std::array<Slider, 3> amount;
+  std::array<Slider, 6> amount;
+  std::array<ComboBox, 16> signal;
+  TextButton page{"More routes"};
+  void showRoutes(bool more) {
+    page.setButtonText(more ? "Attenuators" : "More routes");
+    for (int i = 0; i < 14; i++)
+      menus[i].setVisible(!more && (i < 2 || (i - 2) % 4 != 3));
+    for (int i = 0; i < 16; i++)
+      signal[i].setVisible(more && (i < 4 || i % 4 != 3));
+    for (int i = 0; i < 6; i++)
+      amount[i].setVisible((i >= 3) == more);
+    repaint();
+  }
   std::vector<std::unique_ptr<State::SliderAttachment>> sliders;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
   CVPanel(State &s) {
-    for (int i = 0; i < 14; i++) {
-      if (i >= 2 && (i - 2) % 4 == 3) {
-        auto &k = amount[(i - 2) / 4];
+    addAndMakeVisible(page);
+    page.setClickingTogglesState(true);
+    page.onClick = [this] { showRoutes(page.getToggleState()); };
+    for (int n = 0; n < 30; n++) {
+      bool more = n >= 14;
+      int i = more ? n - 14 : n;
+      String name = more ? signalName(i) : cvName(i),
+             id = more ? signalId(i) : cvId(i);
+      if (more ? (i >= 4 && i % 4 == 3) : (i >= 2 && (i - 2) % 4 == 3)) {
+        auto &k = amount[more ? 2 + i / 4 : (i - 2) / 4];
         addAndMakeVisible(k);
-        k.setTitle(cvName(i));
+        k.setTitle(name);
         k.setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
         k.setTextBoxStyle(Slider::TextBoxRight, false, 66, 23);
         k.setColour(Slider::rotarySliderFillColourId, gold);
         k.setColour(Slider::textBoxOutlineColourId, Colours::transparentBlack);
         k.setColour(Slider::textBoxBackgroundColourId, base);
-        sliders.push_back(
-            std::make_unique<State::SliderAttachment>(s, cvId(i), k));
+        sliders.push_back(std::make_unique<State::SliderAttachment>(s, id, k));
         k.textFromValueFunction = [](double x) {
           return String(std::abs(x) < .0005 ? 0. : x * 100, 1) + "%";
         };
@@ -56,17 +104,20 @@ struct CVPanel final : Component {
         k.setDoubleClickReturnValue(true, 0);
         k.updateText();
       } else {
-        auto &m = menus[i];
-        m.setTitle(cvName(i));
-        m.addItemList(cvOptions(i), 1);
+        auto &m = more ? signal[i] : menus[i];
+        m.setTitle(name);
+        m.addItemList(more ? signalOptions(i) : cvOptions(i), 1);
         addAndMakeVisible(m);
-        combos.push_back(
-            std::make_unique<State::ComboBoxAttachment>(s, cvId(i), m));
+        combos.push_back(std::make_unique<State::ComboBoxAttachment>(s, id, m));
         m.onChange = [this] { repaint(); };
       }
     }
+    showRoutes(false);
   }
   void resized() override {
+    page.setBounds(751, 242, 168, 32);
+    for (int i = 0; i < 4; i++)
+      signal[i].setBounds(16, 32 + i * 65, 185, 33);
     menus[0].setBounds(19, 80, 179, 34);
     menus[1].setBounds(19, 171, 179, 34);
     for (int i = 0; i < 3; i++) {
@@ -75,6 +126,9 @@ struct CVPanel final : Component {
       menus[j + 1].setBounds(431, y, 149, 33);
       amount[i].setBounds(590, y - 14, 147, 60);
       menus[j + 2].setBounds(753, y, 166, 33);
+      for (int k = 0; k < 3; k++)
+        signal[4 + 4 * i + k].setBounds(menus[j + k].getBounds());
+      amount[i + 3].setBounds(amount[i].getBounds());
     }
   }
   void paint(Graphics &g) override {
@@ -85,24 +139,33 @@ struct CVPanel final : Component {
       g.setFont(FontOptions(14, Font::bold));
       g.drawText(t, x, y, w, 24, Justification::centred);
     };
-    label("ENVELOPE GATES", 0, 10, 217, mint);
-    label("Filter trigger", 0, 49, 217, ink);
-    label("Amp trigger", 0, 140, 217, ink);
-    label(menus[0].getSelectedId() == 3 ? "Filter loop" : "", 0, 114, 217,
-          mint);
-    label(menus[1].getSelectedId() == 4 ? "Amp loop" : "", 0, 205, 217, mint);
-    label("Self-patch end to loop", 0, 248, 217, mint);
+    bool more = page.getToggleState();
+    if (more) {
+      for (int i = 0; i < 4; i++)
+        label(signalName(i), 0, 7 + i * 65, 217, mint);
+    } else {
+      label("ENVELOPE GATES", 0, 10, 217, mint);
+      label("Filter trigger", 0, 49, 217, ink);
+      label("Amp trigger", 0, 140, 217, ink);
+      label(menus[0].getSelectedId() == 3 ? "Filter loop" : "", 0, 114, 217,
+            mint);
+      label(menus[1].getSelectedId() == 4 ? "Amp loop" : "", 0, 205, 217, mint);
+      label("Self-patch end to loop", 0, 248, 217, mint);
+    }
     label("INPUT", 270, 10, 149, gold);
     label("GAIN CV", 431, 10, 149, gold);
     label("AMOUNT", 590, 10, 147, gold);
     label("OUTPUT", 753, 10, 166, gold);
     for (int i = 0; i < 3; i++)
       label(String(i + 1), 229, 59 + 64 * i, 39, gold);
+    if (more) {
+      label("Routes add to the three attenuators", 238, 248, 355, mint);
+      return;
+    }
     bool sum = menus[4].getSelectedId() == 1 && menus[0].getSelectedId() != 9 &&
                menus[1].getSelectedId() != 9;
     label(sum ? "Attenuator 1 feeds 2" : "Attenuator 1 independent", 234, 248,
           252, mint);
     label("DC supplies a constant level", 501, 248, 245, ink);
-    label("Double-click to reset", 749, 248, 180, ink);
   }
 };

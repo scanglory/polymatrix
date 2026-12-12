@@ -1,0 +1,3 @@
+44100 Hz notes and modulation identical at 127/512. CC11 response offsets in samples [-61, -70] RMS deltas (pedal, sync) [0.03501 0.03461]
+48000 Hz notes and modulation identical at 127/512. CC11 response offsets in samples [-30, -410] RMS deltas (pedal, sync) [0.03499 0.03501]
+96000 Hz notes and modulation identical at 127/512. CC11 response offsets in samples [-65, -316] RMS deltas (pedal, sync) [0.03502 0.03362]

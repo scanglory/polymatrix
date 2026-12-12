@@ -13,12 +13,27 @@ struct Modulation {
   float floorDepth = 0, clockHz = 8;
   float depth() const noexcept { return std::max(wheel, floorDepth); }
   int group = 0; // all, odd, even (front-panel oscillator numbers)
+  bool syncHigh = false, sampleDue = true;
+  float heldNoise = 0;
   struct Output {
+    float auxTri = 0, auxSquare = 0, sampleHold = 0;
     std::array<float, 4> cents{};
     float octaves = 0, width = 0, sine = 0, triangle = 0;
   };
-  Output next(float dt, float alpha, float mainCV = 0,
-              float auxCV = 0) noexcept {
+  Output next(float dt, float alpha, float mainCV = 0, float auxCV = 0,
+              bool sync = false, float noise = 0) noexcept {
+    if (sync && !syncHigh) {
+      phase = 0;
+      sampleDue = true;
+      stairs = -1;
+      if (mainShape == 5 || mainShape == 6)
+        advanceRandom();
+    }
+    syncHigh = sync;
+    if (sampleDue) {
+      heldNoise = noise;
+      sampleDue = false;
+    }
     auto glide = [&](float &v, float target) {
       return v = first ? target : v + alpha * (target - v);
     };
@@ -30,6 +45,7 @@ struct Modulation {
       slow = std::clamp(slow * std::exp2(5 * auxCV), .07f, 520.f);
     float sine = std::sin(2 * std::numbers::pi * phase);
     float triangle = 1 - 4 * std::abs(auxPhase - .5);
+    float rawTri = triangle, rawSquare = auxPhase < .5 ? 1.f : -1.f;
     if (auxShape)
       triangle = auxPhase < .5 ? 1.f : -1.f;
     if (clockPhase >= 1) {
@@ -64,14 +80,16 @@ struct Modulation {
     auxPhase += dt * slow;
     if (phase >= 1) {
       --phase;
-      seed = 1664525u * seed + 1013904223u;
-      previous = nextRandom;
-      nextRandom = float(seed >> 8) / 8388608.f - 1;
+      advanceRandom();
+      sampleDue = true;
     }
     if (auxPhase >= 1)
       --auxPhase;
     float depth = std::clamp(this->depth(), 0.f, 1.f);
     Output out;
+    out.sampleHold = heldNoise;
+    out.auxTri = rawTri;
+    out.auxSquare = rawSquare;
     out.sine = sine;
     out.triangle = triangle;
     for (int i = 0; i < 4; ++i) {
@@ -90,6 +108,11 @@ struct Modulation {
   }
 
 private:
+  void advanceRandom() {
+    seed = 1664525u * seed + 1013904223u;
+    previous = nextRandom;
+    nextRandom = float(seed >> 8) / 8388608.f - 1;
+  }
   uint32_t seed = 0x42753ab1u;
   double clockPhase = 1;
   float previous = .28f, nextRandom = -.63f, stairs = 0;

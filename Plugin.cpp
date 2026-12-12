@@ -198,6 +198,15 @@ State::ParameterLayout parameters() {
   for (auto &opt : delayOptions)
     result.add(std::make_unique<AudioParameterChoice>(ParameterID{opt.id, 14},
                                                       opt.name, opt.items, 0));
+  for (int i = 0; i < 16; i++) {
+    ParameterID id{signalId(i), 15};
+    if (i >= 4 && i % 4 == 3)
+      result.add(std::make_unique<AudioParameterFloat>(id, signalName(i), -1.f,
+                                                       1.f, 0.f));
+    else
+      result.add(std::make_unique<AudioParameterChoice>(id, signalName(i),
+                                                        signalOptions(i), 0));
+  }
   return result;
 }
 class Instrument final : public AudioProcessor {
@@ -229,6 +238,7 @@ public:
   std::unique_ptr<Rack> rack;
   std::array<std::atomic<float> *, 16> fx{};
   std::array<std::atomic<float> *, 7> jacks{};
+  std::array<std::atomic<float> *, 16> signals{};
   std::array<std::atomic<float> *, 14> utilities{};
   std::array<std::atomic<float> *, 7> mix{};
   std::atomic<float> *fxOn = nullptr;
@@ -250,6 +260,8 @@ public:
       jacks[i] = state.getRawParameterValue(jackId(i));
     for (int i = 0; i < 14; i++)
       utilities[i] = state.getRawParameterValue(cvId(i));
+    for (int i = 0; i < 16; i++)
+      signals[i] = state.getRawParameterValue(signalId(i));
     for (int i = 0; i < 5; i++)
       mix[i] = state.getRawParameterValue(mixDials[i].id);
     mix[5] = state.getRawParameterValue("mixerCurve");
@@ -397,6 +409,16 @@ public:
                        int(utilities[j + 2]->load()),
                        std::round(utilities[j + 3]->load() * 1000.f) / 1000.f};
     }
+    e.modSync = int(signals[0]->load());
+    e.stepInput = int(signals[1]->load());
+    e.resetInput = int(signals[2]->load());
+    for (int i = 0; i < 3; i++) {
+      int j = 4 + 4 * i;
+      e.cv.atten[3 + i] = {int(signals[j]->load()), int(signals[j + 1]->load()),
+                           int(signals[j + 2]->load()),
+                           std::round(signals[j + 3]->load() * 1000.f) /
+                               1000.f};
+    }
     bool powered = fxOn->load() > .5f;
     auto val = [&](int i) { return p[i]->load(std::memory_order_relaxed); };
     for (int k = 0; k < 72; ++k)
@@ -434,6 +456,7 @@ public:
     e.arp.order = int(ar[0]->load());
     e.arp.octaves = int(ar[1]->load()) + 1;
     int div = int(ar[2]->load());
+    e.arpDivision = div;
     e.arp.stepHz = div ? tempo / (60 * arpBeats[div]) : ar[4]->load();
     e.arp.gate = ar[5]->load() * .01;
     arpHz.store(float(e.arp.stepHz));
@@ -520,6 +543,12 @@ public:
     int pairedMode = int(unison->load());
     e.setAllocation(pairedMode ? 6 + pairedMode : int(allocation->load()));
     bool recording = sequences.recording.load() >= 0, run = ar[3]->load() > .5f;
+    int gateInput = recording ? 0 : int(signals[3]->load());
+    if (gateInput != e.runInput)
+      e.runHigh = false;
+    e.runInput = gateInput;
+    if (gateInput)
+      run = e.runHigh;
     bridge.setHold(e, ar[6]->load() > .5f && !recording,
                    run != e.arp.active || recording);
     e.arp.configure(e, int(pattern->load()) - 1, run);
@@ -562,7 +591,8 @@ public:
       auto type = event.data[0] & 240;
       int key = event.data[1];
       if (type != 128 && type != 144 && type != 208 && type != 224 &&
-          !(type == 176 && (key == 1 || key == 64 || key == 120 || key == 123)))
+          !(type == 176 &&
+            (key == 1 || key == 11 || key == 64 || key == 120 || key == 123)))
         continue;
       render(std::clamp(event.samplePosition, 0, buffer.getNumSamples()));
       bridge.handleIncomingMidiMessage(nullptr, event.getMessage());

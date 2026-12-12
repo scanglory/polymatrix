@@ -25,6 +25,21 @@ struct Arpeggiator {
   double stepHz = 8, gate = .6, swing = .5;
   bool repeatEnds = true;
   bool active = false;
+  float lastVelocity = 0, lastPitch = 0;
+  int clockSamples = 0;
+  bool external = false, resetHigh = false, waiting = true;
+  double measured = 0;
+  int elapsed = 0;
+  bool clockGate() const { return clockSamples > 0; }
+  bool keyGate() const { return count > 0; }
+  void setExternal(bool use) {
+    if (external == use)
+      return;
+    external = use;
+    measured = 0;
+    elapsed = 0;
+    restart();
+  }
   template <class Voice> void release(Voice &v) {
     for (int i = 0; i < playingCount; ++i)
       v.off(playing[i]);
@@ -86,9 +101,36 @@ struct Arpeggiator {
     else if (!count)
       release(v);
   }
-  template <class Voice> void tick(Voice &v, double rate) {
+  template <class Voice>
+  void tick(Voice &v, double rate, bool edge = false, bool reset = false,
+            double hz = 0) {
+    if (clockSamples > 0)
+      --clockSamples;
+    if (external) {
+      if (edge) {
+        if (elapsed > 0 && elapsed < rate * 4)
+          measured = rate / elapsed;
+        elapsed = 1;
+      } else if (elapsed > 0 && elapsed < rate * 5)
+        ++elapsed;
+    }
+    bool force = reset && !resetHigh;
+    resetHigh = reset;
+    if (!active || !count)
+      clockSamples = 0;
     if (!active || !count)
       return;
+    if (force) {
+      restart();
+    }
+    if (external && waiting && !edge && !force) {
+      release(v);
+      return;
+    }
+    if (external && (edge || force)) {
+      waiting = false;
+      phase = duration;
+    }
     auto *sequence = slot >= 0 && bank ? &bank->slots[slot] : nullptr;
     int length = sequence ? sequence->length.load() : count * octaves;
     if (!length) {
@@ -112,9 +154,12 @@ struct Arpeggiator {
       }
       return pos;
     };
-    if (phase >= duration - 1.e-10) {
+    if (external ? (edge || force) : phase >= duration - 1.e-10) {
+      if (reset)
+        cursor = 0;
+      clockSamples = std::max(1, int(rate * .002));
       phase = std::max(0., phase - duration);
-      duration = 2.0 * ((cursor & 1) ? 1 - swing : swing);
+      duration = external ? 1. : 2.0 * ((cursor & 1) ? 1 - swing : swing);
       int pos = position(cursor++);
       repeated = -1;
       tied = false;
@@ -133,6 +178,10 @@ struct Arpeggiator {
       }
       ratchets = std::clamp(int((word >> 32) & 255), 1, 8);
     }
+    if (external && phase >= duration) {
+      release(v);
+      return;
+    }
     double progress = phase / duration;
     int pulse = std::min(int(progress * ratchets), ratchets - 1);
     if (pulse != repeated) {
@@ -147,6 +196,8 @@ struct Arpeggiator {
           if (note < 0 || note > 127)
             continue;
           playing[playingCount++] = sounding = note;
+          lastPitch = std::clamp((note - 60) / 60.f, -1.f, 1.f);
+          lastVelocity = level;
           v.velocity = level;
           v.on(note);
         }
@@ -154,7 +205,10 @@ struct Arpeggiator {
     }
     if (progress * ratchets - pulse >= gate && !(tied && pulse == ratchets - 1))
       release(v);
-    phase += stepHz / rate;
+    phase += (external && measured > 0 ? measured
+              : hz > 0                 ? hz
+                                       : stepHz) /
+             rate;
   }
 
 private:
@@ -170,6 +224,7 @@ private:
   float level = 0;
   double phase = 1, duration = 1;
   void restart() {
+    waiting = true;
     phase = duration = 1;
     cursor = 0;
   }

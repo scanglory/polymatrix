@@ -21,6 +21,19 @@ struct Engine {
   Modulation mod;
   using CV = ControlVoltage;
   CV cv;
+  int modSync = 0, stepInput = 0, resetInput = 0, runInput = 0, arpDivision = 0;
+  float expressionPedal = 0;
+  bool clockHigh = false, runHigh = false;
+  static constexpr double arpDurations[]{0, .125, 1. / 6, .25, 1. / 3, .5, 1};
+  double arpSpeed() const {
+    float cvRate = cv.values[CV::arpRate];
+    if (!cvRate)
+      return arp.stepHz;
+    if (!arpDivision)
+      return std::clamp(arp.stepHz * std::exp2(4. * cvRate), .25, 30.);
+    int dest = std::clamp(arpDivision - int(std::round(cvRate * 5)), 1, 6);
+    return arp.stepHz * arpDurations[arpDivision] / arpDurations[dest];
+  }
   std::array<int, 2> previousTrigger{};
   std::array<bool, 2> gateHigh{};
   std::array<float, 2> droneCV{};
@@ -252,9 +265,39 @@ struct Engine {
   }
 
   std::array<float, 2> tick() noexcept {
-    arp.tick(*this, rate);
+    if (runInput) {
+      float gate = external[runInput - 1];
+      if (gate > .36f)
+        runHigh = true;
+      if (gate < .1f)
+        runHigh = false;
+      arp.enable(*this, runHigh);
+    }
+    arp.setExternal(stepInput != 0);
+    bool edge = false;
+    if (stepInput) {
+      float pulse = external[stepInput - 1];
+      if (pulse < .18f)
+        clockHigh = false;
+      if (pulse > .36f && !clockHigh)
+        edge = clockHigh = true;
+    } else
+      clockHigh = false;
+    bool reset = resetInput && external[resetInput - 1] > .25f;
+    double hz = arpSpeed();
+    arp.tick(*this, rate, edge, reset, hz);
     auto &volts = cv.values;
-    auto motion = mod.next(dt, alpha, volts[CV::mainRate], volts[CV::auxRate]);
+    bool sync = modSync == 1   ? arp.sounding >= 0
+                : modSync == 2 ? arp.clockGate()
+                : modSync == 3 ? arp.keyGate()
+                : modSync == 4 ? contour.stage == ADSR::idle
+                : modSync == 5 ? amp.stage == ADSR::idle
+                               : modSync >= 6 && external[modSync - 6] > .25f;
+    float noiseCV = float(seed >> 8) / 8388608.f - 1;
+    if (arp.active)
+      mod.clockHz = float(hz);
+    auto motion = mod.next(dt, alpha, volts[CV::mainRate], volts[CV::auxRate],
+                           sync, noiseCV);
     CV::Inputs signals{1,
                        motion.sine,
                        motion.triangle,
@@ -273,7 +316,15 @@ struct Engine {
                        previousOsc[2],
                        previousOsc[3],
                        float(seed >> 8) / 8388608.f - 1,
-                       std::clamp((trackingNote - 60.f) / 60.f, -1.f, 1.f)};
+                       std::clamp((trackingNote - 60.f) / 60.f, -1.f, 1.f),
+                       motion.sampleHold,
+                       motion.auxTri,
+                       motion.auxSquare,
+                       arp.lastVelocity,
+                       arp.lastPitch,
+                       float(arp.sounding >= 0),
+                       float(arp.clockGate()),
+                       expressionPedal};
     cv.process(signals, first ? 1.f : alpha);
     for (int i = 0; i < 2; i++) {
       auto &eg = i == 0 ? contour : amp;

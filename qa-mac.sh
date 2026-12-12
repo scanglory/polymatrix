@@ -43,6 +43,8 @@ python3 reference_clips.py
 "$python" test_performance_host.py "$plugin" | tee "$scratch/performance.log"
 "$python" test_delay_host.py "$plugin" | tee "$scratch/delay.log"
 cp "$scratch/delay.log" evidence/delay-host.txt
+"$python" test_signal_host.py "$plugin" | tee "$scratch/signals.log"
+cp "$scratch/signals.log" evidence/signal-host.txt
 cp "$scratch/voices.csv" evidence/voice-windows.csv
 {
   shasum -a 256 "$zip"

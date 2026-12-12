@@ -54,7 +54,7 @@ struct MidiBridge final : juce::MidiInputCallback {
     pressed = {};
     sustained = {};
     pedal = false;
-    engine.pressure = engine.velocity = 0;
+    engine.expressionPedal = engine.pressure = engine.velocity = 0;
     for (int n = 0; n < 128; n++)
       engine.arp.lift(engine, n);
   }
@@ -109,6 +109,8 @@ struct MidiBridge final : juce::MidiInputCallback {
                           (value - 64) / (value < 64 ? 64.f : 63.f));
       else if (key == 105 && value == 127)
         engine.matrix.depth = {};
+      else if (key == 11)
+        engine.expressionPedal = value / 127.f;
       else if (key == 1)
         engine.mod.wheel = value / 127.f;
       else if (key == 25)

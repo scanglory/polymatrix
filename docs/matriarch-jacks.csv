@@ -1,4 +1,4 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.20,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.21,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
 Oscillator 1,Lin FM,In,AC,Frequency modulation,Audio source selector shared with PWM,16-17
 Oscillator 1,PWM,In,CV,Square and pulse duty,Audio source selector shared with FM,16-17
@@ -53,9 +53,9 @@ Amp EG,Trigger,In,Gate,Replaces keyboard gate,Independent gate selector and self
 Delay,FB CV,In,CV,Both channels unless rear FB 2 patched,Shared unless Feedback 2 assigned,34-35
 Delay,Mix,In,CV,Wet balance,Matrix wet,34-35
 Modulation,Rate,In,CV,Modulation frequency,Rate destination via CV,38-39
-Modulation,Sync,In,Trigger,Resets phase,No trigger input,38-39
+Modulation,Sync,In,Trigger,Resets phase,LFO sync via More routes,38-39
 Modulation,Noise,Out,Audio/CV,Noise source,Mixer and utility input,38-39
-Modulation,S/H,Out,CV,Held random values,Selectable main shape only,38-39
+Modulation,S/H,Out,CV,Held random values,Independent Sample & hold route,38-39
 Modulation,Wave,Out,CV,Selected shape,Main LFO source,38-39
 Attenuator 1,Input,In,Audio/CV,Signal or DC offset,DC or selected signal through utility,40-44
 Attenuator 1,CV,In,CV,Gain modulation,Additive bipolar gain CV,40-44
@@ -67,25 +67,25 @@ Attenuator 3,Input,In,Audio/CV,Signal or DC offset,DC or selected signal through
 Attenuator 3,CV,In,CV,Gain modulation,Additive bipolar gain CV,40-44
 Attenuator 3,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,Utility routing with 1 to 2 sum,40-44
 Aux LFO,Rate,In,CV,Oscillation frequency,Rate destination via CV,43-44
-Aux LFO,Tri,Out,CV,Triangle,Shared aux shape selector,43-44
-Aux LFO,Square,Out,CV,Square,Shared aux shape selector,43-44
-Arp/Seq,Rate / Div,In,CV,Rate or clock division,No CV destination,48-49
-Arp/Seq,Velocity,Out,CV,Step velocity,No dedicated output,48-49
-Arp/Seq,CV,Out,CV,Step pitch,No dedicated output,48-49
-Arp/Seq,Gate,Out,Gate,Step duration,No dedicated output,48-49
+Aux LFO,Tri,Out,CV,Triangle,Simultaneous triangle and square routes,43-44
+Aux LFO,Square,Out,CV,Square,Simultaneous triangle and square routes,43-44
+Arp/Seq,Rate / Div,In,CV,Rate or clock division,Arp speed route for internal clock,48-49
+Arp/Seq,Velocity,Out,CV,Step velocity,Step source in More routes,48-49
+Arp/Seq,CV,Out,CV,Step pitch,Step source in More routes,48-49
+Arp/Seq,Gate,Out,Gate,Step duration,Step source in More routes,48-49
 Rear audio,Euro L,Out,Audio,Pre-volume left,No independent tap,55
 Rear audio,Euro R,Out,Audio,Pre-volume right,No independent tap,55
 Rear delay,Delay L,Out,Audio,Wet left,Optional delay bus,56
 Rear delay,Delay R,Out,Audio,Wet right,Optional delay bus,56
 Rear delay,Sync,In,Clock,External timing,Input L or R rising edges at one pulse per quarter,56
 Rear delay,FB 2 CV,In,CV,Breaks shared feedback modulation,Feedback 2 destination breaks link,56
-Rear keyboard,Exp CV,Out,CV,Expression pedal,No dedicated source,57-58
+Rear keyboard,Exp CV,Out,CV,Expression pedal,MIDI CC11 Expression route,57-58
 Rear keyboard,KB Vel,Out,CV,Key velocity,Velocity routing,57-58
 Rear keyboard,KB AT,Out,CV,Aftertouch,Pressure routing,57-58
 Rear keyboard,Mod Whl,Out,CV,Wheel position,Matrix wheel,57-58
 Rear keyboard,KB CV,Out,CV,Key pitch,Key pitch via CV,57-58
 Rear keyboard,KB Gate,Out,Gate,Key held,Key gate via CV,57-58
-Rear arp/seq,Clock,In,Clock,External steps,Host tempo only,58-59
-Rear arp/seq,On / Off,In,Gate,Run enable,No external gate,58-59
-Rear arp/seq,Reset,In,Trigger,Return to start,No external reset,58-59
-Rear arp/seq,Clock,Out,Clock,Timing pulses,No clock output,58-59
+Rear arp/seq,Clock,In,Clock,External steps,External L or R one pulse per step,58-59
+Rear arp/seq,On / Off,In,Gate,Run enable,Run gate via external input,58-59
+Rear arp/seq,Reset,In,Trigger,Return to start,Step reset via external input,58-59
+Rear arp/seq,Clock,Out,Clock,Timing pulses,Internal Step clock 2 ms pulse,58-59
