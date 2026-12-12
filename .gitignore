@@ -1,0 +1,7 @@
+vendor/
+build*/
+.venv/
+.DS_Store
+evidence/*.f32
+evidence/*.wav
+evidence/listening.csv

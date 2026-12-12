@@ -1,0 +1,101 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project PolyMatrix.xcodeproj build -configuration Release -parallelizeTargets -jobs 6 -hideShellScriptEnvironment -target SoundLab
+
+2026-12-12 14:22:58.544 xcodebuild[48388:1225837]  DVTErrorPresenter: Unable to load simulator devices.
+Domain: DVTCoreSimulatorAdditionsErrorDomain
+Code: 3
+Failure Reason: The version of the CoreSimulator framework installed on this Mac is out-of-date and not supported by this version of Xcode.
+Recovery Suggestion: Please ensure that you have installed all available updates to your Mac's software, and that you are running the most recent version of Xcode supported by macOS.
+--
+CoreSimulator is out of date. Current version (1171.7.0) is older than build version (1174.21.0).
+Domain: DVTCoreSimulatorAdditionsErrorDomain
+Code: 3
+--
+
+2026-12-12 14:22:58.545 xcodebuild[48388:1225837]  iOSSimulator: [SimServiceContext sharedServiceContextForDeveloperDir:error:] returned nil (Error Domain=DVTCoreSimulatorAdditionsErrorDomain Code=3 "CoreSimulator is out of date. Current version (1171.7.0) is older than build version (1174.21.0)." UserInfo={NSLocalizedDescription=CoreSimulator is out of date. Current version (1171.7.0) is older than build version (1174.21.0).}). Simulator device support disabled.
+Build Preparation
+Build task concurrency set to 6 via user default IDEBuildOperationMaxNumberOfConcurrentCompileTasks
+
+ComputePackagePrebuildTargetDependencyGraph
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'SoundLab' in project 'PolyMatrix'
+        ➜ Explicit dependency on target 'ZERO_CHECK' in project 'PolyMatrix'
+    Target 'ZERO_CHECK' in project 'PolyMatrix' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -x c++ -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -x objective-c++ -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: e49fe657ed8e748838e22c0e8ddb016f
+Build description path: /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/XCBuildData/e49fe657ed8e748838e22c0e8ddb016f.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk /var/folders/zl/6kfr7kqd6_gf8s3s6nrtjy4w0000gn/C/com.apple.DeveloperTools/27.2-27B52/Xcode/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache
+    cd /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/PolyMatrix.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -o /var/folders/zl/6kfr7kqd6_gf8s3s6nrtjy4w0000gn/C/com.apple.DeveloperTools/27.2-27B52/Xcode/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache
+
+note: Run script build phase 'Generate CMakeFiles/ZERO_CHECK' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'ZERO_CHECK' from project 'PolyMatrix')
+PhaseScriptExecution Generate\ CMakeFiles/ZERO_CHECK /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/PolyMatrix.build/Release/ZERO_CHECK.build/Script-73CB3D06A9B7015B2F4B998D.sh (in target 'ZERO_CHECK' from project 'PolyMatrix')
+    cd /Users/jeremychristopherson/Developer/projects/PolyMatrix
+    /bin/sh -c /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/PolyMatrix.build/Release/ZERO_CHECK.build/Script-73CB3D06A9B7015B2F4B998D.sh
+/opt/homebrew/bin/cmake -P /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/CMakeFiles/VerifyGlobs.cmake
+
+CompileC /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/main.o /Users/jeremychristopherson/Developer/projects/PolyMatrix/main.cpp normal arm64 c++ com.apple.compilers.llvm.clang.1_0.compiler (in target 'SoundLab' from project 'PolyMatrix')
+    cd /Users/jeremychristopherson/Developer/projects/PolyMatrix
+    
+    Using response file: /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/82b82416624d2658e5098eb0a28c15c5-common-args.resp
+    
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x c++ -ivfsstatcache /var/folders/zl/6kfr7kqd6_gf8s3s6nrtjy4w0000gn/C/com.apple.DeveloperTools/27.2-27B52/Xcode/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -target arm64-apple-macos27.2 -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Wno-return-type -Wno-non-virtual-dtor -Wno-overloaded-virtual -Wno-exit-time-destructors -Wno-missing-braces -Wparentheses -Wswitch -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Wno-unused-variable -Wunused-value -Wno-empty-body -Wno-uninitialized -Wno-unknown-pragmas -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wno-constant-conversion -Wno-int-conversion -Wno-bool-conversion -Wno-enum-conversion -Wno-float-conversion -Wno-non-literal-null-conversion -Wno-objc-literal-conversion -Wshorten-64-to-32 -Wno-newline-eof -Wno-c++11-extensions -Wno-implicit-fallthrough -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -fstrict-aliasing -Wdeprecated-declarations -Winvalid-offsetof -Wno-sign-conversion -Wno-infinite-recursion -Wno-move -Wno-comma -Wno-block-capture-autoreleasing -Wno-strict-prototypes -Wno-range-loop-analysis -Wno-semicolon-before-method-body @/Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/82b82416624d2658e5098eb0a28c15c5-common-args.resp -MMD -MT dependencies -MF /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/main.d --serialize-diagnostics /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/main.dia -c /Users/jeremychristopherson/Developer/projects/PolyMatrix/main.cpp -o /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/main.o
+
+CompileC /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/render.o /Users/jeremychristopherson/Developer/projects/PolyMatrix/render.cpp normal arm64 c++ com.apple.compilers.llvm.clang.1_0.compiler (in target 'SoundLab' from project 'PolyMatrix')
+    cd /Users/jeremychristopherson/Developer/projects/PolyMatrix
+    
+    Using response file: /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/82b82416624d2658e5098eb0a28c15c5-common-args.resp
+    
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x c++ -ivfsstatcache /var/folders/zl/6kfr7kqd6_gf8s3s6nrtjy4w0000gn/C/com.apple.DeveloperTools/27.2-27B52/Xcode/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -target arm64-apple-macos27.2 -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Wno-return-type -Wno-non-virtual-dtor -Wno-overloaded-virtual -Wno-exit-time-destructors -Wno-missing-braces -Wparentheses -Wswitch -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Wno-unused-variable -Wunused-value -Wno-empty-body -Wno-uninitialized -Wno-unknown-pragmas -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wno-constant-conversion -Wno-int-conversion -Wno-bool-conversion -Wno-enum-conversion -Wno-float-conversion -Wno-non-literal-null-conversion -Wno-objc-literal-conversion -Wshorten-64-to-32 -Wno-newline-eof -Wno-c++11-extensions -Wno-implicit-fallthrough -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -fstrict-aliasing -Wdeprecated-declarations -Winvalid-offsetof -Wno-sign-conversion -Wno-infinite-recursion -Wno-move -Wno-comma -Wno-block-capture-autoreleasing -Wno-strict-prototypes -Wno-range-loop-analysis -Wno-semicolon-before-method-body @/Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/82b82416624d2658e5098eb0a28c15c5-common-args.resp -MMD -MT dependencies -MF /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/render.d --serialize-diagnostics /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/render.dia -c /Users/jeremychristopherson/Developer/projects/PolyMatrix/render.cpp -o /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/render.o
+/Users/jeremychristopherson/Developer/projects/PolyMatrix/render.cpp:27:10: warning: implicit conversion loses integer precision: 'size_type' (aka 'unsigned long') to 'uint32_t' (aka 'unsigned int') [-Wshorten-64-to-32]
+   27 |   put(36 + 2 * x.size());
+      |   ~~~ ~~~^~~~~~~~~~~~~~
+/Users/jeremychristopherson/Developer/projects/PolyMatrix/render.cpp:37:9: warning: implicit conversion loses integer precision: 'size_type' (aka 'unsigned long') to 'uint32_t' (aka 'unsigned int') [-Wshorten-64-to-32]
+   37 |   put(2 * x.size());
+      |   ~~~ ~~^~~~~~~~~~
+2 warnings generated.
+
+Ld /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/SoundLab_artefacts/Release/SoundLab normal (in target 'SoundLab' from project 'PolyMatrix')
+    cd /Users/jeremychristopherson/Developer/projects/PolyMatrix
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang++ -Xlinker -reproducible -target arm64-apple-macos27.2 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -O3 -Xlinker -no_warn_duplicate_libraries -L/Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/EagerLinkingTBDs/Release -L/Users/jeremychristopherson/Developer/projects/PolyMatrix/build/SoundLab_artefacts/Release -F/Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/EagerLinkingTBDs/Release -F/Users/jeremychristopherson/Developer/projects/PolyMatrix/build/SoundLab_artefacts/Release -filelist /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/SoundLab.LinkFileList -Xlinker -dependency_info -Xlinker /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/SoundLab_dependency_info.dat -fobjc-link-runtime -Wl,-search_paths_first -Wl,-headerpad_max_install_names -framework CoreAudio -framework CoreMIDI -framework AudioToolbox -framework Accelerate -framework Cocoa -framework Foundation -framework IOKit -framework Security -Xlinker -no_adhoc_codesign -o /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/SoundLab_artefacts/Release/SoundLab
+
+CodeSign /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/SoundLab_artefacts/Release/SoundLab (in target 'SoundLab' from project 'PolyMatrix')
+    cd /Users/jeremychristopherson/Developer/projects/PolyMatrix
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --entitlements /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/SoundLab.xcent --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/SoundLab_artefacts/Release/SoundLab
+
+RegisterExecutionPolicyException /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/SoundLab_artefacts/Release/SoundLab (in target 'SoundLab' from project 'PolyMatrix')
+    cd /Users/jeremychristopherson/Developer/projects/PolyMatrix
+    builtin-RegisterExecutionPolicyException /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/SoundLab_artefacts/Release/SoundLab
+
+PruneExplicitPrecompiledModules /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SwiftExplicitPrecompiledModules
+
+** BUILD SUCCEEDED **
+

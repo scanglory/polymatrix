@@ -1,0 +1,56 @@
+# Sound Lab reference ledger · 2026-12-12
+
+**Hardware fidelity unverified.** No controlled direct-output recording passed intake. Keep the development comparisons separate from hardware comparisons. No source code from the five filter candidates below was integrated.
+
+## Source material
+
+Local research copies live outside Git in `~/Library/Caches/PolyMatrix/references/`. They may be evicted. Retrieve the original files from these links and check SHA-256 before repeating this review.
+
+- [Matriarch manual, January 2023](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf#page=10), signal flow on printed p. 10, SHA-256 `66f64a5de7cdd5d6114e46d09000f2fe8546dc12dee31126cd2de7fa880ad188`.
+- [Patching with Intention, vol. 1](https://cdn.inmusicbrands.com/Moog/Matriarch/Patchbook_Matriarch_Patching_With_Intention.pdf), SHA-256 `2886b13aec69e2617283b5b2dcba6548e729a567c83dfa3998cdcbc18fec7d67`. Pages 2–4 give a useful future stereo test. Compare inverted modulation with aftertouch and velocity variants. No diagrams or artwork are included in the project.
+
+### Audio intake
+
+[Track Pieces, author’s description and permission](https://www.elektronauts.com/t/free-sample-pack-ten-samples-ready-to-use-or-mangle-further/256359) by sonicmutesonic, September 24, 2026. The author permits royalty-free use, including in commercial music, and prohibits resale or redistribution of the samples. Keep [the archive](https://files.sonicmutesonic.com/A001_Track-Pieces_FREE.zip) and extracted files private and out of builds. Cached as A001.zip, SHA-256 `4df0362816d503aff5d0d5ccfe10bcff87f1de09eb299ad3ec893631dfe4ab3d`.
+
+The producer reports processing a mix of Matriarch, Vermona Perfourmer and acoustic sources. Per-file attribution, patch controls, output tap, gain, converter and processing are unknown. Key and tempo hints in filenames are unverified. **Qualitative context only.** [File inventory](secondary.csv) from macOS afinfo and shasum shows seven 48 kHz files and three 96 kHz files, all 24-bit PCM, despite the post listing only 48 kHz. No blind judgments have been made.
+
+[Monosounds Vol. 2](https://monosounds.studio/product/moog-matriarch-samples/) advertises direct recording and a paid royalty-free pack. No purchase or license acquired. Patch state and capture calibration could not be verified. [Quick Patch](https://www.youtube.com/watch?v=pzOytr7fxew) is a compressed demonstration with some settings, for streaming context only. No reuse rights established.
+
+## Hardware control map and measurement plan
+
+These are targets from the manual, independent of current software coverage. Clock positions are landmarks, not transfer functions.
+
+| Manual section | Controls and signal path | Test or uncertainty |
+|---|---|---|
+| Oscillators, pp. 13–16 | Four independent octave switches (16′, 8′, 4′, 2′). Rear global tuning. Frequency knobs 2–4 default to ±7 semitones, configurable. Triangle, saw, square and narrow pulse. | Isolate each wave output and main output. Estimate pitch drift, pulse duty, DC and harmonic rolloff. Sine is a diagnostic signal only. |
+| Oscillator sync and jacks | Enable globally, then reset 2 from 1, 3 from 2, 4 from 3 as selected. Pitch, pulse width and linear FM inputs. | Record unsynced phase across new gates before assuming reset. Sweep follower tuning with one sync pair active. |
+| Mixer, pp. 17–19 | CP3-style sum with four oscillator levels, white noise and external signal. Channel inputs can replace normal sources. Manual describes audible saturation above roughly 11 o’clock. | Sweep each level alone and then two tones together. Preserve original gain for compression and intermodulation tests. Noise color depends on global settings. |
+| Filters, pp. 20–24 | Shared cutoff (panel 20 Hz–20 kHz). Bipolar spacing offsets only filter 1, positive raises it. Independent resonance controls approach oscillation around 3 o’clock. Bipolar envelope amount and zero to full 1 V/oct keyboard tracking. | Measure both outputs with fixed input, tracking off, envelope centered. Sweep spacing both directions. Measure resonance onset and bass loss separately. |
+| Filter mode | Series sends HP1 through LP2 to both VCAs. Parallel sums HP1 and LP2 to both. Stereo sends LP1 to VCA1 and LP2 to VCA2. | Check phase cancellation and path gain with matched cutoffs. A subtractive HP approximation needs separate validation. |
+| Envelopes and output, pp. 25–31 | Filter and amp each set attack, decay, sustain level and release. Time controls span about 2 ms–10 s. Amp mode drives both VCAs from amp ADSR. Split uses filter ADSR on 1 and amp ADSR on 2. Drone holds open. | Capture short and held gates, release during attack and retrigger during decay. Fit stage contours and VCA law independently. Keep main volume fixed. |
+| Stereo delay, pp. 32–35 | Time covers 35–780 ms. Spacing offsets delay 1 relative to 2. Sync selects clock divisions. Feedback recirculates, ping pong cross-feeds and mix blends dry/wet. | Use isolated transients, measure tap times, channel order, decay and spectra by repeat. Modulate time slowly. BBD clock, bandwidth, companding, noise, nonlinear feedback and modulation behavior remain unvalidated. |
+| Modulation and utilities, pp. 36–43 | Main rate 0.07–1300 Hz. Sine, saw, ramp, square, stepped triangle and smooth random. Wheel controls depth. Pitch amount targets all, odd or even oscillators. Separate PWM and cutoff depth. Auxiliary LFO 0.07–520 Hz, bipolar attenuators and mults. | Test static wheel positions, then record one destination at a time. Log clock and patch cables for stepped modulation. |
+| Paraphony, p. 50 | One key controls all four in mono. Duo assigns 1+2 then 3+4. Four-note mode assigns one oscillator per key starting at 1 after all keys lift. Multi Trigger switches between legato and each-key envelope retrigger. | Replay overlapping notes in both orders, release inner notes and add a fifth. Check allocation and shared envelope separately. |
+
+Component tolerances, bias and thermal behavior, saturation asymmetry, feedback compensation, exact knob tapers, filter pole interactions and unit-to-unit variation remain unknown. The manual documents musical behavior and does not establish circuit equivalence.
+
+## Controlled recording protocol
+
+1. Record owner consent and allowed analysis/distribution, device and firmware, warm-up, tuning, global settings, panel photo and cable list. Save exact timestamped MIDI, including bend and wheel. Use dry main L/R line outputs into a documented interface with fixed gain, effects and automatic gain off. Capture silence and a calibration tone. Note alternate taps separately.
+2. Record native 24-bit WAV, preferably 96 kHz, with at least 12 dB of peak headroom. Record three passes. Keep originals and hashes. Document any resampling and align onset without eliminating relative stereo delays.
+3. Begin with one oscillator at 8′, A3, each waveform, mixer at 9 o’clock, stereo filters open, both resonances minimum, spacing and envelope amount centered, tracking off, amp sustain maximum, delay dry, modulation zero. Add a detuned second oscillator, sweep mixer, then test filters, gates, chords and delay independently. Match the actual software event schedule for each pair.
+4. Retain unscaled audio for gain tests. Apply one constant stereo gain per audition clip using the same active RMS window, check clipping and record gain. Compare harmonic levels, cutoff and resonance, 10–90% attack, decay toward sustain, stereo correlation, repeat spectra and out-of-band folding. Randomize A/B identities and ABX trials, log seed, listener, monitoring chain, trial answers and timbral notes before revealing labels. Report uncertainty. Do not convert preference into percent fidelity.
+
+## Source and redistribution review
+
+Repository snapshots checked via GitHub HEAD, file trees and upstream license or module declarations. This is a source review only. No third-party candidate has passed a local ARM64 compatibility test.
+
+| Reviewed source | Decision |
+|---|---|
+| [MoogLadders a968ec6](https://github.com/ddiakopoulos/MoogLadders/tree/a968ec6ddfe1cf9b228faea277cb0e66a060639a#models--licenses) | C++ comparative reference. Licensing varies by implementation despite root Unlicense. Investigate Improved (ISC) and RKSimulation (BSD) individually with notices. Exclude Simplified (custom) and Huovilainen (LGPLv3) from direct incorporation. |
+| [dshr/MoogFilter e8c2075](https://github.com/dshr/MoogFilter/blob/e8c2075646f12b314144e3487dadec430d43a3c2/Source/MoogFilter.cpp) | MIT repository. Keep copyright and permission notice if used. Legacy JUCE project, 12 kHz clamp, two in-place iterations reusing overwritten input. Recheck coefficient initialization and resampling before considering a port. |
+| [chowdsp_utils e97b826](https://github.com/Chowdhury-DSP/chowdsp_utils/tree/e97b826ef3de0b0fd92b15cb2e286076f678d8b9) | Modular C++ toolkit. README lists chowdsp_filters and chowdsp_dsp_utils as GPLv3. Exclude those modules from a proprietary build absent separate permission. Review dependencies per module. |
+| [Surge XT cd2962f](https://github.com/surge-synthesizer/surge/tree/cd2962fefa93194be81684a3a281aeef0b29a390) | GPLv3 application, useful external comparator. No copied code. Its libs/sst/sst-filters submodule requires independent review before reuse. |
+| [DaisySP 2c72eaf](https://github.com/daisyaudio/DaisySP/blob/2c72eaf9eac5fc0dca1919d65d606da907832618/Source/Filters/ladder.h) | Promising standalone C++ benchmark. Teensy-derived ladder has explicit permissive terms including copyright, funding and permission notices. Internal 4× linear oversampling affects comparison cost. Avoid doubling it unintentionally. |
+| [JUCE 70ab2db](https://github.com/juce-framework/JUCE/blob/70ab2dbca5af5768dea1c1c2de71cff9f74e7c85/LICENSE.md) | Framework in local checkout at review. AGPLv3 or JUCE commercial terms. Verify the applicable JUCE license and distribution obligations before releasing any build. |

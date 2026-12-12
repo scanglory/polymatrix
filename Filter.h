@@ -1,0 +1,109 @@
+#pragma once
+#include <algorithm>
+#include <cmath>
+
+// Original four-pole lowpass experiments. Use one instance per channel.
+// Start fresh (Filter{}) when changing sample rate, model or oversampling.
+// Cutoff denotes each pole's corner, not the cascade's -3 dB frequency.
+struct Filter {
+private:
+    // 31-tap Blackman-windowed halfband sinc, centre 0.5, each
+    // polyphase branch normalized to unity DC after interpolation gain.
+    struct History {
+        float z[16]{};
+        void push(float x) noexcept {
+            for (int i=15; i>0; --i) z[i]=z[i-1];
+            z[0]=x;
+        }
+        float fir() const noexcept {
+            constexpr float h[] = {-0.00007463903f, 0.00085393959f,
+                -0.00322899957f, 0.00878936037f, -0.02017080492f,
+                 0.04246806344f,-0.09191100803f, 0.31327408815f};
+            float y=0;
+            for (int i=0;i<8;++i) y+=h[i]*(z[i]+z[15-i]);
+            return y;
+        }
+    };
+    struct Halfband {
+        History up, even, odd;
+        template<class Process>
+        float pair(float x, Process process, bool oddPhase) noexcept {
+            up.push(x);
+            const float a=process(2*up.fir());
+            const float b=process(up.z[7]);
+            even.push(a);
+            // Even phase needs the preceding odd input, not the current one.
+            const float y=oddPhase ? 0.f : even.fir()+0.5f*odd.z[7];
+            odd.push(b);
+            return oddPhase ? odd.fir()+0.5f*even.z[7] : y;
+        }
+    } outer, inner;
+    float state[4]{};
+
+    // Smooth bounded saturator with unit small-signal slope.
+    static float clip(float x) noexcept { return x/std::sqrt(1.f+x*x); }
+
+    float step(float x, float g, float k, int model) noexcept {
+        // A trapezoidal one-pole stage has y = g*x + (1-g)*state.
+        // Compute the instantaneous cascade output at zero input.
+        float bias=0;
+        for (float s:state) bias=s+g*(bias-s);
+        const float gain=g*g*g*g;
+        float u;
+        if (model==0) {
+            // Input saturation, then closed-form linear resonant feedback.
+            u=(clip(x)-k*bias)/(1.f+k*gain);
+        } else {
+            // 1: saturate the summing node. 2: additionally compress the
+            // signals between stages. Solve u=clip(x-k*y4(u)) implicitly.
+            // The residual is increasing with slope >=1. Safeguard Newton
+            // with the known [-1,1] bracket and a bounded iteration count.
+            float lo=-1, hi=1;
+            u=clip(x-k*bias);
+            for (int n=0;n<8;++n) {
+                float y=bias+gain*u, dy=gain;
+                if (model==2) {
+                    y=u; dy=1;
+                    for (int i=0;i<4;++i) {
+                        y=state[i]+g*(y-state[i]);
+                        dy*=g;
+                        if (i!=3) {
+                            const float r=1.f/std::sqrt(1.f+y*y);
+                            y*=r;
+                            dy*=r*r*r;
+                        }
+                    }
+                }
+                const float a=x-k*y;
+                const float r=1.f/std::sqrt(1.f+a*a);
+                const float error=u-a*r;
+                if (std::abs(error)<1.e-6f) break;
+                if (error>0) hi=u; else lo=u;
+                const float next=u-error/(1.f+k*dy*r*r*r);
+                u=(next>=lo && next<=hi) ? next : (lo+hi)*0.5f;
+            }
+        }
+        for (int i=0;i<4;++i) {
+            const float d=g*(u-state[i]);
+            u=state[i]+d;
+            state[i]=u+d;
+            if (model==2 && i!=3) u=clip(u);
+        }
+        return u;
+    }
+public:
+    // Linearized four-pole loop reaches oscillation at k=4. Leave margin.
+    // FIR round-trip latency is 0, 15 or 22 base-rate samples respectively.
+    float tick(float input,float cutoffHz,float resonance01,float rateHz,
+               int candidate0to2,int factor1or2or4) noexcept {
+        const int os=factor1or2or4==4 ? 4 : factor1or2or4==2 ? 2 : 1;
+        const float t=std::tan(3.14159265f*std::clamp(cutoffHz/rateHz,0.00001f,0.45f)/os);
+        const float g=t/(1.f+t);
+        const float k=3.85f*std::clamp(resonance01,0.f,1.f);
+        auto run=[&](float x) noexcept { return step(x,g,k,candidate0to2); };
+        if (os==1) return run(input);
+        return outer.pair(input,[&](float x) noexcept {
+            return os==4 ? inner.pair(x,run,true) : run(x);
+        },false);
+    }
+};
