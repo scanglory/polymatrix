@@ -22,3 +22,6 @@ build/capture-render
 .venv/bin/python test_clip.py >> evidence/capture-test.txt
 .venv/bin/python narrow_test.py > evidence/narrow.txt
 "$bin" --narrow-test > evidence/narrow-midi.txt
+clang++ -O3 -std=c++20 chord_probe.cpp -o build/chord_probe
+build/chord_probe
+.venv/bin/python chord_test.py

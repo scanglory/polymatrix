@@ -101,3 +101,11 @@ With the linear source the largest stray tones were below −100 dBc at 48 kHz. 
 [54 stress checks](evidence/narrow.txt) use the PM0.3 residual measurement with drive 1 and 7 at nine pitches and three rates. All passed −55 and −43 dBc respectively. At 48 kHz and drive 7 the A7 result improved from −36.73 to −48.46 dBc. [CoreMIDI test](evidence/narrow-midi.txt) uses the same seven events as the normal loopback. This sweep tests one oscillator. Intermodulation in chords and subjective brightness remain open.
 
 [UI library research and Apple Silicon compile checks](docs/UI-LIBRARIES.md). Bentriarch retains the original PolyMatrix folder and cache locations for compatibility.
+
+## Four-note mixer stress test
+
+[Chord residuals](evidence/chords.csv) and [single-core timings](evidence/chord_cpu.csv) cover 72 runs. Four oscillator frequencies are 37 Hz times 11, 14, 17 and 21, then all four are quadrupled for the higher chord. Both pulse widths use drive 1 and 7, no detune, 16 kHz cutoff, zero spacing and model 1 with fixed 4× ladder processing. Only the oscillator and mixer rates vary. The test releases the inner and outer notes out of order and checks for silence.
+
+The tones and their ordinary intermodulation products all fall on the same frequency grid. After a quarter-second settling period, a one-second Hann FFT compares energy outside ±3 Hz of that grid with on-grid energy, excluding DC. This captures many aliases without treating ordinary difference tones as errors. Leakage can contribute and aliases landing on the grid are missed. This ratio uses a different denominator than the single-note test. Regression checks require finite output, peak below unity and at least 10 dB improvement over base rate in both oversampled versions.
+
+At 48 kHz with the lower chord, 15.5% pulse and drive 7, residuals were −25.93, −41.59 and −47.83 dB at 1×, 4× and 8×. Respective engine times were 2.38%, 4.87% and 7.81% of one M5 core. These are single timed runs, excluding file I/O. Keep playback at 4×. The 8× experiment helps heavily driven chords but adds cost and provides negligible benefit on several low-drive cases. Set sourceFactor before the first tick only.

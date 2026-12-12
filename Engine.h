@@ -84,7 +84,7 @@ struct Engine {
         float amplitude=amp.next(dt), shape=contour.next(dt);
         float spread=smooth(det,detune), wander=smooth(driftAmount,drift);
         for(int j=0;j<5;++j) smooth(weights[j],j==wave?1.f:0.f);
-        int os=sourceFactor==4?4:sourceFactor==2?2:1;
+        int os=sourceFactor==8?8:sourceFactor==4?4:sourceFactor==2?2:1;
         std::array<float,4> steps{};
         int n=std::clamp(count,1,4);
         for (int i=0;i<4;++i) {
@@ -131,8 +131,15 @@ struct Engine {
             float a=source();
             return sourceInner.down(a,source());
         };
+        auto four=[&]() noexcept {
+            float a=pair();
+            return sourceMiddle.down(a,pair());
+        };
         float x;
-        if(os==4){
+        if(os==8){
+            float a=four();
+            x=pulseWidth<0.2f?guard.down(a,four()):sourceOuter.down(a,four());
+        } else if(os==4){
             float a=pair();
             x=pulseWidth<0.2f?guard.down(a,pair()):sourceOuter.down(a,pair());
         } else if(os==2)x=pair();
@@ -242,7 +249,7 @@ private:
             return y;
         }
     } guard;
-    Decimator sourceInner,sourceOuter;
+    Decimator sourceInner,sourceMiddle,sourceOuter;
     Filter left{},right{};
     int cursor=0;
     std::array<float,23> alignment{};
