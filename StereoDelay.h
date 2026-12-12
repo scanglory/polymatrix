@@ -23,8 +23,8 @@ public:
       : rate(hz), alpha(1 - std::exp(-1 / (hz * .02f))),
         line(int(hz * .8f) + 4) {}
   void process(std::array<float, 2> &out, float mix, float feedback,
-               float depthMs, float timeMs, float spacingMs,
-               bool pingPong) noexcept {
+               float depthMs, float timeMs, float spacingMs, bool pingPong,
+               const std::array<float, 2> *send = nullptr) noexcept {
     constexpr float tau = 2 * std::numbers::pi_v<float>;
     phase += .37f / rate;
     if (phase >= 1)
@@ -58,7 +58,7 @@ public:
     }
     for (int i = 0; i < 2; ++i) {
       float loop = std::lerp(pole2[i], pole2[1 - i], cross);
-      line[write][i] = std::tanh(out[i] + regen * loop);
+      line[write][i] = std::tanh((send ? (*send)[i] : out[i]) + regen * loop);
       out[i] += wet * pole2[i];
     }
     first = false;

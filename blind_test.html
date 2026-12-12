@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bentriarch · Blind listening</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#121619;color:#fcf7ef;font:16px/1.5 system-ui;display:grid;min-height:100svh;place-items:center}
+main{width:min(94vw,620px);padding:clamp(18px,5vw,44px);background:linear-gradient(#30383e,#21262b);border:1px solid #505961;border-radius:18px;box-shadow:0 30px 80px #0006}
+header,section{display:flex;align-items:center;gap:12px}header{justify-content:space-between}strong{border-left:4px solid #edb550;padding-left:10px;font-size:20px}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.2;margin:32px 0 10px;letter-spacing:-.03em}
+p,small{color:#ced4d7}small{display:block;margin-top:20px;font-size:14px}section{margin-top:20px}span{color:#edb550;font-weight:700}
+button{flex:1;min-height:48px;background:#364147;border:1px solid #64727b;box-shadow:0 3px 4px #15191c;border-radius:9px;color:white;font:bold 16px system-ui;cursor:pointer}
+button:focus-visible{outline:3px solid white;outline-offset:3px}button:hover:enabled{border-color:#efc574}button:disabled{opacity:.5;cursor:auto}
+#listen button{height:94px;font-size:34px;background:linear-gradient(#232b30,#15191c)}#listen button:last-child{color:#edb550}
+#listen button[aria-pressed=true]{border:2px solid #83dec5;color:#83dec5}
+progress{accent-color:#83dec5;width:100%;height:7px;margin-top:20px}
+[hidden]{display:none}
+</style>
+<main>
+<header><strong>Bentriarch</strong><span id="count">Trial 1 / 12</span></header>
+<progress max="12" value="0" aria-label="Trials completed"></progress>
+<h1>Which clip matches X?</h1>
+<p id="guide">Listen to A and B, then play X. One of the two clips repeats exactly. Replay as often as you like.</p>
+<section id="listen" aria-label="Listen"><button aria-label="Play A">A</button><button aria-label="Play B">B</button><button aria-label="Play X">X</button></section>
+<section id="vote" aria-label="Answer"><button disabled>X matches A</button><button disabled>X matches B</button></section>
+<small role="status">Listen to all three clips before answering. Answers stay on this device.</small>
+<button id="restart" hidden>New session</button>
+</main>
+<script>
+const find=s=>document.querySelector(s);
+const clips=['FIRST_WAV','SECOND_WAV'].map(s=>new Audio('data:audio/wav;base64,'+s));
+const play=[...find('#listen').children], vote=[...find('#vote').children];
+const bit=()=>crypto.getRandomValues(new Uint8Array(1))[0]&1;
+let round=0,score=0,source=bit(),match=bit(),heard=new Set(),token=0;
+function stop(){
+  token++;
+  clips.forEach(c=>{c.pause();c.onended=null});
+  play.forEach(b=>b.setAttribute('aria-pressed','false'));
+}
+play.forEach((btn,i)=>btn.onclick=async()=>{
+  stop();
+  const id=token, audio=clips[source^(i===2?match:i)];
+  audio.currentTime=0;
+  audio.onended=()=>{
+    if(id!==token)return;
+    heard.add(i);
+    btn.setAttribute('aria-pressed','false');
+    if(heard.size===3){
+      vote.forEach(b=>b.disabled=false);
+      find('small').textContent='Choose the matching clip or listen again.';
+    }
+  };
+  try{await audio.play();if(id===token)btn.setAttribute('aria-pressed','true')}
+  catch(e){if(id===token)find('small').textContent='Playback failed. Open the downloaded file in Safari or Chrome.'}
+});
+vote.forEach((btn,i)=>btn.onclick=()=>{
+  if(heard.size!==3 || round>=12)return;
+  stop();score+=Number(match===i);round++;
+  find('progress').value=round;
+  heard.clear();vote.forEach(b=>b.disabled=true);
+  if(round===12){
+    find('#listen').hidden=find('#vote').hidden=true;
+    find('#count').textContent='Complete';
+    find('h1').textContent=score+' of 12 correct';
+    find('#guide').textContent='Random guessing averages 6 of 12. This session tests whether you can hear a difference in this pair. It does not measure preference or prove that two instruments sound identical.';
+    find('small').textContent='';find('#restart').hidden=false;
+    return;
+  }
+  match=bit();source=bit();
+  find('#count').textContent='Trial '+(round+1)+' / 12';
+  find('small').textContent='New trial. The reference order may have changed.';
+  play[0].focus();
+});
+find('#restart').onclick=()=>location.reload();
+</script>
+</html>

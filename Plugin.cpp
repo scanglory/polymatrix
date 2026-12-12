@@ -43,6 +43,8 @@ struct Mode {
 #include "AudioPanel.h"
 #include "FlowPanel.h"
 #include "ModPanel.h"
+#include "Rack.h"
+#include "RackPanel.h"
 const char *const syncIds[] = {"syncEnable", "sync12", "sync23", "sync34"};
 const char *const syncLabels[] = {"Hard sync", "Sync 1 to 2", "Sync 2 to 3",
                                   "Sync 3 to 4"};
@@ -144,6 +146,15 @@ State::ParameterLayout parameters() {
                                                   "Wide filter", false));
   result.add(std::make_unique<AudioParameterChoice>(
       ParameterID{"allocation", 8}, "Voice allocation", polyModes, 0));
+  result.add(std::make_unique<AudioParameterBool>(ParameterID{"fxOn", 9},
+                                                  "Rack on", false));
+  for (auto d : fxDials)
+    result.add(std::make_unique<AudioParameterFloat>(
+        ParameterID{d.id, 9}, d.label,
+        NormalisableRange<float>(d.lo, d.hi, 0, d.skew), d.initial));
+  for (int i = 0; i < 7; i++)
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{jackId(i), 9}, jackNames[i], jackOptions(i), 0));
   return result;
 }
 class Instrument final : public AudioProcessor {
@@ -170,6 +181,10 @@ public:
   std::atomic<float> arpHz{8};
   std::atomic<int> clockMs{0};
   std::unique_ptr<Engine> engine;
+  std::unique_ptr<Rack> rack;
+  std::array<std::atomic<float> *, 16> fx{};
+  std::array<std::atomic<float> *, 7> jacks{};
+  std::atomic<float> *fxOn = nullptr;
   MidiBridge bridge;
   std::atomic<int> meter{0};
   Instrument()
@@ -179,7 +194,14 @@ public:
                 .withOutput("Stereo", AudioChannelSet::stereo(), true)
                 .withOutput("Osc 1 + 2", AudioChannelSet::stereo(), false)
                 .withOutput("Osc 3 + 4", AudioChannelSet::stereo(), false)
-                .withOutput("Delay", AudioChannelSet::stereo(), false)) {
+                .withOutput("Delay", AudioChannelSet::stereo(), false)
+                .withOutput("VCF 1 + 2", AudioChannelSet::stereo(), false)
+                .withOutput("Mixer", AudioChannelSet::stereo(), false)) {
+    for (int i = 0; i < 16; i++)
+      fx[i] = state.getRawParameterValue(fxDials[i].id);
+    for (int i = 0; i < 7; i++)
+      jacks[i] = state.getRawParameterValue(jackId(i));
+    fxOn = state.getRawParameterValue("fxOn");
     for (int i = 0; i < 9; i++)
       dial[i] = state.getRawParameterValue(flowDials[i].id);
     for (int i = 0; i < 6; i++)
@@ -237,6 +259,7 @@ public:
            valid(l.getMainInputChannelSet());
   }
   void prepareToPlay(double rate, int) override {
+    rack = std::make_unique<Rack>(rate);
     engine = std::make_unique<Engine>(rate, .155f);
     engine->amp.curved = engine->contour.curved = true;
     engine->candidate = 1;
@@ -244,7 +267,10 @@ public:
     engine->arp.bank = &sequences;
     bridge.release(*engine);
   }
-  void releaseResources() override { engine.reset(); }
+  void releaseResources() override {
+    engine.reset();
+    rack.reset();
+  }
   void getStateInformation(MemoryBlock &data) override {
     auto saved = state.copyState();
     for (int i = 0; i < 12; i++) {
@@ -297,6 +323,12 @@ public:
       return;
     }
     auto &e = *engine;
+    Rack::Values target{};
+    for (int i = 0; i < 16; i++)
+      target[i] = fx[i]->load();
+    for (int i = 0; i < 7; i++)
+      e.jack[i] = int(jacks[i]->load());
+    bool powered = fxOn->load() > .5f;
     auto val = [&](int i) { return p[i]->load(std::memory_order_relaxed); };
     for (int k = 0; k < 72; ++k)
       e.matrix.depth[k / 12][k % 12] = depth(k);
@@ -408,8 +440,8 @@ public:
     auto *l = buffer.getWritePointer(0);
     auto *r = buffer.getWritePointer(1);
     bool external = getTotalNumInputChannels() == 2;
-    std::array<float *, 6> taps{};
-    for (int bus = 1; bus < 4; bus++)
+    std::array<float *, 10> taps{};
+    for (int bus = 1; bus < 6; bus++)
       if (getChannelCountOfBus(false, bus) == 2)
         for (int ch = 0; ch < 2; ch++) {
           int index = getChannelIndexInProcessBlockBuffer(false, bus, ch);
@@ -423,11 +455,15 @@ public:
         e.external = external ? std::array<float, 2>{l[pos], r[pos]}
                               : std::array<float, 2>{};
         auto x = e.tick();
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 10; i++)
           if (taps[i])
-            taps[i][pos] = .25f * (i < 4 ? e.oscTap[i] : e.delayTap[i - 4]);
+            taps[i][pos] = .25f * (i < 4   ? e.oscTap[i]
+                                   : i < 6 ? e.delayTap[i - 4]
+                                   : i < 8 ? e.vcfTap[i - 6]
+                                           : e.mixTap);
         l[pos] = .35f * x[0];
         r[pos] = .35f * x[1];
+        rack->process(l[pos], r[pos], target, powered);
         peak = std::max({peak, std::abs(l[pos]), std::abs(r[pos])});
         ++pos;
       }
@@ -459,7 +495,9 @@ struct Editor final : AudioProcessorEditor,
   Skin skin;
   PatchPanel bay;
   TextButton studio{"Patch"}, sound{"Sound"}, flow{"Flow"}, modButton{"Mod"},
-      arpButton{"Arp"}, audioButton{"Audio"};
+      arpButton{"Arp"}, audioButton{"Audio"}, fxButton{"FX"}, jackButton{"I/O"};
+  RackPanel fxPanel;
+  JackPanel jackPanel;
   AudioPanel audioPanel;
   ArpPanel arpPanel;
   ModPanel modPanel;
@@ -476,9 +514,9 @@ struct Editor final : AudioProcessorEditor,
   bool longTimes = false, wideShown = false;
   float peak = 0;
   Editor(Instrument &s)
-      : AudioProcessorEditor(s), synth(s), audioPanel(s.state),
-        arpPanel(s.state, s.sequences), modPanel(s.state), routing(s.state),
-        controls(s.state, s.extended) {
+      : AudioProcessorEditor(s), synth(s), fxPanel(s.state), jackPanel(s.state),
+        audioPanel(s.state), arpPanel(s.state, s.sequences), modPanel(s.state),
+        routing(s.state), controls(s.state, s.extended) {
     setLookAndFeel(&skin);
     state.addListener(this);
     addAndMakeVisible(keys);
@@ -486,6 +524,10 @@ struct Editor final : AudioProcessorEditor,
     addAndMakeVisible(studio);
     addChildComponent(controls);
     addAndMakeVisible(sound);
+    addChildComponent(fxPanel);
+    addChildComponent(jackPanel);
+    addAndMakeVisible(fxButton);
+    addAndMakeVisible(jackButton);
     addChildComponent(audioPanel);
     addAndMakeVisible(audioButton);
     addChildComponent(arpPanel);
@@ -494,16 +536,18 @@ struct Editor final : AudioProcessorEditor,
     addAndMakeVisible(modButton);
     addChildComponent(routing);
     addAndMakeVisible(flow);
-    for (auto *button :
-         {&studio, &sound, &flow, &modButton, &arpButton, &audioButton}) {
+    for (auto *button : {&studio, &sound, &flow, &modButton, &arpButton,
+                         &audioButton, &fxButton, &jackButton}) {
       button->setClickingTogglesState(true);
       button->onClick = [this, button] {
-        for (auto *other :
-             {&studio, &sound, &flow, &modButton, &arpButton, &audioButton})
+        for (auto *other : {&studio, &sound, &flow, &modButton, &arpButton,
+                            &audioButton, &fxButton, &jackButton})
           if (other != button)
             other->setToggleState(false, dontSendNotification);
         if (!arpButton.getToggleState())
           synth.sequences.recording.store(-1);
+        fxPanel.setVisible(fxButton.getToggleState());
+        jackPanel.setVisible(jackButton.getToggleState());
         audioPanel.setVisible(audioButton.getToggleState());
         arpPanel.setVisible(arpButton.getToggleState());
         modPanel.setVisible(modButton.getToggleState());
@@ -610,15 +654,21 @@ struct Editor final : AudioProcessorEditor,
     modPanel.setBounds(bay.getBounds());
     arpPanel.setBounds(bay.getBounds());
     audioPanel.setBounds(bay.getBounds());
-    audioButton.setBounds(826, 16, 60, 34);
-    arpButton.setBounds(714, 16, 48, 34);
-    modButton.setBounds(660, 16, 50, 34);
-    flow.setBounds(603, 16, 53, 34);
-    sound.setBounds(540, 16, 59, 34);
-    studio.setBounds(766, 16, 56, 34);
-    ember.setBounds(453, 16, 84, 34);
-    wave.setBounds(182, 16, 120, 34);
-    voices.setBounds(309, 16, 138, 34);
+    fxPanel.setBounds(bay.getBounds());
+    jackPanel.setBounds(bay.getBounds());
+    int tabX = 476;
+    for (auto *button : {&sound, &flow, &modButton, &arpButton, &studio,
+                         &audioButton, &jackButton, &fxButton}) {
+      int width =
+          button == &sound || button == &studio || button == &audioButton ? 56
+          : button == &flow                                               ? 48
+                                                                          : 44;
+      button->setBounds(tabX, 16, width, 34);
+      tabX += width + 3;
+    }
+    ember.setBounds(394, 16, 82, 34);
+    wave.setBounds(180, 16, 95, 34);
+    voices.setBounds(279, 16, 112, 34);
     for (int i = 0; i < 8; ++i)
       knobs[i].setBounds(16 + 116 * i, 106, 116, 112);
     keys.setBounds(16, getHeight() - 166, 928, 150);
@@ -652,4 +702,5 @@ AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new Instrument(); }
 
 #if JUCE_PLUGINHOST_VST3
 #include "SequenceCheck.h"
+#include "RackCheck.h"
 #endif

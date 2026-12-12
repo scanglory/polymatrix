@@ -20,6 +20,10 @@ struct Engine {
   std::array<int, 4> mixerSource{}, fmSource{}, gainSource{};
   std::array<float, 4> fmHz{}, pulseDepth{}, gainDepth{}, oscTap{};
   std::array<float, 2> external{}, delayTap{};
+  std::array<int, 7> jack{}, priorJack{};
+  std::array<float, 7> jackFade{}, lastJack{};
+  std::array<float, 2> vcfTap{};
+  float mixTap = 0;
   float velocity = 0, pressure = 0, velocityDepth = 0, pressureDepth = 0;
   int velocityTarget = 6, pressureTarget = 6;
   int candidate = 0, factor = 2, route = 2, wave = 0, count = 4;
@@ -264,8 +268,25 @@ struct Engine {
       smooth(widthAmount[i], pulseDepth[i]);
     }
     seed = 1664525u * seed + 1013904223u;
-    const float noiseSample =
-        smooth(hiss, noise) * (float(seed >> 8) / 8388608.f - 1);
+    auto select = [&](int i, float normal, float vcf1 = 0, float vcf2 = 0) {
+      int id = jack[i];
+      float y = id == 0   ? normal
+                : id == 1 ? 0.f
+                : id < 4  ? external[id - 2]
+                : id < 8  ? (i == 0 ? previousOsc[id - 4] : oscTap[id - 4])
+                : id == 8 ? mixTap
+                : id == 9 ? vcf1
+                          : vcf2;
+      if (!first && priorJack[i] != id)
+        jackFade[i] = lastJack[i] - y;
+      priorJack[i] = id;
+      lastJack[i] = y + jackFade[i];
+      jackFade[i] *= 1 - alpha;
+      return lastJack[i];
+    };
+    float noiseLevel = smooth(hiss, noise);
+    float noiseSample =
+        noiseLevel * select(0, float(seed >> 8) / 8388608.f - 1);
     const float inputGain =
         0.34f * smooth(pre, drive) * std::exp2(3 * patch[5]);
     auto source = [&]() noexcept {
@@ -412,11 +433,20 @@ struct Engine {
     if (wideFilter && (r > .92f || r2 > .92f))
       x += 1.e-6f * (float(seed >> 8) / 8388608.f - 1);
     float ceiling = rate * (wideFilter ? .46f : .44f);
-    auto filtered = [&](Filter &filter1, Filter &filter2, int mode) {
-      float a = filter1.tick(x, std::clamp(f, 20.f, ceiling), r, rate,
+    mixTap = x;
+    float in1 = select(1, x);
+    auto filtered = [&](Filter &filter1, Filter &filter2, int mode,
+                        bool active) {
+      float a = filter1.tick(in1, std::clamp(f, 20.f, ceiling), r, rate,
                              candidate, factor, mode != 2, wideFilter);
-      float b = filter2.tick(mode == 0 ? a : x, std::clamp(g, 20.f, ceiling),
-                             r2, rate, candidate, factor, false, wideFilter);
+      float normal = mode == 0 ? a : x;
+      float in2 = active    ? select(2, normal, a)
+                  : jack[2] ? lastJack[2]
+                            : normal;
+      float b = filter2.tick(in2, std::clamp(g, 20.f, ceiling), r2, rate,
+                             candidate, factor, false, wideFilter);
+      if (active)
+        vcfTap = {a, b};
       if (mode == 0)
         a = b;
       // Identical oversampling on both branches gives matched FIR delay.
@@ -424,20 +454,24 @@ struct Engine {
         a = b = (a + b) * 0.5f;
       return std::array<float, 2>{a, b};
     };
-    auto [a, b] = filtered(left, right, activeRoute);
+    auto [a, b] = filtered(left, right, activeRoute, true);
     if (fadeRemaining) {
-      auto old = filtered(oldLeft, oldRight, previousRoute);
+      auto old = filtered(oldLeft, oldRight, previousRoute, false);
       float blend = float(fadeRemaining--) / fadeLength;
       a = std::lerp(a, old[0], blend);
       b = std::lerp(b, old[1], blend);
     }
+    a = select(3, a, vcfTap[0], vcfTap[1]);
+    b = select(4, b, vcfTap[0], vcfTap[1]);
     float split = smooth(splitMix, vcaMode == 1 ? 1.f : 0.f);
     float drone = smooth(droneMix, vcaMode == 2 ? 1.f : 0.f);
     std::array<float, 2> out{
         a * std::lerp(std::lerp(amplitude, shape, split), 1.f, drone),
         b * std::lerp(amplitude, 1.f, drone)};
+    std::array<float, 2> send{select(5, out[0], vcfTap[0], vcfTap[1]),
+                              select(6, out[1], vcfTap[0], vcfTap[1])};
     delayLine.process(out, delay + patch[10], feedback + patch[11], depthMs,
-                      timeMs, spacingMs, pingPong);
+                      timeMs, spacingMs, pingPong, &send);
     delayTap = delayLine.taps();
     for (auto &v : oscTap)
       v *= amplitude;

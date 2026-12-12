@@ -1,4 +1,4 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.14,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.15,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,"Independent matrix pitch, manual duplication",16-17
 Oscillator 1,Lin FM,In,AC,Frequency modulation,Audio source selector shared with PWM,16-17
 Oscillator 1,PWM,In,CV,Square and pulse duty,Audio source selector shared with FM,16-17
@@ -15,29 +15,29 @@ Oscillator 4,Pitch,In,CV,Adds to key pitch and cascades until next patch,"Indepe
 Oscillator 4,Lin FM,In,AC,Frequency modulation,Audio source selector shared with PWM,16-17
 Oscillator 4,PWM,In,CV,Square and pulse duty,Audio source selector shared with FM,16-17
 Oscillator 4,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
-Mixer,Noise,In,Audio,Replaces noise,No dedicated replacement,19-20
+Mixer,Noise,In,Audio,Replaces noise,I/O source through Noise level,19-20
 Mixer,Osc 1,In,Audio,Replaces oscillator 1,Audio input selector,19-20
 Mixer,Osc 2,In,Audio,Replaces oscillator 2,Audio input selector,19-20
 Mixer,Osc 3,In,Audio,Replaces oscillator 3,Audio input selector,19-20
 Mixer,Osc 4,In,Audio,Replaces oscillator 4,Audio input selector,19-20
-Mixer,Output,Out,Audio,Feeds filter section,No separate tap,19-20
-Filter,VCF 1,In,Audio,Replaces mixer,Fixed mode routing only,23-24
-Filter,VCF 1,Out,Audio,Filtered signal,No separate tap,23-24
+Mixer,Output,Out,Audio,Feeds filter section,Mixer bus and internal source,19-20
+Filter,VCF 1,In,Audio,Replaces mixer,I/O source override,23-24
+Filter,VCF 1,Out,Audio,Filtered signal,Paired VCF bus and internal source,23-24
 Filter,Cutoff 1,In,CV,Adds to filter frequency,Combined cutoff and spacing controls,23-24
-VCA,VCA 1,In,Audio,Replaces filter path,No direct override,30-31
+VCA,VCA 1,In,Audio,Replaces filter path,I/O source override,30-31
 VCA,VCA 1 CV,In,CV,Channel gain,Mode selection only,30-31
-Delay,Input 1,In,Audio,Replaces VCA 1,No direct override,34-35
+Delay,Input 1,In,Audio,Replaces VCA 1,I/O source override,34-35
 Delay,Time 1,In,CV,Delay time,No independent CV destination,34-35
 Mult 1,Socket 1,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
 Mult 1,Socket 2,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
 Mult 1,Socket 3,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
 Mult 1,Socket 4,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
-Filter,VCF 2,In,Audio,Replaces mixer or VCF 1,Fixed mode routing only,23-24
-Filter,VCF 2,Out,Audio,Filtered signal,No separate tap,23-24
+Filter,VCF 2,In,Audio,Replaces mixer or VCF 1,I/O source override,23-24
+Filter,VCF 2,Out,Audio,Filtered signal,Paired VCF bus and internal source,23-24
 Filter,Cutoff 2,In,CV,Adds to filter frequency,Combined cutoff and spacing controls,23-24
-VCA,VCA 2,In,Audio,Replaces filter path,No direct override,30-31
+VCA,VCA 2,In,Audio,Replaces filter path,I/O source override,30-31
 VCA,VCA 2 CV,In,CV,Channel gain,Mode selection only,30-31
-Delay,Input 2,In,Audio,Replaces VCA 2,No direct override,34-35
+Delay,Input 2,In,Audio,Replaces VCA 2,I/O source override,34-35
 Delay,Time 2,In,CV,Delay time,No independent CV destination,34-35
 Mult 2,Socket 1,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
 Mult 2,Socket 2,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44

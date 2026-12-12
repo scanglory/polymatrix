@@ -1,0 +1,125 @@
+#pragma once
+struct RackPanel final : Component {
+  std::array<Slider, 16> knobs;
+  ToggleButton power{"Rack on"};
+  State::ButtonAttachment on;
+  std::vector<std::unique_ptr<State::SliderAttachment>> links;
+  RackPanel(State &s) : on(s, "fxOn", power) {
+    addAndMakeVisible(power);
+    for (int i = 0; i < 16; i++) {
+      auto &k = knobs[i];
+      auto d = fxDials[i];
+      addAndMakeVisible(k);
+      k.setTitle(d.label);
+      k.setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
+      k.setColour(Slider::rotarySliderFillColourId, i < 4    ? gold
+                                                    : i < 8  ? coral
+                                                    : i < 11 ? mint
+                                                             : violet);
+      k.setColour(Slider::textBoxOutlineColourId, Colours::transparentBlack);
+      k.setColour(Slider::textBoxBackgroundColourId, base);
+      k.setTextBoxStyle(Slider::TextBoxBelow, false, 90, 20);
+      links.push_back(std::make_unique<State::SliderAttachment>(s, d.id, k));
+      double scale = i == 8 || i == 9 || i == 10 || i == 15 ? 1 : 100;
+      String suffix = i == 8              ? " Hz"
+                      : i == 9 || i == 15 ? " dB"
+                      : i == 10           ? ""
+                                          : "%";
+      k.textFromValueFunction = [scale, suffix, i](double x) {
+        return String(scale * x, i == 8 ? 0 : i == 10 ? 2 : 1) + suffix;
+      };
+      k.valueFromTextFunction = [scale](String s) {
+        return s.getDoubleValue() / scale;
+      };
+      k.setDoubleClickReturnValue(true, d.initial);
+      k.updateText();
+    }
+  }
+  void resized() override {
+    power.setBounds(9, 3, 106, 30);
+    for (int i = 0; i < 16; i++)
+      knobs[i].setBounds(6 + (i % 8) * 116, 57 + (i / 8) * 124, 116, 99);
+  }
+  void paint(Graphics &g) override {
+    faceplate(g, {0, 0, 940, 286});
+    g.setFont(FontOptions(14, Font::bold));
+    g.setColour(gold);
+    g.drawText("PERFORMANCE", 122, 3, 208, 30, Justification::centred);
+    g.setColour(coral);
+    g.drawText("TONE & DYNAMICS", 470, 3, 464, 30, Justification::centred);
+    g.setColour(base);
+    g.fillRect(469, 9, 2, 145);
+    g.fillRect(353, 165, 2, 112);
+    for (int i = 0; i < 16; i++) {
+      auto &k = knobs[i];
+      g.setColour(i < 4 ? gold : ink);
+      g.drawText(fxDials[i].label, k.getX(), k.getY() - 23, 116, 22,
+                 Justification::centred);
+    }
+  }
+};
+const char *const jackNames[] = {"Noise input",  "VCF 1 input", "VCF 2 input",
+                                 "VCA 1 input",  "VCA 2 input", "Delay 1 input",
+                                 "Delay 2 input"};
+String jackId(int i) { return "jackIn" + String(i); }
+StringArray jackOptions(int i) {
+  StringArray list{"Normal", "Silent", "External L", "External R",
+                   "Osc 1",  "Osc 2",  "Osc 3",      "Osc 4"};
+  if (i > 0)
+    list.add("Mixer");
+  if (i >= 2)
+    list.add("VCF 1");
+  if (i >= 3)
+    list.add("VCF 2");
+  return list;
+}
+struct JackPanel final : Component {
+  std::array<ComboBox, 7> menus;
+  std::vector<std::unique_ptr<State::ComboBoxAttachment>> links;
+  JackPanel(State &s) {
+    for (int i = 0; i < 7; i++) {
+      auto &m = menus[i];
+      addAndMakeVisible(m);
+      m.setTitle(jackNames[i]);
+      m.addItemList(jackOptions(i), 1);
+      links.push_back(
+          std::make_unique<State::ComboBoxAttachment>(s, jackId(i), m));
+    }
+  }
+  void resized() override {
+    for (int i = 0; i < 7; i++)
+      menus[i].setBounds(20 + ((i + 1) / 2) * 235,
+                         86 + (i && !(i % 2) ? 101 : 0), 195, 35);
+  }
+  void paint(Graphics &g) override {
+    const char *titles[] = {"MIXER", "FILTERS", "AMPLIFIERS", "STEREO DELAY"};
+    const char *normals[] = {"Noise level",   "Mixer",         "Mixer or VCF 1",
+                             "Filter path L", "Filter path R", "VCA 1",
+                             "VCA 2"};
+    for (int j = 0; j < 4; j++) {
+      faceplate(g, {j * 235.f + 2, 0, 231, 286});
+      g.setColour(j == 0 ? gold : j == 1 ? mint : j == 2 ? coral : violet);
+      g.setFont(FontOptions(15, Font::bold));
+      g.drawText(titles[j], j * 235, 13, 235, 25, Justification::centred);
+    }
+    for (int i = 0; i < 7; i++) {
+      auto &m = menus[i];
+      g.setColour(ink);
+      g.setFont(FontOptions(15, Font::bold));
+      g.drawText(jackNames[i], m.getX(), m.getY() - 28, 195, 23,
+                 Justification::centred);
+      g.setColour(ink.withAlpha(.78f));
+      g.setFont(FontOptions(14));
+      g.drawText(String("Normal: ") + normals[i], m.getX(), m.getBottom() + 5,
+                 195, 20, Justification::centred);
+    }
+    g.setColour(gold);
+    g.setFont(FontOptions(14, Font::bold));
+    g.drawText("HOST OUTPUTS", 0, 175, 235, 24, Justification::centred);
+    g.setColour(ink);
+    g.setFont(FontOptions(14));
+    g.drawText("Osc 1-4  /  Delay L + R", 0, 205, 235, 22,
+               Justification::centred);
+    g.drawText("VCF 1 + 2  /  Mixer", 0, 229, 235, 22, Justification::centred);
+  }
+};

@@ -1,8 +1,22 @@
-# Bentriarch Sound Lab · PM0.14 · 2026-12-12
+# Bentriarch Sound Lab · PM0.15 · 2026-12-12
 
-## Bentriarch 0.14 · Apple Silicon
+## Bentriarch 0.15 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.14.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.15.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+
+[Blind 808 test](build/Bentriarch-808-ABX.html) · [Blind bell test](build/Bentriarch-Glass-ABX.html)
+
+Open either HTML file offline. Listen to all three clips and identify the reference that matches X. Each of the 12 trials randomizes both the reference order and X. These are software-only tests. An automated browser check played through all trials muted at accelerated speed with known answers to validate scoring. No human listening result has been collected.
+
+For a future hardware test, capture the same MIDI and panel settings on both instruments, bypass production effects, align the first onset and trim both to the same length. Keep performance differences within the passage intact. Use stereo WAVs at 48 kHz with headroom. Run `.venv/bin/python blind_test.py reference.wav candidate.wav build/comparison.html`. The page embeds both level-matched clips and runs offline. Keep unnormalized originals for calibration.
+
+[Rack listening test](build/Rack-AB.wav) · [Measurements](evidence/rack.txt) · [FX panel](build/FX.png) · [I/O panel](build/I_O.png)
+
+The main stereo FX rack defaults to bypass. Weight combines the octave divider, low drive and compression. Bite adds high drive and clipping. Motion FX combines chorus and width. Bloom combines reverb and width. These fixed macros add to the individual knobs up to their limits. Double-click to reset. The octave divider works best with isolated bass notes. Chords can cause uneven tracking. The stereo-linked compressor has a fixed threshold. The bell EQ controls frequency, gain and Q. The clipper precedes trim. Check the output meter when boosting.
+
+I/O can replace the noise, filter, VCA and delay feeds independently. Silent interrupts a connection. Delay inputs change the send and preserve the dry path. Direct oscillator or external feeds into delay can sound with no key held. The mixer bus carries the same mono signal on both channels. Filter and mixer taps are pre-VCA and bypass FX.
+
+To regenerate the comparison, run PluginCheck against the same VST3 with each of the arguments `atlanta` and `rack`, then run `.venv/bin/python rack_compare.py` with FFmpeg on PATH. Both clips use the same MIDI. Integrated loudness is matched per phrase with constant gain. The 808 switches at 3.75 seconds and Glass at 11.25 seconds.
 
 [After Hours](build/atlanta/After%20Hours.wav) · [Eight bars](build/atlanta/Eight%20bars.wav) · [Stems, MIDI and settings](build/After-Hours-128.zip)
 

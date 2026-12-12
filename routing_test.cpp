@@ -4,6 +4,32 @@
 
 int main() {
   for (int rate : {44100, 48000, 96000}) {
+    // Verify each replacement can pass an independent left or right signal.
+    for (int input = 0; input < 7; ++input) {
+      Engine insert(rate);
+      insert.gain = {};
+      insert.vcaMode = 2;
+      insert.timeMs = 40;
+      insert.depthMs = insert.spacingMs = insert.feedback = 0;
+      insert.delay = input >= 5 ? 1 : 0;
+      insert.noise = input == 0 ? 1 : 0;
+      int ch = input > 0 && input % 2 == 0;
+      insert.jack[input] = 2 + ch;
+      float peak = 0;
+      for (int n = 0; n < rate / 8; n++) {
+        insert.external[ch] = .2f * std::sin(6.2831853f * 300 * n / rate);
+        auto frame = insert.tick();
+        if (input > 0 && frame[1 - ch] != 0)
+          throw std::runtime_error("insert crosstalk");
+        if (input >= 5 && n < rate * .039 && frame[ch] != 0)
+          throw std::runtime_error("delay send in dry signal");
+        peak = std::max(peak, std::abs(frame[ch]));
+      }
+      if (peak < .001f)
+        throw std::runtime_error("silent insert");
+    }
+    std::cout << rate
+              << " Hz seven external overrides and delay dry isolation PASS\n";
     // MIDI 69 is one octave above the tracking pivot.
     Engine tracked(rate), fixed(rate), split(rate);
     for (auto *e : {&tracked, &fixed, &split}) {

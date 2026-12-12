@@ -1,4 +1,8 @@
-Bentriarch 0.14.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.15.0 | Apple Silicon Mac | Private development test
+
+Start with the 808 or Glass ABX HTML file in a browser for 12 blind trials. Both clips come from Bentriarch with the new rack off or on. The test runs locally.
+
+Rack-AB.wav compares the same notes at matched loudness. Hear the 808 with the rack bypassed at 0 s and engaged at 3.75 s. The bell starts bypassed at 7.5 s and engaged at 11.25 s. Both sources are software.
 
 After Hours.wav is a 30-second Atlanta trap instrumental at 128 BPM. The first two bars lead into the beat. The 808, bell, chords and high lead use this VST3. Percussion is synthesized separately.
 
@@ -20,6 +24,8 @@ The instrument is a stereo VST3. Run FL Studio natively on an M-series Mac. The 
 7. In Mod, choose Cutoff for Velocity and set depth to 35%. Compare soft and hard MIDI notes. Select Square and turn up Width and Wheel min to audition PWM. Return depth and Wheel min to zero when finished.
 8. Open Arp, choose an empty Sequence slot and press Record. Play a chord and release all keys to enter one step. Try Tie, Rest and a second chord with Ratchet at 3. Stop recording, enable Run and hold MIDI note 60 to play at the recorded pitch. Save and reopen the project.
 9. In Audio, select Osc 2 as oscillator 1's mod source, then increase Linear FM from zero. External inputs and additional outputs require host routing. Keep the standard stereo configuration for the initial scan.
+
+10. In FX, turn Rack on and raise Weight for bass or Bloom for a bell. Double-click a knob to reset it. Compare against bypass at matched playback levels. In I/O, set both VCF inputs to Silent in a fresh patch with delay and effects off. Check for silence. Restore Normal and confirm sound returns. Separate filter and mixer outputs require host routing.
 
 Report macOS and FL Studio versions, sample rate, buffer size, plugin scan result, saved-state result and any errors. Juno model and connection are useful if testing MIDI.
 

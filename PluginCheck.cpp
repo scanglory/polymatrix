@@ -8,6 +8,7 @@ void check(bool pass, const char *label) {
 }
 #include "TrapCheck.h"
 void checkSequenceEditor();
+void checkRack();
 int main(int argc, char **argv) try {
   ScopedJuceInitialiser_GUI init;
   check(argc == 2 || argc == 3, "Pass the VST3 bundle path");
@@ -24,7 +25,7 @@ int main(int argc, char **argv) try {
           auto image =
               editor->createComponentSnapshot(editor->getLocalBounds());
           auto file = File::getCurrentWorkingDirectory().getChildFile(
-              "build/" + name + ".png");
+              "build/" + name.replaceCharacter('/', '_') + ".png");
           auto stream = file.createOutputStream();
           check(stream != nullptr, "snapshot file");
           stream->setPosition(0);
@@ -35,6 +36,8 @@ int main(int argc, char **argv) try {
         }
       check(false, "missing panel");
     };
+    toggle("FX");
+    toggle("I/O");
     toggle("Audio");
     toggle("Arp");
     toggle("Mod");
@@ -69,6 +72,10 @@ int main(int argc, char **argv) try {
               << std::endl;
   }
   checkSequenceEditor();
+  checkRack();
+  std::cout << "Rack neutral null, octave divider, automation and hot-switch "
+               "checks PASS"
+            << std::endl;
   std::cout << "12-slot and 256-step recall, four-note recording, rests, ties, "
                "ratchets and transposition PASS"
             << std::endl;
@@ -82,9 +89,10 @@ int main(int argc, char **argv) try {
   manager.addFormat(std::move(format));
   std::cout << "Found " << list[0]->name << " " << list[0]->version
             << std::endl;
-  if (argc == 3 &&
-      (String(argv[2]) == "trap" || String(argv[2]) == "atlanta")) {
-    renderTrap(manager, *list[0], String(argv[2]) == "atlanta");
+  if (argc == 3 && (String(argv[2]) == "trap" || String(argv[2]) == "atlanta" ||
+                    String(argv[2]) == "rack")) {
+    renderTrap(manager, *list[0], String(argv[2]) != "trap",
+               String(argv[2]) == "rack");
     return 0;
   }
   for (int rate : {44100, 48000, 96000}) {
@@ -108,7 +116,8 @@ int main(int argc, char **argv) try {
     };
     auto *cutoff = findCut(*first);
     auto play = [&](AudioPluginInstance &p, float velocity = .9f,
-                    bool pressure = false, bool wheel = false) {
+                    bool pressure = false, bool wheel = false,
+                    bool tail = false) {
       AudioBuffer<float> b(2, 512);
       MidiBuffer midi;
       std::vector<float> signal;
@@ -139,7 +148,7 @@ int main(int argc, char **argv) try {
             signal.push_back(v);
           }
       }
-      check(peak > .0005 && std::abs(signal.back()) < 1e-6,
+      check(peak > .0005 && (tail || std::abs(signal.back()) < 1e-6),
             "sound and release");
       return signal;
     };
@@ -238,6 +247,47 @@ int main(int argc, char **argv) try {
                 << " sample-identical PASS" << std::endl;
     }
     if (rate == 48000) {
+      custom = create();
+      adjust("Weight", .6f);
+      check(play(*custom) == normal, "bypass mismatch");
+      for (auto name :
+           {"Weight", "Bite", "Bloom", "Motion FX", "Octave sub", "Low drive",
+            "High drive", "Compress", "Bell gain", "Chorus", "Reverb",
+            "Stereo width", "Soft clip", "Output trim"}) {
+        custom = create();
+        adjust("Rack on", 1);
+        adjust(name, .79f);
+        auto wet = play(*custom, .9f, false, false, true);
+        check(wet != normal, name);
+      }
+      custom = create();
+      adjust("Rack on", 1);
+      adjust("Bloom", .68f);
+      adjust("Weight", .44f);
+      adjust("VCF 1 input", .5f);
+      adjust("Delay 2 input", .9f);
+      MemoryBlock rackState;
+      custom->getStateInformation(rackState);
+      auto rackSound = play(*custom, .9f, false, false, true);
+      custom = create();
+      custom->setStateInformation(rackState.getData(),
+                                  int(rackState.getSize()));
+      check(play(*custom, .9f, false, false, true) == rackSound, "rack recall");
+      custom = create();
+      adjust("VCF 1 input", 1.f / 8);
+      adjust("VCF 2 input", 1.f / 9);
+      AudioBuffer<float> muted(2, 512);
+      MidiBuffer key;
+      key.addEvent(MidiMessage::noteOn(1, 55, .8f), 0);
+      for (int b = 0; b < 20; b++) {
+        muted.clear();
+        custom->processBlock(muted, key);
+        key.clear();
+        check(muted.getMagnitude(0, 512) < 1e-7, "filter override leak");
+      }
+      std::cout << "Rack bypass, effects, macros, insert recall and dual VCF "
+                   "disconnect PASS"
+                << std::endl;
       auto renderEdit = [&](String label, float value, bool filter) {
         custom = create();
         if (filter)
@@ -296,7 +346,7 @@ int main(int argc, char **argv) try {
       custom = create();
       custom->releaseResources();
       auto layout = custom->getBusesLayout();
-      check(layout.inputBuses.size() == 1 && layout.outputBuses.size() == 4,
+      check(layout.inputBuses.size() == 1 && layout.outputBuses.size() == 6,
             "VST3 bus count");
       layout.inputBuses.getReference(0) = AudioChannelSet::stereo();
       for (auto &bus : layout.outputBuses)
@@ -305,9 +355,9 @@ int main(int argc, char **argv) try {
       custom->prepareToPlay(rate, 512);
       for (int i = 1; i <= 4; i++)
         adjust("Osc " + String(i) + " input", i == 1 ? 5.f / 7 : 1.f);
-      AudioBuffer<float> routedBlock(8, 512);
+      AudioBuffer<float> routedBlock(12, 512);
       MidiBuffer midiIn;
-      float peaks[8]{};
+      float peaks[12]{};
       for (int block = 0; block < 55; block++) {
         routedBlock.clear();
         midiIn.clear();
@@ -321,13 +371,13 @@ int main(int argc, char **argv) try {
         if (block < 3)
           check(routedBlock.getMagnitude(0, 0, 512) < 1e-7,
                 "external bus leak");
-        for (int ch = 0; ch < 8; ch++)
+        for (int ch = 0; ch < 12; ch++)
           peaks[ch] = std::max(peaks[ch], routedBlock.getMagnitude(ch, 0, 512));
       }
       for (float peak : peaks)
         check(peak > .00001f && peak < 1, "silent or clipped route bus");
       std::cout << "Host external stereo input, stereo main, four oscillator "
-                   "taps and stereo delay taps PASS"
+                   "taps delay, VCF and mixer taps PASS"
                 << std::endl;
       custom = create();
       for (int i = 1; i <= 4; i++)

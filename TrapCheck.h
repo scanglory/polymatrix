@@ -3,11 +3,14 @@
 // Test the shipping VST3 via the host. Use the native parameter definitions to
 // translate musician-facing units to the normalized values used by the host.
 inline void renderTrap(AudioPluginFormatManager &manager,
-                       const PluginDescription &desc, bool atlanta = false) {
+                       const PluginDescription &desc, bool atlanta = false,
+                       bool rack = false) {
   const int rate = 48000, step = atlanta ? 5625 : 5000,
             length = atlanta ? 256 * step : 128 * step + 2 * rate;
   auto folder = File::getCurrentWorkingDirectory().getChildFile(
-      atlanta ? "build/atlanta" : "build/trap");
+      rack      ? "build/rack"
+      : atlanta ? "build/atlanta"
+                : "build/trap");
   check(folder.createDirectory().wasOk(), "trap directory");
   std::unique_ptr<AudioProcessor> reference(createPluginFilter());
   for (int part = 0; part < (atlanta ? 4 : 3); part++) {
@@ -45,9 +48,24 @@ inline void renderTrap(AudioPluginFormatManager &manager,
       events.addEvent(
           MidiMessage::noteOff(1, key).withTimeStamp((pos + duration) * 120));
     };
-    if (atlanta)
+    if (atlanta) {
       atlantaPart(part, set, note);
-    else {
+      if (rack) {
+        set("fxOn", 1);
+        if (part == 0) {
+          set("fxWeight", .62f);
+          set("fxBite", .48f);
+          set("fxComp", .16f);
+          set("fxSub", .04f);
+        } else {
+          set("fxMotion", part == 1 ? .54f : .36f);
+          set("fxSpace", part == 1 ? .94f : .68f);
+          set("fxBite", .16f);
+          set("fxFreq", 2300);
+          set("fxGain", 2.5f);
+        }
+      }
+    } else {
       set("wave", 3);
       set("voices", part == 2 ? 2 : 0);
       if (part == 0) {
