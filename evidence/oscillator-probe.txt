@@ -1,0 +1,5 @@
+Synthstrom Quixotic7 archive SHA256 d7b0f7473f63d468de2a7f9e008570406cff33ef21af222f470d3c3d4e9df769
+Saw H2 -6.21 vs engine -6.02 dBc, H2-32 residual 2.426%
+Square H2 -36.75 vs engine -120.00 dBc, H2-32 residual 5.717%, short side 49.561%, test residual 0.167%
+Tri H2 -40.75 vs engine -120.00 dBc, H2-32 residual 2.974%
+Pulse H2 -1.01 vs engine -1.07 dBc, H2-32 residual 6.692%, short side 15.234%, test residual 0.395%

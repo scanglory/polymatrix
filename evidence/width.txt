@@ -1,0 +1,3 @@
+Square baseline and experiment LUFS / dBTP [(-20.0, -10.19), (-20.0, -10.25)]
+Pulse baseline and experiment LUFS / dBTP [(-20.0, -4.59), (-20.01, -4.52)]
+ABX integrated LUFS and true peak dBTP [(-20.0, -4.66), (-20.0, -4.58)]
