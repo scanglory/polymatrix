@@ -1,2 +1,2 @@
 Cable drag, undo, redo, invert, disconnect PASS
-JUCE keyboard state to device: 28961 non-silent frames, 15360 trailing silent frames, 0 drops
+JUCE keyboard state to device: 28961 non-silent frames, 16896 trailing silent frames, 0 drops

@@ -22,8 +22,7 @@ struct Matrix {
   // Sources are sampled before synthesis. No destination can feed its own
   // input within the current sample. Smooth summed offsets on cable edits.
   const Values &process(const std::array<float, sources.size()> &in,
-                        float alpha) noexcept {
-    Values sum{};
+                        float alpha, Values sum = {}) noexcept {
     for (unsigned i = 0; i < sources.size(); ++i)
       for (unsigned j = 0; j < targets.size(); ++j)
         sum[j] += depth[i][j] * in[i];

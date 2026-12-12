@@ -1,4 +1,5 @@
 #pragma once
+#include "Arpeggiator.h"
 #include "Filter.h"
 #include "Matrix.h"
 #include "Modulation.h"
@@ -13,8 +14,14 @@
 // One shared gate, filter pair and VCA. Construct/reset off the audio thread.
 // Controls and MIDI are written by the render thread at sample boundaries.
 struct Engine {
+  Arpeggiator arp;
   Modulation mod;
   Matrix matrix;
+  std::array<int, 4> mixerSource{}, fmSource{}, gainSource{};
+  std::array<float, 4> fmHz{}, pulseDepth{}, gainDepth{}, oscTap{};
+  std::array<float, 2> external{}, delayTap{};
+  float velocity = 0, pressure = 0, velocityDepth = 0, pressureDepth = 0;
+  int velocityTarget = 6, pressureTarget = 6;
   int candidate = 0, factor = 2, route = 2, wave = 0, count = 4;
   float cutoff = 2000, res = 0.3f, drive = 1, noise = 0, drift = 0, detune = 3,
         delay = 0, envAmount = 0;
@@ -22,6 +29,7 @@ struct Engine {
   std::array<int, 4> oscillatorWave{-1, -1, -1,
                                     -1}; // -1 follows the global selector
   std::array<bool, 3> hardSync{};
+  bool wideFilter = false;
   bool harmonicTop = true;
   int sourceFactor = 4; // oscillator and mixer, fixed per run
   float bendCents = 0;
@@ -127,10 +135,25 @@ struct Engine {
   int voiceLimit() const noexcept { return voicesMode; }
   float duty() const noexcept { return pulseWidth; }
   const std::array<float, 4> &assignedPitches() const noexcept { return pitch; }
+  // Zero preserves the original stacked sound. Other modes reserve oscillator
+  // slots until release and steal the oldest sounding key when full.
+  void setAllocation(int policy) noexcept {
+    if (policy == allocation)
+      return;
+    allocation = policy;
+    rebuildSlots();
+    if (held)
+      assign();
+  }
+  bool voiceActive(int i) const noexcept {
+    return !allocation || voicesMode == 1 ||
+           assigned[voicesMode == 2 ? i / 2 : i] >= 0;
+  }
   void setVoices(int mode) noexcept {
     if (mode != 1 && mode != 2 && mode != 4)
       return;
     voicesMode = mode;
+    rebuildSlots();
     if (held)
       assign();
   }
@@ -144,6 +167,14 @@ struct Engine {
       contour.start(dt);
     }
     erase(midi);
+    if (allocation && voicesMode > 1) {
+      if (!held) {
+        assigned.fill(-1);
+        if ((allocation - 1) % 3 != 1)
+          rotation = 0;
+      }
+      allocate(midi);
+    }
     notes[held++] = midi;
     assign(held > 1);
   }
@@ -151,27 +182,48 @@ struct Engine {
     if (!held)
       return;
     erase(midi);
-    if (held)
+    if (held) {
+      if (allocation && voicesMode > 1)
+        for (int &key : assigned)
+          if (key == midi) {
+            key = -1;
+            if (allocation > 3)
+              for (int j = held - 1; j >= 0; j--) {
+                if (std::find(assigned.begin(), assigned.end(), notes[j]) ==
+                    assigned.end()) {
+                  key = notes[j];
+                  break;
+                }
+              }
+          }
       assign();
-    else {
+    } else {
       amp.stop(dt);
       contour.stop(dt);
     }
   }
 
   std::array<float, 2> tick() noexcept {
+    arp.tick(*this, rate);
     auto motion = mod.next(dt, alpha);
     float amplitude = amp.next(dt), shape = contour.next(dt);
+    Matrix::Values expression{};
+    expression[velocityTarget] += velocity * velocityDepth;
+    expression[pressureTarget] += pressure * pressureDepth;
     const auto &patch =
         matrix.process({motion.sine, motion.triangle, shape, amplitude,
-                        mod.wheel, bendCents / 200.f},
-                       alpha);
+                        mod.depth(), bendCents / 200.f},
+                       alpha, expression);
     for (int i = 0; i < 4; ++i)
       motion.cents[i] += 200 * patch[i];
     motion.width = std::clamp(motion.width + .09f * patch[4], -.09f, .09f);
     motion.octaves += 4 * patch[6];
     // Keep the decimation path fixed even when the moving edge crosses 20%.
-    float duty = std::clamp(pulseWidth + motion.width, .05f, .95f);
+    std::array<float, 8> controls{0,           mod.depth(),    velocity,
+                                  pressure,    shape,          amplitude,
+                                  motion.sine, motion.triangle};
+
+    oscTap = {};
 
     float spread = smooth(det, detune), wander = smooth(driftAmount, drift);
     for (int i = 0; i < 4; ++i) {
@@ -203,7 +255,13 @@ struct Engine {
       }
       float hz = 440 * std::exp2((glidePitch[i] - 69 + offset * 0.01f) / 12);
       steps[i] = smooth(increment[i], std::clamp(hz * dt, 1e-7f, 0.45f)) / os;
-      smooth(level[i], i < n ? gain[i] : 0.f);
+      auto amount = gainDepth[i];
+      auto scale = gainSource[i] == 0 ? 1.f
+                                      : 1.f - std::abs(amount) +
+                                            amount * controls[gainSource[i]];
+      smooth(level[i], i < n && voiceActive(i) ? gain[i] * scale : 0.f);
+      smooth(fmAmount[i], fmHz[i]);
+      smooth(widthAmount[i], pulseDepth[i]);
     }
     seed = 1664525u * seed + 1013904223u;
     const float noiseSample =
@@ -212,16 +270,43 @@ struct Engine {
         0.34f * smooth(pre, drive) * std::exp2(3 * patch[5]);
     auto source = [&]() noexcept {
       float sum = noiseSample;
+      std::array<float, 4> current{};
+      auto input = [&](int index) {
+        if (index >= 1 && index <= 4)
+          return previousOsc[index - 1];
+        if (index == 5 || index == 6)
+          return external[index - 5];
+        if (index == 7)
+          return motion.sine;
+        if (index == 8)
+          return motion.triangle;
+        return 0.f;
+      };
       // Fraction of this oversample remaining after the preceding reset.
       // A forced restart also supplies an edge to the next linked oscillator.
       double remainder = -1;
       for (int i = 0; i < 4; ++i) {
         float inc = steps[i];
+        float modulator = input(fmSource[i]);
+        if (fmAmount[i] != 0) {
+          fmDC[i] += (modulator - fmDC[i]) * (dt * 12.f / os);
+          inc = std::clamp(inc + (modulator - fmDC[i]) * fmAmount[i] * dt / os,
+                           1.e-7f / os, .45f / os);
+        }
+        float offsetWidth =
+            std::clamp(motion.width + modulator * widthAmount[i], -.45f, .45f);
+        float duty = std::clamp(pulseWidth + offsetWidth, .05f, .95f);
         float p = static_cast<float>(phase[i]),
               q = p < 0.5f ? p + 0.5f : p - 0.5f;
         float edge = blep(p, inc);
         float saw = 2 * p - 1 - edge;
         float square = (p < 0.5f ? 1.f : -1.f) + edge - blep(q, inc);
+        if (offsetWidth != 0 && blendWeights[i][1] != 0) {
+          float width = .5f + offsetWidth;
+          float falling = p < width ? p + 1 - width : p - width;
+          square =
+              2 * ((p < width ? 1.f : 0.f) - width) + edge - blep(falling, inc);
+        }
         float tri = 1 - 4 * std::abs(p - 0.5f) +
                     4 * inc * (blamp(p, inc) - blamp(q, inc));
         float late = p < duty ? p + (1 - duty) : p - duty;
@@ -236,10 +321,11 @@ struct Engine {
         // pitch bends.
         float step = inc * os;
         float start = pulseWidth < 0.2f ? 0.0125f : 0.025f;
-        if (harmonicTop && step > start && level[i] != 0) {
+        if (harmonicTop && step > start) {
           float blend = std::min(1.f, (step - start) * (2.5f / start));
-          signal =
-              std::lerp(signal, partialSum(p, step, tri, duty, weights), blend);
+          signal = std::lerp(
+              signal, partialSum(p, step, tri, duty, weights, offsetWidth),
+              blend);
         }
         signal += syncResidual[i];
         syncResidual[i] = 0;
@@ -249,7 +335,7 @@ struct Engine {
           // Distribute the fractional discontinuity over the two adjacent
           // oversamples. The regular oscillator already handles its own edges.
           float jump = -2 * at * weights[0] +
-                       (at >= .5f ? 2.f : 0.f) * weights[1] -
+                       (at >= .5f + offsetWidth ? 2.f : 0.f) * weights[1] -
                        4 * std::min(at, 1 - at) * weights[2] -
                        std::sin(tau * at) * weights[3] +
                        (at >= duty ? 2.f : 0.f) * weights[4];
@@ -265,7 +351,16 @@ struct Engine {
             remainder = phase[i] / inc;
           }
         }
-        sum += signal * level[i];
+        current[i] = signal;
+        oscTap[i] += signal / os;
+      }
+      // All modulators use the preceding oversample, so feedback is causal
+      // regardless of oscillator order. Mixer inputs use the current sample.
+      previousOsc = current;
+      for (int i = 0; i < 4; i++) {
+        int src = mixerSource[i];
+        float value = src == 0 ? current[i] : src == 7 ? 0.f : input(src);
+        sum += value * level[i];
       }
       return std::tanh(sum * inputGain);
     };
@@ -313,12 +408,15 @@ struct Engine {
       right = {};
       fadeRemaining = fadeLength;
     }
+    // A small excitation starts the resonant loop even with a silent mixer.
+    if (wideFilter && (r > .92f || r2 > .92f))
+      x += 1.e-6f * (float(seed >> 8) / 8388608.f - 1);
+    float ceiling = rate * (wideFilter ? .46f : .44f);
     auto filtered = [&](Filter &filter1, Filter &filter2, int mode) {
-      float a = filter1.tick(x, std::clamp(f, 20.f, rate * 0.44f), r, rate,
-                             candidate, factor, mode != 2);
-      float b =
-          filter2.tick(mode == 0 ? a : x, std::clamp(g, 20.f, rate * 0.44f), r2,
-                       rate, candidate, factor);
+      float a = filter1.tick(x, std::clamp(f, 20.f, ceiling), r, rate,
+                             candidate, factor, mode != 2, wideFilter);
+      float b = filter2.tick(mode == 0 ? a : x, std::clamp(g, 20.f, ceiling),
+                             r2, rate, candidate, factor, false, wideFilter);
       if (mode == 0)
         a = b;
       // Identical oversampling on both branches gives matched FIR delay.
@@ -340,6 +438,9 @@ struct Engine {
         b * std::lerp(amplitude, 1.f, drone)};
     delayLine.process(out, delay + patch[10], feedback + patch[11], depthMs,
                       timeMs, spacingMs, pingPong);
+    delayTap = delayLine.taps();
+    for (auto &v : oscTap)
+      v *= amplitude;
     float gainOut = smooth(master, volume);
     for (auto &sample : out)
       sample *= gainOut;
@@ -357,7 +458,8 @@ private:
     return state = first ? target : state + alpha * (target - state);
   }
   float partialSum(float phase01, float step, float tri, float duty,
-                   const std::array<float, 5> &weights) const noexcept {
+                   const std::array<float, 5> &weights,
+                   float pwm) const noexcept {
     float s = std::sin(tau * phase01), c = std::cos(tau * phase01);
     float sn = s, cn = c, y = weights[3] * s + weights[2] * tri;
     const bool moving = duty != pulseWidth && weights[4] != 0;
@@ -367,7 +469,11 @@ private:
     for (int k = 1; k <= 40 && k * step < 0.49f; ++k) {
       float a = 2 / (tau * k);
       float term = -2 * a * weights[0] * sn;
-      if (k % 2)
+      if (pwm != 0 && weights[1] != 0) {
+        float angle = tau * k * (.5f + pwm);
+        term += 2 * a * weights[1] *
+                (std::sin(angle) * cn + (1 - std::cos(angle)) * sn);
+      } else if (k % 2)
         term += 4 * a * weights[1] * sn;
       if (moving) {
         term += 2 * a * weights[4] * (sk * cn + (1 - ck) * sn);
@@ -413,13 +519,52 @@ private:
         return;
       }
   }
+  int allocation = 0, rotation = 0;
+  std::array<int, 4> assigned{-1, -1, -1, -1};
+  void allocate(int midi) noexcept {
+    for (int key : assigned)
+      if (key == midi)
+        return;
+    int start = (allocation - 1) % 3 == 2 ? 0 : rotation;
+    int index = -1;
+    for (int i = 0; i < voicesMode; i++) {
+      int candidate = (start + i) % voicesMode;
+      if (assigned[candidate] < 0) {
+        index = candidate;
+        break;
+      }
+    }
+    if (index < 0)
+      for (int j = 0; j < held; j++) {
+        auto it = std::find(assigned.begin(), assigned.end(), notes[j]);
+        if (it != assigned.end()) {
+          index = int(it - assigned.begin());
+          break;
+        }
+      }
+    if (index >= 0) {
+      assigned[index] = midi;
+      rotation = (index + 1) % voicesMode;
+    }
+  }
+  void rebuildSlots() noexcept {
+    rotation = 0;
+    assigned.fill(-1);
+    if (allocation && voicesMode > 1)
+      for (int j = 0; j < held; j++)
+        allocate(notes[j]);
+  }
   void assign(bool connected = true) noexcept {
     // Last-note priority, duplicate active pitches across spare oscillators.
     trackingNote = notes[held - 1];
     int voices = std::min({held, voicesMode, std::clamp(count, 1, 4)});
     for (int i = 0; i < 4; ++i) {
       int slot = voicesMode == 2 && voices == 2 ? i / 2 : i % voices;
-      float target = notes[held - voices + slot];
+      if (!voiceActive(i))
+        continue;
+      float target = allocation && voicesMode > 1
+                         ? assigned[voicesMode == 2 ? i / 2 : i]
+                         : notes[held - voices + slot];
       if (!played || target != pitch[i] || (!connected && legatoGlide)) {
         remainingGlide[i] = played && (!legatoGlide || connected)
                                 ? int(rate * glideMs * .001f)
@@ -439,6 +584,7 @@ private:
   float splitMix = 0, droneMix = 0, master = 1;
   std::array<float, 4> pitch{69, 69, 69, 69}, increment{}, lfo{}, level{};
   std::array<std::array<float, 5>, 4> blendWeights{};
+  std::array<float, 4> previousOsc{}, fmDC{}, fmAmount{}, widthAmount{};
   std::array<double, 4> phase{};
   std::array<float, 4> syncResidual{};
   std::uint32_t seed = 0x217ac45u;

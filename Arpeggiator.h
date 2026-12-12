@@ -1,0 +1,172 @@
+#pragma once
+#include "Sequence.h"
+#include <algorithm>
+#include <array>
+#include <cstdint>
+
+struct Arpeggiator {
+  SequenceBank *bank = nullptr;
+  int slot = -1;
+  template <class Voice> void configure(Voice &v, int selected, bool run) {
+    int record = bank ? bank->recording.load() : -1;
+    if (selected != slot || record != armed) {
+      release(v);
+      restart();
+      slot = selected;
+      armed = record;
+      chord = 0;
+      captured = 0;
+    }
+    enable(v, run && armed < 0);
+    if (bank && (!active || slot < 0 || !count))
+      bank->playhead.store(-1);
+  }
+  int order = 0, octaves = 1, sounding = -1;
+  double stepHz = 8, gate = .6;
+  bool active = false;
+  template <class Voice> void release(Voice &v) {
+    for (int i = 0; i < playingCount; ++i)
+      v.off(playing[i]);
+    playingCount = 0;
+    sounding = -1;
+  }
+  template <class Voice> void enable(Voice &v, bool on) {
+    if (active == on)
+      return;
+    if (on) {
+      for (int i = 0; i < count; ++i)
+        v.off(keys[i]);
+      restart();
+    } else {
+      release(v);
+      for (int i = 0; i < count; ++i)
+        v.on(keys[i]);
+    }
+    active = on;
+  }
+  template <class Voice> void press(Voice &v, int key, float velocity) {
+    if (key < 0 || key > 127)
+      return;
+    erase(key);
+    if (!count)
+      restart();
+    if (armed >= 0 && bank && bank->recording.load() == armed && captured < 4) {
+      bool duplicate = false;
+      for (int j = 0; j < captured; j++)
+        if (((chord >> (8 * j)) & 255) == uint64_t(key + 1))
+          duplicate = true;
+      if (!duplicate)
+        chord |= uint64_t(key + 1) << (8 * captured++);
+    }
+    keys[count++] = key;
+    levels[key] = velocity;
+    if (!active) {
+      v.velocity = velocity;
+      v.on(key);
+    }
+  }
+  template <class Voice> void lift(Voice &v, int key) {
+    erase(key);
+    if (!count && armed >= 0 && captured && bank &&
+        bank->recording.load() == armed) {
+      auto &sequence = bank->slots[armed];
+      sequence.append(chord | (uint64_t(bank->repeats.load()) << 32));
+      if (sequence.length.load() == 256)
+        bank->recording.store(-1);
+      captured = 0;
+      chord = 0;
+    }
+    if (!active)
+      v.off(key);
+    else if (!count)
+      release(v);
+  }
+  template <class Voice> void tick(Voice &v, double rate) {
+    if (!active || !count)
+      return;
+    auto *sequence = slot >= 0 && bank ? &bank->slots[slot] : nullptr;
+    int length = sequence ? sequence->length.load() : count * octaves;
+    if (!length) {
+      release(v);
+      restart();
+      return;
+    }
+    auto position = [&](uint32_t n) {
+      int pos = n % length;
+      if (order == 1 && (n / length) % 2)
+        pos = length - 1 - pos;
+      if (order == 2) {
+        uint32_t h = (n + 1) * 0x9e3779b9u;
+        h = (h ^ (h >> 16)) * 0x7feb352du;
+        pos = (h ^ (h >> 15)) % length;
+      }
+      return pos;
+    };
+    if (phase >= 1 - 1.e-10) {
+      phase = std::max(0., phase - 1);
+      int pos = position(cursor++);
+      repeated = -1;
+      tied = false;
+      if (sequence) {
+        bank->playhead.store(pos);
+        word = sequence->data[pos].load();
+        tied = sequence->data[position(cursor)].load() == Sequence::tie;
+        transpose = keys[count - 1] - 60;
+        level = levels[keys[count - 1]];
+      } else {
+        int key = keys[pos % count];
+        word = uint64_t(key + 1);
+        transpose = 12 * (pos / count);
+        level = levels[key];
+      }
+      ratchets = std::clamp(int((word >> 32) & 255), 1, 8);
+    }
+    int pulse = std::min(int(phase * ratchets), ratchets - 1);
+    if (pulse != repeated) {
+      repeated = pulse;
+      if (word != Sequence::tie) {
+        release(v);
+        for (int j = 0; j < 4; j++) {
+          int stored = int((word >> (8 * j)) & 255);
+          if (!stored)
+            break;
+          int note = stored - 1 + transpose;
+          if (note < 0 || note > 127)
+            continue;
+          playing[playingCount++] = sounding = note;
+          v.velocity = level;
+          v.on(note);
+        }
+      }
+    }
+    if (phase * ratchets - pulse >= gate && !(tied && pulse == ratchets - 1))
+      release(v);
+    phase += stepHz / rate;
+  }
+
+private:
+  std::array<int, 128> keys{};
+  std::array<float, 128> levels{};
+  int count = 0;
+  std::uint32_t cursor = 0;
+  std::array<int, 4> playing{};
+  int playingCount = 0, armed = -1, captured = 0, ratchets = 1, repeated = -1,
+      transpose = 0;
+  uint64_t chord = 0, word = 0;
+  bool tied = false;
+  float level = 0;
+  double phase = 1;
+  void restart() {
+    phase = 1;
+    cursor = 0;
+  }
+  void erase(int key) {
+    for (int i = 0; i < count; i++)
+      if (keys[i] == key) {
+        for (int j = i + 1; j < count; j++)
+          keys[j - 1] = keys[j];
+        --count;
+        break;
+      }
+  }
+};

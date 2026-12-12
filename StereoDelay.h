@@ -18,6 +18,7 @@ class StereoDelay {
   }
 
 public:
+  std::array<float, 2> taps() const noexcept { return pole2; }
   explicit StereoDelay(float hz)
       : rate(hz), alpha(1 - std::exp(-1 / (hz * .02f))),
         line(int(hz * .8f) + 4) {}

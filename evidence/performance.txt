@@ -1,0 +1,20 @@
+Duo and four-note rotation, steal, restore, reset and paired allocation PASS
+44100 Hz route 0 peak 0.109793 tone 1000 Hz PASS
+44100 Hz route 1 peak 0.0548964 tone 1000 Hz PASS
+44100 Hz route 2 peak 0.109793 tone 1000 Hz PASS
+48000 Hz route 0 peak 0.109791 tone 1000 Hz PASS
+48000 Hz route 1 peak 0.0548966 tone 1000 Hz PASS
+48000 Hz route 2 peak 0.109793 tone 1000 Hz PASS
+96000 Hz route 0 peak 0.109797 tone 1000 Hz PASS
+96000 Hz route 1 peak 0.0548983 tone 1000 Hz PASS
+96000 Hz route 2 peak 0.109796 tone 1000 Hz PASS
+1 oscillator(s), level 0.125, RMS 0.0729973, relative compression 0 dB
+1 oscillator(s), level 0.25, RMS 0.142655, relative compression -0.20102 dB
+1 oscillator(s), level 0.5, RMS 0.263163, relative compression -0.902834 dB
+1 oscillator(s), level 0.75, RMS 0.35492, relative compression -1.82654 dB
+1 oscillator(s), level 1, RMS 0.422234, relative compression -2.81687 dB
+2 oscillator(s), level 0.125, RMS 0.101998, relative compression 0 dB
+2 oscillator(s), level 0.25, RMS 0.19292, relative compression -0.484839 dB
+2 oscillator(s), level 0.5, RMS 0.328421, relative compression -1.88439 dB
+2 oscillator(s), level 0.75, RMS 0.415029, relative compression -3.37325 dB
+2 oscillator(s), level 1, RMS 0.47208, relative compression -4.75328 dB

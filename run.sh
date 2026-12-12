@@ -52,3 +52,5 @@ clang++ -std=c++20 -O3 preset_test.cpp -o build/preset-test
 build/preset-test > evidence/recall.txt
 cmake --build build --config Release --target BentriarchSynth_VST3 PluginCheck -j 6 > build/plugin.log 2>&1
 build/PluginCheck_artefacts/Release/PluginCheck build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3 > evidence/plugin.txt
+clang++ -std=c++20 -O3 performance_test.cpp -o build/performance
+build/performance > evidence/performance.txt

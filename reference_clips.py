@@ -1,0 +1,46 @@
+"""Generate reproducible hardware comparison stimuli. No hardware audio is bundled."""
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+import struct
+
+folder = Path("build/Reference")
+folder.mkdir(exist_ok=True)
+
+
+def vlq(value):
+    data = [value & 127]
+    while value > 127:
+        value >>= 7
+        data.insert(0, 128 | (value & 127))
+    return bytes(data)
+
+
+def clip(name, notes):
+    events = []
+    for pitch, start, end in notes:
+        events.extend([(start, 144, pitch, 96), (end, 128, pitch, 0)])
+    cursor = 0
+    track = bytes.fromhex("00 ff 51 03 07 a1 20")
+    for tick, status, key, value in sorted(events):
+        track += vlq(tick - cursor) + bytes((status, key, value))
+        cursor = tick
+    track += vlq(960) + bytes.fromhex("ff 2f 00")
+    header = struct.pack(">4sIHHH4sI", b"MThd", 6, 0, 1, 480, b"MTrk", len(track))
+    (folder / (name + ".mid")).write_bytes(header + track)
+
+
+clip("Duo", [(48,960,4800),(55,1440,4320),(63,1920,3360),(60,5760,6720)])
+clip("Four", [(48,960,5760),(55,1440,3840),(63,1920,5280),(70,2400,4800),
+              (77,2880,4320),(60,6720,7680)])
+clip("Mixer", [(57,960+2880*i,2400+2880*i) for i in range(3)])
+(folder/"Read me.txt").write_text("""Bentriarch 0.14 comparison clips | 120 BPM | no quantization or effects
+Keep leading and trailing silence. Capture stereo line outputs with a fixed gain and no normalization.
+Use 48 or 96 kHz WAV. Record device, firmware, settings and a panel photo with each take.
+
+Duo and Four: use the matching voice mode, low resonance, open filters, no delay, no glide, no modulation, sustain up. Make each oscillator distinguishable by choosing triangle, saw, square and narrow pulse in order, at 8 ft. Use round-robin reset and disable paraphonic unison. Record with stolen-note restoration off, then on. The last isolated note checks rotation reset.
+
+Mixer: mono, triangle oscillator 1 at 8 ft, other mixer inputs down, open filters, low resonance, no tracking or effects. Capture one pass per mixer level at 9, 11, 1, 3 and 5 o'clock. Repeat with a second triangle at 8 ft tuned up seven semitones and matched mixer level. Preserve absolute gain. Compare relative RMS gain, harmonics and intermodulation across levels before fitting the transfer function.
+""")
+with ZipFile("build/Bentriarch-Reference.zip","w",ZIP_DEFLATED) as z:
+    for name in ("Duo.mid","Four.mid","Mixer.mid","Read me.txt"):
+        z.write(folder/name,name)

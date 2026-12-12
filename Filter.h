@@ -100,14 +100,14 @@ private:
         return u;
     }
 public:
-    // Linearized four-pole loop reaches oscillation at k=4. Leave margin.
+    // Extended mode crosses the four-pole oscillation threshold at high resonance.
     // FIR round-trip latency is 0, 15 or 22 base-rate samples respectively.
     float tick(float input,float cutoffHz,float resonance01,float rateHz,
-               int candidate0to2,int factor1or2or4,bool highpass=false) noexcept {
+               int candidate0to2,int factor1or2or4,bool highpass=false,bool wide=false) noexcept {
         const int os=factor1or2or4==4 ? 4 : factor1or2or4==2 ? 2 : 1;
         const float t=std::tan(3.14159265f*std::clamp(cutoffHz/rateHz,0.00001f,0.45f)/os);
         const float g=t/(1.f+t);
-        const float k=3.85f*std::clamp(resonance01,0.f,1.f);
+        const float k=(wide && !highpass ? 4.32f : 3.85f)*std::clamp(resonance01,0.f,1.f);
         auto run=[&](float x) noexcept {
             if(!highpass)return step(x,g,k,candidate0to2);
             // Spectral reversal of every trapezoidal pole, z -> -z.

@@ -2,13 +2,16 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <numbers>
 
-// Free-running control sources. The main sine follows the modulation wheel.
-// The auxiliary triangle controls cutoff independently.
+// Main modulation follows the wheel. Both sources can also be patched directly.
 struct Modulation {
   float wheel = 0, rateHz = 5, pitchCents = 35, filterOctaves = 0, pwm = 0;
   float auxHz = .5f, auxOctaves = 0;
+  int mainShape = 0, auxShape = 0;
+  float floorDepth = 0, clockHz = 8;
+  float depth() const noexcept { return std::max(wheel, floorDepth); }
   int group = 0; // all, odd, even (front-panel oscillator numbers)
   struct Output {
     std::array<float, 4> cents{};
@@ -18,17 +21,51 @@ struct Modulation {
     auto glide = [&](float &v, float target) {
       return v = first ? target : v + alpha * (target - v);
     };
-    float speed = glide(speed1, std::clamp(rateHz, .07f, 20.f));
-    float slow = glide(speed2, std::clamp(auxHz, .07f, 20.f));
+    float speed = glide(speed1, std::clamp(rateHz, .07f, 1300.f));
+    float slow = glide(speed2, std::clamp(auxHz, .07f, 520.f));
     float sine = std::sin(2 * std::numbers::pi * phase);
     float triangle = 1 - 4 * std::abs(auxPhase - .5);
+    if (auxShape)
+      triangle = auxPhase < .5 ? 1.f : -1.f;
+    if (clockPhase >= 1) {
+      clockPhase -= 1;
+      stairs = 1 - 4 * std::abs(phase - .5);
+    }
+    clockPhase += dt * clockHz;
+    switch (mainShape) {
+    case 1:
+      sine = 1 - 2 * phase;
+      break;
+    case 2:
+      sine = 2 * phase - 1;
+      break;
+    case 3:
+      sine = phase < .5 ? 1 : -1;
+      break;
+    case 4:
+      sine = stairs;
+      break;
+    case 5:
+      sine =
+          previous + (nextRandom - previous) * phase * phase * (3 - 2 * phase);
+      break;
+    case 6:
+      sine = nextRandom;
+      break;
+    default:
+      break;
+    }
     phase += dt * speed;
     auxPhase += dt * slow;
-    if (phase >= 1)
+    if (phase >= 1) {
       --phase;
+      seed = 1664525u * seed + 1013904223u;
+      previous = nextRandom;
+      nextRandom = float(seed >> 8) / 8388608.f - 1;
+    }
     if (auxPhase >= 1)
       --auxPhase;
-    float depth = std::clamp(wheel, 0.f, 1.f);
+    float depth = std::clamp(this->depth(), 0.f, 1.f);
     Output out;
     out.sine = sine;
     out.triangle = triangle;
@@ -48,6 +85,9 @@ struct Modulation {
   }
 
 private:
+  uint32_t seed = 0x42753ab1u;
+  double clockPhase = 1;
+  float previous = .28f, nextRandom = -.63f, stairs = 0;
   bool first = true;
   double phase = 0, auxPhase = 0;
   float speed1 = 0, speed2 = 0, cut = 0, auxCut = 0, width = 0;

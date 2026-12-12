@@ -7,6 +7,7 @@ void check(bool pass, const char *label) {
     throw std::runtime_error(label);
 }
 #include "TrapCheck.h"
+void checkSequenceEditor();
 int main(int argc, char **argv) try {
   ScopedJuceInitialiser_GUI init;
   check(argc == 2 || argc == 3, "Pass the VST3 bundle path");
@@ -34,6 +35,9 @@ int main(int argc, char **argv) try {
         }
       check(false, "missing panel");
     };
+    toggle("Audio");
+    toggle("Arp");
+    toggle("Mod");
     toggle("Flow");
     toggle("Sound");
     int checked = 0;
@@ -64,6 +68,10 @@ int main(int argc, char **argv) try {
     std::cout << "Native editor expansion and 72 zero-depth defaults PASS"
               << std::endl;
   }
+  checkSequenceEditor();
+  std::cout << "12-slot and 256-step recall, four-note recording, rests, ties, "
+               "ratchets and transposition PASS"
+            << std::endl;
   AudioPluginFormatManager manager;
   auto format = std::make_unique<VST3PluginFormat>();
   OwnedArray<PluginDescription> list;
@@ -74,8 +82,9 @@ int main(int argc, char **argv) try {
   manager.addFormat(std::move(format));
   std::cout << "Found " << list[0]->name << " " << list[0]->version
             << std::endl;
-  if (argc == 3 && String(argv[2]) == "trap") {
-    renderTrap(manager, *list[0]);
+  if (argc == 3 &&
+      (String(argv[2]) == "trap" || String(argv[2]) == "atlanta")) {
+    renderTrap(manager, *list[0], String(argv[2]) == "atlanta");
     return 0;
   }
   for (int rate : {44100, 48000, 96000}) {
@@ -98,7 +107,8 @@ int main(int argc, char **argv) try {
       throw std::runtime_error("Cutoff unavailable");
     };
     auto *cutoff = findCut(*first);
-    auto play = [&](AudioPluginInstance &p) {
+    auto play = [&](AudioPluginInstance &p, float velocity = .9f,
+                    bool pressure = false, bool wheel = false) {
       AudioBuffer<float> b(2, 512);
       MidiBuffer midi;
       std::vector<float> signal;
@@ -107,7 +117,11 @@ int main(int argc, char **argv) try {
         b.clear();
         midi.clear();
         if (i == 0)
-          midi.addEvent(MidiMessage::noteOn(1, 52, .9f), 137);
+          midi.addEvent(MidiMessage::noteOn(1, 52, velocity), 137);
+        if (i == 3 && pressure)
+          midi.addEvent(MidiMessage::channelPressureChange(1, 105), 53);
+        if (i == 0 && wheel)
+          midi.addEvent(MidiMessage::controllerEvent(1, 1, 124), 0);
         if (i == 10)
           midi.addEvent(MidiMessage::noteOn(1, 59, .9f), 96);
         if (i == 28)
@@ -252,6 +266,155 @@ int main(int argc, char **argv) try {
                 << std::endl;
     }
     if (rate == 48000) {
+      for (int i = 1; i <= 4; i++) {
+        String label = "Osc " + String(i);
+        custom = create();
+        adjust(label + " mod source", (i % 4 + 1) / 8.f);
+        adjust(label + " linear FM", .55f);
+        check(play(*custom) != normal, "linear FM");
+        auto pulse = [&](float depth) {
+          custom = create();
+          adjust("Wave", 1);
+          adjust(label + " mod source", .875f);
+          adjust(label + " pulse depth", depth);
+          return play(*custom);
+        };
+        check(pulse(.5f) != pulse(.62f), "individual PWM");
+      }
+      custom = create();
+      adjust("Osc 2 input", 1.f / 7);
+      adjust("Osc 3 input", 1.f / 7);
+      auto multiplied = play(*custom);
+      check(multiplied != normal, "oscillator mult");
+      custom = create();
+      adjust("Osc 1 gain source", 2.f / 7);
+      adjust("Osc 1 gain depth", 1);
+      check(play(*custom, .2f) != normal, "modulated gain");
+      std::cout << "Four linear FM and PWM inputs, mixer substitution, mult "
+                   "and gain CV PASS"
+                << std::endl;
+      custom = create();
+      custom->releaseResources();
+      auto layout = custom->getBusesLayout();
+      check(layout.inputBuses.size() == 1 && layout.outputBuses.size() == 4,
+            "VST3 bus count");
+      layout.inputBuses.getReference(0) = AudioChannelSet::stereo();
+      for (auto &bus : layout.outputBuses)
+        bus = AudioChannelSet::stereo();
+      check(custom->setBusesLayout(layout), "host bus activation");
+      custom->prepareToPlay(rate, 512);
+      for (int i = 1; i <= 4; i++)
+        adjust("Osc " + String(i) + " input", i == 1 ? 5.f / 7 : 1.f);
+      AudioBuffer<float> routedBlock(8, 512);
+      MidiBuffer midiIn;
+      float peaks[8]{};
+      for (int block = 0; block < 55; block++) {
+        routedBlock.clear();
+        midiIn.clear();
+        if (!block)
+          midiIn.addEvent(MidiMessage::noteOn(1, 52, .8f), 0);
+        if (block > 2 && block < 18)
+          for (int j = 0; j < 512; j++)
+            routedBlock.setSample(0, j,
+                                  .25f * std::sin(.08f * (j + block * 512)));
+        custom->processBlock(routedBlock, midiIn);
+        if (block < 3)
+          check(routedBlock.getMagnitude(0, 0, 512) < 1e-7,
+                "external bus leak");
+        for (int ch = 0; ch < 8; ch++)
+          peaks[ch] = std::max(peaks[ch], routedBlock.getMagnitude(ch, 0, 512));
+      }
+      for (float peak : peaks)
+        check(peak > .00001f && peak < 1, "silent or clipped route bus");
+      std::cout << "Host external stereo input, stereo main, four oscillator "
+                   "taps and stereo delay taps PASS"
+                << std::endl;
+      custom = create();
+      for (int i = 1; i <= 4; i++)
+        adjust("Osc " + String(i) + " level", 0);
+      adjust("Wide filter", 1);
+      adjust("VCA mode", 1);
+      adjust("Resonance", 1);
+      AudioBuffer<float> ring(2, 512);
+      MidiBuffer empty;
+      int edges = 0;
+      float prev = 0;
+      for (int block = 0; block < 96; block++) {
+        ring.clear();
+        custom->processBlock(ring, empty);
+        for (int i = 0; i < 512; i++) {
+          float v = ring.getSample(1, i);
+          check(std::isfinite(v) && std::abs(v) < 1,
+                "unstable self oscillation");
+          if (block >= 48 && prev <= 0 && v > 0)
+            edges++;
+          prev = v;
+        }
+      }
+      check(std::abs(edges - 1024) < 5 && ring.getMagnitude(0, 512) > .001f,
+            "silent mixer resonance tone");
+      std::cout << "Wide filter silent mixer 2 kHz self-oscillation PASS"
+                << std::endl;
+      auto modulated = [&](String name, float v, bool wheel = true,
+                           float wave = 0.f) {
+        custom = create();
+        adjust("Wave", wave);
+        adjust(name, v);
+        return play(*custom, .9f, false, wheel);
+      };
+      auto sine = modulated("Main shape", 0);
+      check(sine != normal, "CC1 wheel inactive");
+      std::vector<std::vector<float>> shapes{sine};
+      for (int i = 1; i <= 6; i++) {
+        auto next = modulated("Main shape", i / 6.f);
+        for (auto &old : shapes)
+          check(next != old, "duplicate modulation");
+        shapes.push_back(std::move(next));
+      }
+      check(modulated("Pitch group", .5f) != modulated("Pitch group", 1),
+            "pitch group");
+      check(modulated("Pitch amount", 0) == normal, "pitch depth");
+      check(modulated("Main rate", 1) != sine &&
+                modulated("Cutoff amount", .72f) != sine,
+            "rate or cutoff");
+      check(modulated("Wheel floor", .65f, false) != normal,
+            "keyboard wheel floor");
+      for (float wave : {.25f, 1.f})
+        check(modulated("PWM amount", 0, true, wave) !=
+                  modulated("PWM amount", 1, true, wave),
+              "PWM");
+      auto aux = modulated("Aux cutoff", .68f, false);
+      custom = create();
+      adjust("Aux cutoff", .68f);
+      adjust("Aux shape", 1);
+      adjust("Aux rate", 1);
+      check(aux != normal && play(*custom) != aux, "auxiliary LFO");
+      custom = create();
+      adjust("Velocity depth", .8f);
+      auto hard = play(*custom);
+      custom = create();
+      adjust("Velocity depth", .8f);
+      check(hard != normal && hard != play(*custom, .15f), "velocity mapping");
+      custom = create();
+      adjust("Pressure depth", .25f);
+      auto after = play(*custom, .9f, true);
+      check(after != normal, "pressure mapping");
+      custom = create();
+      adjust("Main shape", 1);
+      adjust("Wheel floor", .6f);
+      adjust("Velocity target", 5.f / 11);
+      adjust("Velocity depth", .65f);
+      adjust("Pressure target", .7f);
+      adjust("Pressure depth", .3f);
+      MemoryBlock modState;
+      custom->getStateInformation(modState);
+      auto express = play(*custom, .65f, true);
+      custom = create();
+      custom->setStateInformation(modState.getData(), int(modState.getSize()));
+      check(play(*custom, .65f, true) == express, "modulation recall");
+      std::cout << "Seven main shapes, pitch groups, CC1, PWM, auxiliary "
+                   "modulation, velocity, channel pressure and recall PASS"
+                << std::endl;
       auto flow = [&](String name, float v) {
         custom = create();
         adjust(name, v);
@@ -463,6 +626,55 @@ int main(int argc, char **argv) try {
               "demo write");
         std::cout << "15 s Flow demo rendered through loaded VST3" << std::endl;
       }
+      auto arpPhrase = [&](int block, float order, float octaves) {
+        custom = create();
+        custom->releaseResources();
+        custom->setRateAndBufferSizeDetails(rate, block);
+        custom->prepareToPlay(rate, block);
+        custom->setPlayHead(&clock);
+        adjust("Arpeggiator", 1);
+        adjust("Direction", order);
+        adjust("Octaves", octaves);
+        adjust("Release", 0);
+        adjust("Arp gate", .35f);
+        std::vector<float> result;
+        for (int at = 0; at < 96000; at += block) {
+          AudioBuffer<float> audio(2, block);
+          audio.clear();
+          MidiBuffer notes;
+          if (at == 0)
+            for (int key : {55, 48, 59})
+              notes.addEvent(MidiMessage::noteOn(1, key, .8f), 0);
+          if (at <= 72000 && at + block > 72000)
+            for (int key : {55, 48, 59})
+              notes.addEvent(MidiMessage::noteOff(1, key), 72000 - at);
+          custom->processBlock(audio, notes);
+          result.insert(result.end(), audio.getReadPointer(0),
+                        audio.getReadPointer(0) + std::min(96000 - at, block));
+        }
+        custom->setPlayHead(nullptr);
+        for (int f = 0; f < 72000; f += 6000) {
+          check(FloatVectorOperations::findMaximum(result.data() + f, 2000) >
+                    .001f,
+                "arp attack");
+          check(FloatVectorOperations::findMaximum(result.data() + f + 4000,
+                                                   1800) < 1.e-7,
+                "arp gate");
+        }
+        check(FloatVectorOperations::findMaximum(result.data() + 73000, 22000) <
+                  1.e-7,
+              "arp stuck note");
+        return result;
+      };
+      auto ordered = arpPhrase(512, 0, 0);
+      check(ordered == arpPhrase(127, 0, 0) &&
+                ordered != arpPhrase(512, .5f, 0) &&
+                ordered != arpPhrase(512, 1, 0) &&
+                ordered != arpPhrase(512, 0, 1),
+            "arp order and buffer");
+      std::cout << "Arpeggiator clock, gate, three directions, octave span, "
+                   "release and 127 vs 512 frames PASS"
+                << std::endl;
       auto impulse = [&](float division, float freeTime, float offset,
                          float cross) {
         custom = create();

@@ -1,8 +1,19 @@
-# Bentriarch Sound Lab · PM0.13 · 2026-12-12
+# Bentriarch Sound Lab · PM0.14 · 2026-12-12
 
-## Bentriarch 0.13 · Sound, Flow and Patch
+## Bentriarch 0.14 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.13.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.14.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+
+[After Hours](build/atlanta/After%20Hours.wav) · [Eight bars](build/atlanta/Eight%20bars.wav) · [Stems, MIDI and settings](build/After-Hours-128.zip)
+
+After Hours is an original 128 BPM instrumental in F-sharp minor. The beat enters at 3.75 seconds. Rebuild with PluginCheck and the extra argument `atlanta`, then `.venv/bin/python atlanta_mix.py`. The test uses the loaded VST3 for all four pitched tracks and synthesizes the percussion separately.
+
+- **Mod** controls the main and auxiliary LFOs. Wheel min auditions modulation without hardware. Staircase samples the main triangle at the Arp clock. Velocity and channel pressure each drive a signed destination. Expression starts at zero. Ember scales the auxiliary rate and adds to the cutoff and width amounts.
+- **Arp** follows held keys. Run enables playback. Choose a sequence slot, press Record and release each chord to append it. Set Ratchet before entering a chord. Rest and Tie append steps. Back removes the final step after recording stops. The arrows page through eight steps. Stop recording and hold MIDI 60 for the original key or play another note to transpose. Closing the page disarms recording. The clock starts with the first note and uses host tempo with a 120 BPM fallback or a free rate.
+- **Audio** routes oscillators or external stereo input to mixer channels and linear FM or width modulation. FM is a signed frequency offset with a positive lower frequency limit. The preceding oversample supplies feedback. Gain depth blends the selected control with unity, with negative polarity available. Optional extra stereo buses carry envelope-gated oscillator pairs and delay taps. Host support is required.
+- **Flow** adds Wide filter for 20 Hz to 20 kHz and low-pass self-oscillation at high resonance. Start with low volume. Stack all preserves old patches. Reset restarts rotation after all keys lift, Rotate continues it, First free uses the lowest free slot and recall variants restore stolen held notes.
+
+[Native sequencer](build/Sequence.png) · [Modulation](build/Mod.png) · [Audio routing](build/Audio.png)
 
 [Night Shift trap mix](build/trap/Night%20Shift.wav) · [Stems, MIDI and settings](build/Bentriarch-Trap.zip) · [Sync comparison](build/trap/Sync%20comparison.wav)
 
@@ -76,7 +87,7 @@ All three use original four-pole trapezoidal low-pass stages. Model 0 saturates 
 
 Model 1 at 4×, MIDI 57 held one second, one second release window. [Saw](evidence/48000_saw.wav), square, pulse, triangle and sine use one oscillator, 16 kHz cutoff. [Beating](evidence/48000_beat.wav) spreads four saws over ±3 cents. Drive raises mixer gain to 7. Noise adds seeded hiss and pitch wander. [Envelope](evidence/48000_envelope.wav) sweeps from 400 Hz with four octaves of contour. [Chord](evidence/48000_chord.wav) adds 60, 63 and 66 at 200 ms intervals. Series and parallel use the PM0.6 four-pole high-pass. Stereo uses offset low-passes. [Delay](evidence/48000_delay.wav) uses 235/312 ms modulated fractional taps, 45% feedback and 55% additive wet level. Stereo correlation measured 0.824. No validated BBD clock, bandwidth, companding or noise model.
 
-The render thread owns the fixed note stack and DSP state. Delay storage is allocated before processing. Gain, pitch, waveform weights and filter controls slew. Change model and oversampling only between runs. Live filter routing uses a 6 ms crossfade. Device output and deterministic generation passed. Physical keyboard testing, subjective click checks, host integration and hardware comparison remain open. Obtain isolated direct captures and repeat blinded comparisons before accepting fidelity. See the 0.13 section above for the current VST3.
+The render thread owns the fixed note stack and DSP state. Delay storage is allocated before processing. Gain, pitch, waveform weights and filter controls slew. Change model and oversampling only between runs. Live filter routing uses a 6 ms crossfade. Device output and deterministic generation passed. Physical keyboard testing, subjective click checks, host integration and hardware comparison remain open. Obtain isolated direct captures and repeat blinded comparisons before accepting fidelity. See the 0.14 section above for the current VST3.
 
 ## PM0.2 · Play the lab from MIDI
 
@@ -228,7 +239,7 @@ Each line contains a source, destination and signed depth from −1 to 1. Lines 
 
 Send CC102 with the source index, CC103 with the destination index and CC104 with the signed depth (0 inverted, 64 disconnected, 127 full positive). CC105 at 127 clears all routes. The instrument combines channels and uses one shared selection. Existing wheel and pitch-bend behavior remains active. Destination sums are limited to ±1 and smoothed with a 4 ms time constant. The matrix runs on the audio thread with fixed storage. File parsing and printing run outside the callback.
 
-[Tests](evidence/matrix.txt) cover all 72 inverted connections in isolation, smoothing, disconnects, invalid files, serialization and a three-rate stress sweep with all routes at both extremes. The live loopback sets triangle to spacing at −0.5 and verifies the stored depth. Version 0.11 adds graphical control routing. Audio cabling remains open.
+[Tests](evidence/matrix.txt) cover all 72 inverted connections in isolation, smoothing, disconnects, invalid files, serialization and a three-rate stress sweep with all routes at both extremes. The live loopback sets triangle to spacing at −0.5 and verifies the stored depth. Version 0.11 adds graphical control routing. The Audio tab adds oscillator and mixer routing in 0.14.
 
 ## Bentriarch VST3 · 0.10.0
 

@@ -14,8 +14,8 @@ struct PatchPanel final : Component {
   int hoverCable = -1;
   std::array<Path, 72> paths;
   TextButton undo{"Undo"}, redo{"Redo"};
-  const std::array<String, 6> src{"Sine LFO", "Triangle LFO", "Filter env",
-                                  "Amp env",  "Mod wheel",    "Pitch bend"};
+  const std::array<String, 6> src{"Main LFO", "Aux LFO",   "Filter env",
+                                  "Amp env",  "Mod wheel", "Pitch bend"};
   const std::array<String, 12> dst{
       "Pitch 1", "Pitch 2", "Pitch 3", "Pitch 4", "Pulse width", "Drive",
       "Cutoff",  "Spacing", "Res 1",   "Res 2",   "Delay mix",   "Feedback"};

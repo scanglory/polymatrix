@@ -11,11 +11,6 @@ constexpr Detail flowDials[] = {
     {"timeMs", "Delay time", 35, 780, 312, 1},
     {"offsetMs", "Delay spacing", -745, 745, -77, 1},
     {"flutter", "Delay motion", 0, 10, 2, 1}};
-struct Mode {
-  String id, name;
-  StringArray items;
-  int initial;
-};
 const Mode flowMenus[] = {
     {"routing",
      "Filter mode",
@@ -38,13 +33,27 @@ inline double envelopeMs(double ms, double limit, bool extended,
   double ratio = 9000. / (limit - 1000.);
   return 1000. + (ms - 1000.) * (inverse ? 1. / ratio : ratio);
 }
+inline double cutoffHz(double baseHz, bool wide) {
+  if (!wide)
+    return baseHz;
+  if (baseHz < 100)
+    return 20 + (baseHz - 40) * (80. / 60.);
+  if (baseHz > 12000)
+    return 12000 + (baseHz - 12000) * (8000. / 6000.);
+  return baseHz;
+}
+const StringArray polyModes{
+    "Stack all",      "Reset",           "Rotate",        "First free",
+    "Reset + recall", "Rotate + recall", "First + recall"};
 struct FlowPanel final : Component {
+  ComboBox poly;
   std::array<Slider, 9> dials;
   std::array<ComboBox, 6> menus;
-  ToggleButton legato{"Legato glide"}, longTimes{"10 s envelopes"};
+  ToggleButton legato{"Legato glide"}, longTimes{"10 s envelopes"},
+      wide{"Wide filter"};
   std::vector<std::unique_ptr<State::SliderAttachment>> sliders;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
-  std::unique_ptr<State::ButtonAttachment> legatoBind, longBind;
+  std::unique_ptr<State::ButtonAttachment> legatoBind, longBind, wideBind;
   const Colour tint[3]{mint, gold, coral};
   int syncedMs = -1;
   int previousTime = -1, previousOffset = -999;
@@ -80,9 +89,16 @@ struct FlowPanel final : Component {
       combos.push_back(
           std::make_unique<State::ComboBoxAttachment>(state, spec.id, m));
     }
+    poly.addItemList(polyModes, 1);
+    poly.setTitle("Voice allocation");
+    addAndMakeVisible(poly);
+    combos.push_back(
+        std::make_unique<State::ComboBoxAttachment>(state, "allocation", poly));
     addAndMakeVisible(legato);
     legatoBind =
         std::make_unique<State::ButtonAttachment>(state, "legatoGlide", legato);
+    addAndMakeVisible(wide);
+    wideBind = std::make_unique<State::ButtonAttachment>(state, "wide", wide);
     addAndMakeVisible(longTimes);
     longBind =
         std::make_unique<State::ButtonAttachment>(state, "extended", longTimes);
@@ -107,8 +123,10 @@ struct FlowPanel final : Component {
       menus[i].setBounds(111 + 316 * (i / 2), 40 + (i % 2) * 39, 184, 32);
     for (int i = 0; i < 9; ++i)
       dials[i].setBounds(6 + 316 * (i / 3) + 99 * (i % 3), 149, 99, 96);
-    longTimes.setBounds(74, 249, 170, 30);
-    legato.setBounds(397, 249, 155, 30);
+    wide.setBounds(15, 249, 133, 30);
+    longTimes.setBounds(146, 249, 156, 30);
+    legato.setBounds(326, 249, 134, 30);
+    poly.setBounds(461, 249, 154, 30);
   }
   void paint(Graphics &g) override {
     auto label = [&](String name, Colour c, int x, int y, int w) {

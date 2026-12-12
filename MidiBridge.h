@@ -16,11 +16,12 @@ struct MidiBridge final : juce::MidiInputCallback {
 
   void handleIncomingMidiMessage(juce::MidiInput *,
                                  const juce::MidiMessage &m) override {
-    if (m.getRawDataSize() != 3)
+    if (m.getRawDataSize() != 3 && !m.isChannelPressure())
       return;
     auto data = m.getRawData();
     int status = data[0] & 240;
-    if (status != 128 && status != 144 && status != 176 && status != 224)
+    if (status != 128 && status != 144 && status != 176 && status != 224 &&
+        status != 208)
       return;
     if (writing.test_and_set()) {
       ++drops;
@@ -30,7 +31,7 @@ struct MidiBridge final : juce::MidiInputCallback {
     if (h - tail.load() >= ring.size())
       ++drops;
     else {
-      ring[h % ring.size()] = {status, data[1], data[2]};
+      ring[h % ring.size()] = {status, data[1], status == 208 ? 0 : data[2]};
       head.store(h + 1);
     }
     writing.clear();
@@ -41,8 +42,9 @@ struct MidiBridge final : juce::MidiInputCallback {
     pressed = {};
     sustained = {};
     pedal = false;
+    engine.pressure = engine.velocity = 0;
     for (int n = 0; n < 128; n++)
-      engine.off(n);
+      engine.arp.lift(engine, n);
   }
   void drain(Engine &engine) noexcept {
     unsigned t = tail.load(), end = head.load(), lost = drops.load();
@@ -59,14 +61,14 @@ struct MidiBridge final : juce::MidiInputCallback {
       if (status == 144 && value) {
         pressed[key] = true;
         sustained[key] = false;
-        engine.on(key);
+        engine.arp.press(engine, key, value / 127.f);
       } else if (status == 128 || status == 144) {
         if (pressed[key]) {
           pressed[key] = false;
           if (pedal)
             sustained[key] = true;
           else
-            engine.off(key);
+            engine.arp.lift(engine, key);
         }
       } else if (status == 176 && key == 64) {
         pedal = value >= 64;
@@ -80,7 +82,9 @@ struct MidiBridge final : juce::MidiInputCallback {
         engine.setVoices(value < 43 ? 1 : value < 85 ? 2 : 4);
       } else if (status == 176 && key == 81) {
         engine.wave = std::min(4, value * 5 / 128);
-      } else if (status == 224)
+      } else if (status == 208)
+        engine.pressure = key / 127.f;
+      else if (status == 224)
         engine.bendCents = ((value << 7) + key - 8192) * 200.f / 8192;
       else if (key == 120 || key == 123)
         release(engine);

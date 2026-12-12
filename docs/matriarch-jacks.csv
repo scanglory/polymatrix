@@ -1,0 +1,91 @@
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.14,Manual pages
+Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,"Independent matrix pitch, manual duplication",16-17
+Oscillator 1,Lin FM,In,AC,Frequency modulation,Audio source selector shared with PWM,16-17
+Oscillator 1,PWM,In,CV,Square and pulse duty,Audio source selector shared with FM,16-17
+Oscillator 1,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
+Oscillator 2,Pitch,In,CV,Adds to key pitch and cascades until next patch,"Independent matrix pitch, manual duplication",16-17
+Oscillator 2,Lin FM,In,AC,Frequency modulation,Audio source selector shared with PWM,16-17
+Oscillator 2,PWM,In,CV,Square and pulse duty,Audio source selector shared with FM,16-17
+Oscillator 2,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
+Oscillator 3,Pitch,In,CV,Adds to key pitch and cascades until next patch,"Independent matrix pitch, manual duplication",16-17
+Oscillator 3,Lin FM,In,AC,Frequency modulation,Audio source selector shared with PWM,16-17
+Oscillator 3,PWM,In,CV,Square and pulse duty,Audio source selector shared with FM,16-17
+Oscillator 3,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
+Oscillator 4,Pitch,In,CV,Adds to key pitch and cascades until next patch,"Independent matrix pitch, manual duplication",16-17
+Oscillator 4,Lin FM,In,AC,Frequency modulation,Audio source selector shared with PWM,16-17
+Oscillator 4,PWM,In,CV,Square and pulse duty,Audio source selector shared with FM,16-17
+Oscillator 4,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
+Mixer,Noise,In,Audio,Replaces noise,No dedicated replacement,19-20
+Mixer,Osc 1,In,Audio,Replaces oscillator 1,Audio input selector,19-20
+Mixer,Osc 2,In,Audio,Replaces oscillator 2,Audio input selector,19-20
+Mixer,Osc 3,In,Audio,Replaces oscillator 3,Audio input selector,19-20
+Mixer,Osc 4,In,Audio,Replaces oscillator 4,Audio input selector,19-20
+Mixer,Output,Out,Audio,Feeds filter section,No separate tap,19-20
+Filter,VCF 1,In,Audio,Replaces mixer,Fixed mode routing only,23-24
+Filter,VCF 1,Out,Audio,Filtered signal,No separate tap,23-24
+Filter,Cutoff 1,In,CV,Adds to filter frequency,Combined cutoff and spacing controls,23-24
+VCA,VCA 1,In,Audio,Replaces filter path,No direct override,30-31
+VCA,VCA 1 CV,In,CV,Channel gain,Mode selection only,30-31
+Delay,Input 1,In,Audio,Replaces VCA 1,No direct override,34-35
+Delay,Time 1,In,CV,Delay time,No independent CV destination,34-35
+Mult 1,Socket 1,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
+Mult 1,Socket 2,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
+Mult 1,Socket 3,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
+Mult 1,Socket 4,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
+Filter,VCF 2,In,Audio,Replaces mixer or VCF 1,Fixed mode routing only,23-24
+Filter,VCF 2,Out,Audio,Filtered signal,No separate tap,23-24
+Filter,Cutoff 2,In,CV,Adds to filter frequency,Combined cutoff and spacing controls,23-24
+VCA,VCA 2,In,Audio,Replaces filter path,No direct override,30-31
+VCA,VCA 2 CV,In,CV,Channel gain,Mode selection only,30-31
+Delay,Input 2,In,Audio,Replaces VCA 2,No direct override,34-35
+Delay,Time 2,In,CV,Delay time,No independent CV destination,34-35
+Mult 2,Socket 1,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
+Mult 2,Socket 2,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
+Mult 2,Socket 3,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
+Mult 2,Socket 4,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
+Filter,Env Amt,In,CV,Envelope depth,No CV destination,24
+Filter EG,Env,Out,CV,Envelope level,Matrix and gain source,27-28
+Filter EG,Env end,Out,Gate,High after release until retrigger,No end gate,27-28
+Filter EG,Trigger,In,Gate,Replaces keyboard gate,No independent trigger,27-28
+Amp EG,Env,Out,CV,Envelope level,Matrix and gain source,27-28
+Amp EG,Env end,Out,Gate,High after release until retrigger,No end gate,27-28
+Amp EG,Trigger,In,Gate,Replaces keyboard gate,No independent trigger,27-28
+Delay,FB CV,In,CV,Both channels unless rear FB 2 patched,Shared matrix feedback,34-35
+Delay,Mix,In,CV,Wet balance,Matrix wet,34-35
+Modulation,Rate,In,CV,Modulation frequency,No rate destination,38-39
+Modulation,Sync,In,Trigger,Resets phase,No trigger input,38-39
+Modulation,Noise,Out,Audio/CV,Noise source,Mixer noise only,38-39
+Modulation,S/H,Out,CV,Held random values,Selectable main shape only,38-39
+Modulation,Wave,Out,CV,Selected shape,Main LFO source,38-39
+Attenuator 1,Input,In,Audio/CV,Signal or DC offset,Signed depths on supported paths only,40-44
+Attenuator 1,CV,In,CV,Gain modulation,Limited mixer gain modulation,40-44
+Attenuator 1,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,No independent utility output,40-44
+Attenuator 2,Input,In,Audio/CV,Signal or DC offset,Signed depths on supported paths only,40-44
+Attenuator 2,CV,In,CV,Gain modulation,Limited mixer gain modulation,40-44
+Attenuator 2,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,No independent utility output,40-44
+Attenuator 3,Input,In,Audio/CV,Signal or DC offset,Signed depths on supported paths only,40-44
+Attenuator 3,CV,In,CV,Gain modulation,Limited mixer gain modulation,40-44
+Attenuator 3,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,No independent utility output,40-44
+Aux LFO,Rate,In,CV,Oscillation frequency,No rate destination,43-44
+Aux LFO,Tri,Out,CV,Triangle,Shared aux shape selector,43-44
+Aux LFO,Square,Out,CV,Square,Shared aux shape selector,43-44
+Arp/Seq,Rate / Div,In,CV,Rate or clock division,No CV destination,48-49
+Arp/Seq,Velocity,Out,CV,Step velocity,No dedicated output,48-49
+Arp/Seq,CV,Out,CV,Step pitch,No dedicated output,48-49
+Arp/Seq,Gate,Out,Gate,Step duration,No dedicated output,48-49
+Rear audio,Euro L,Out,Audio,Pre-volume left,No independent tap,55
+Rear audio,Euro R,Out,Audio,Pre-volume right,No independent tap,55
+Rear delay,Delay L,Out,Audio,Wet left,Optional delay bus,56
+Rear delay,Delay R,Out,Audio,Wet right,Optional delay bus,56
+Rear delay,Sync,In,Clock,External timing,Host tempo only,56
+Rear delay,FB 2 CV,In,CV,Breaks shared feedback modulation,No separate matrix destination,56
+Rear keyboard,Exp CV,Out,CV,Expression pedal,No dedicated source,57-58
+Rear keyboard,KB Vel,Out,CV,Key velocity,Velocity routing,57-58
+Rear keyboard,KB AT,Out,CV,Aftertouch,Pressure routing,57-58
+Rear keyboard,Mod Whl,Out,CV,Wheel position,Matrix wheel,57-58
+Rear keyboard,KB CV,Out,CV,Key pitch,No dedicated source,57-58
+Rear keyboard,KB Gate,Out,Gate,Key held,No dedicated source,57-58
+Rear arp/seq,Clock,In,Clock,External steps,Host tempo only,58-59
+Rear arp/seq,On / Off,In,Gate,Run enable,No external gate,58-59
+Rear arp/seq,Reset,In,Trigger,Return to start,No external reset,58-59
+Rear arp/seq,Clock,Out,Clock,Timing pulses,No clock output,58-59
