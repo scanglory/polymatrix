@@ -1,4 +1,4 @@
-Bentriarch 0.19.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.20.0 | Apple Silicon Mac | Private development test
 
 Mixer-and-tuning.wav compares two separate changes using the same MIDI with FX off. The 808 starts with Symmetric and repeats with Asymmetric at 3.75 s. The Dusk chords begin at 7.5 s and repeat at 15 s with 12 cents of note variance and 4 cents of drift. Mixer-ABX and Tuning-ABX are the two blind versions. All audio is software.
 
@@ -40,6 +40,10 @@ The instrument is a stereo VST3. Run FL Studio natively on an M-series Mac. The 
 14. On Arp, enable Run and Hold, play and release a chord, then replace it with another. Try Forward / back with Repeat ends off. Set Swing to 66%, tap twice half a second apart for 120 BPM, then use Host to return to project tempo.
 
 15. Turn Run and Hold off. In Four notes with Reset allocation and Use Flow allocation, hold a bass note and play short high notes. Compare Mix > Mixer gate hold at 0 and 125 ms. Listen for the upper notes lingering while the bass continues.
+
+16. Listen to Glass-Delay.wav. The same MIDI repeats after 7.5 seconds with Dark delay. Open Delay-ABX.html locally for a blind test. Glass-Delay.txt lists settings applied in order.
+
+17. In Flow, start with Feedback low. Switch Classic to Dark or Bright and raise Delay to 100% for repeats only. High feedback can sustain a loud tone. Turn Feedback down to stop it. Choose Dotted 1/8, Arp / Tap and Left division 1/8. Set 128 BPM using Tap in Arp. With Motion down, expect approximately 234 ms left and 352 ms right. Check that these settings survive project reload.
 
 Report macOS and FL Studio versions, sample rate, buffer size, plugin scan result, saved-state result and any errors. Juno model and connection are useful if testing MIDI.
 

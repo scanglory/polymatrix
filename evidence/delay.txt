@@ -1,0 +1,3 @@
+44100 Hz external L/R, timeout, divisions, CV steps and bends, wet-only 200/1200 ms taps, 3 s wraps and automation PASS. Bright / dark impulse peaks 0.328241 / 0.113029, driven peak 0.916662, after feedback cut 0
+48000 Hz external L/R, timeout, divisions, CV steps and bends, wet-only 200/1200 ms taps, 3 s wraps and automation PASS. Bright / dark impulse peaks 0.297826 / 0.105047, driven peak 0.916699, after feedback cut 0
+96000 Hz external L/R, timeout, divisions, CV steps and bends, wet-only 200/1200 ms taps, 3 s wraps and automation PASS. Bright / dark impulse peaks 0.140291 / 0.052289, driven peak 0.916363, after feedback cut 2.8026e-45

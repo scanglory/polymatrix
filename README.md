@@ -1,10 +1,14 @@
-# Bentriarch Sound Lab · PM0.19 · 2026-12-12
+# Bentriarch Sound Lab · PM0.20 · 2026-12-12
 
-## Bentriarch 0.19 · Apple Silicon
+## Bentriarch 0.20 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.19.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.20.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
+
+[Glass delay comparison](build/Glass-Delay.wav) · [Blind ABX test](build/Delay-ABX.html) · [Delay tests](evidence/delay.txt)
+
+In Flow, Classic preserves additive repeats. Bright and Dark crossfade to echoes only at full Delay. Start with Feedback low. These two settings can sustain a loud tone at high feedback. Reduce Feedback to clear it. The Glass comparison switches from Classic to Dark at 7.5 seconds and also changes from approximate free timing to synchronized divisions. Both excerpts are Bentriarch.
 
 Mix > Mixer gate hold keeps a released oscillator audible for up to 125 ms while another key remains held. Start with Four notes and Reset. The default is 0 ms.
 
@@ -57,7 +61,9 @@ To regenerate the 144 BPM F minor test, run the PluginCheck command below with t
 
 Open **Flow** in the VST3 to select series, parallel or stereo filters. Independent unlocks Res 2. Split applies the filter contour to the left and amp contour to the right. Drone holds both channels open until you change mode. Legato glide only slides connected notes. Select 10 s envelopes to extend both sets of time controls above one second. The original automation range remains the default.
 
-Select a clock division to follow DAW tempo. Left spacing offsets the right base time. Both are bounded to 35–780 ms. The readout shows the base times before Motion. Without host tempo the free time is used. Follow Ember preserves the original feedback behavior. Stereo and Ping pong override it.
+Select a right clock division in Flow to reveal the clock source and left division. Host follows DAW tempo. Arp / Tap shares the Arp tempo override or follows its host fallback. In free-rate Arp mode, four steps count as one beat. Input L and Input R use rising edges on the optional stereo input bus, one pulse per quarter. A normalized value above 0.36 triggers after the input drops below 0.18. If no valid pulse pair arrives or pulses stop for four seconds, the free settings apply. Use an isolated clock channel and leave instrument gain at zero to avoid mixing pulses into the sound.
+
+Spacing adds a millisecond offset to the right time. A left division replaces that offset. Host and free times retain the 35–780 ms range. Arp / Tap and external pulses extend the upper bound to three seconds. The readout shows target times before CV and Motion. CV ms keeps the original 300 ms depth. CV ±33% scales each time and CV steps moves through up to five divisions either way. Follow Ember preserves the original feedback behavior. Stereo and Ping pong override it.
 
 Reproduce the 15 s listening example with the PluginCheck command below followed by `demo`. The same 120 BPM phrase plays dry, with performance changes at 5 s, and with tempo-synced ping pong at 10 s. To repeat the cross-version test use the current PluginCheck with the old 0.11 bundle and `export11`, then the new bundle and `compare`.
 

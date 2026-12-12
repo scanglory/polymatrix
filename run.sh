@@ -25,6 +25,8 @@ build/capture-render
 clang++ -O3 -std=c++20 chord_probe.cpp -o build/chord_probe
 build/chord_probe
 .venv/bin/python chord_test.py
+clang++ -std=c++20 -O3 delay_test.cpp -o build/delay_test
+build/delay_test > evidence/delay.txt
 clang++ -std=c++20 -O3 filter_test.cpp -o build/filter_test
 build/filter_test > evidence/highpass.csv
 "$bin" --series-test > evidence/series-midi.txt

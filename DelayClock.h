@@ -1,0 +1,75 @@
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+struct DelayClock {
+  static constexpr float beats[]{0, .25f, 1.f / 3, .5f, .75f, 1, 1.5f};
+  int source = 0, division = 0, left = 0, cvMode = 0;
+  float quarter = 0;
+  std::array<float, 2> base{};
+  // External input is a normalized host signal. One pulse per quarter.
+  void pulse(float rate, const std::array<float, 2> &in) {
+    int channel = division && source >= 2 ? source : 0;
+    if (channel != previous) {
+      high = armed = false;
+      elapsed = 0;
+      measured = 0;
+      previous = channel;
+    }
+    if (!channel)
+      return;
+    ++elapsed;
+    float v = in[channel - 2];
+    if (v < .18f)
+      high = false;
+    if (!high && v > .36f) {
+      high = true;
+      if (!armed || elapsed >= .06f * rate) {
+        if (armed)
+          measured = 1000.f * elapsed / rate;
+        elapsed = 0;
+        armed = true;
+      }
+    }
+    if (elapsed > 4 * rate) {
+      measured = 0;
+      armed = false;
+      elapsed = 0;
+    }
+  }
+  std::array<float, 2> tick(float rate, const std::array<float, 2> &in,
+                            float ms, float spacing, std::array<float, 2> cv) {
+    pulse(rate, in);
+    float beat = source >= 2 ? measured : quarter;
+    bool locked = division && beat > 0;
+    float limit = locked && source != 0 ? 3000.f : 780.f;
+    auto clip = [&](float t) { return std::clamp(t, 35.f, limit); };
+    float right = locked ? clip(beat * beats[division]) : ms;
+    base = {locked && left ? clip(beat * beats[left]) : clip(right + spacing),
+            right};
+    auto result = base;
+    for (int i = 0; i < 2; i++) {
+      float bend = std::clamp(cv[i], -1.f, 1.f);
+      int index = i == 0 && left ? left : division;
+      if (locked && cvMode == 1)
+        result[i] = clip(base[i] * (1 + .33f * bend));
+      else if (locked && cvMode == 2) {
+        int shifted = std::clamp(index + int(std::round(5 * bend)), 1, 6);
+        result[i] = clip(beat * beats[shifted] + (!i && !left ? spacing : 0));
+      } else {
+        // Preserve legacy order of spacing, modulation and limiting.
+        result[i] = clip((!i && !(locked && left) ? right + spacing : base[i]) +
+                         300 * cv[i]);
+      }
+    }
+    synced = locked;
+    return result;
+  }
+  bool synced = false;
+
+private:
+  int previous = 0, elapsed = 0;
+  float measured = 0;
+  bool high = false, armed = false;
+};

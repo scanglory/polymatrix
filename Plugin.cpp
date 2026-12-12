@@ -195,6 +195,9 @@ State::ParameterLayout parameters() {
   result.add(std::make_unique<AudioParameterFloat>(
       ParameterID{"gateHold", 13}, "Mixer gate hold",
       NormalisableRange<float>(0, 125, 1), 0));
+  for (auto &opt : delayOptions)
+    result.add(std::make_unique<AudioParameterChoice>(ParameterID{opt.id, 14},
+                                                      opt.name, opt.items, 0));
   return result;
 }
 class Instrument final : public AudioProcessor {
@@ -220,7 +223,8 @@ public:
   std::atomic<float> *pattern = nullptr;
   std::atomic<int> arpNote{-1};
   std::atomic<float> arpHz{8};
-  std::atomic<int> clockMs{0};
+  std::array<std::atomic<float> *, 4> echo{};
+  std::atomic<int> clockMs{0}, leftMs{0};
   std::unique_ptr<Engine> engine;
   std::unique_ptr<Rack> rack;
   std::array<std::atomic<float> *, 16> fx{};
@@ -263,6 +267,8 @@ public:
       mm[i] = state.getRawParameterValue(modMenus[i].id);
     for (int i = 0; i < 3; i++)
       ar[i] = state.getRawParameterValue(arpMenus[i].id);
+    for (int i = 0; i < 4; i++)
+      echo[i] = state.getRawParameterValue(delayOptions[i].id);
     ar[3] = state.getRawParameterValue("arpOn");
     ar[4] = state.getRawParameterValue("arpRate");
     ar[5] = state.getRawParameterValue("arpGate");
@@ -412,11 +418,14 @@ public:
     e.mod.auxShape = int(mm[2]->load());
     e.velocityTarget = int(mm[3]->load());
     e.pressureTarget = int(mm[4]->load());
+    double hostQuarter = 0;
     double tempo = 120;
     if (auto *head = getPlayHead())
       if (auto pos = head->getPosition())
-        if (auto bpm = pos->getBpm(); bpm && std::isfinite(*bpm) && *bpm > 0)
+        if (auto bpm = pos->getBpm(); bpm && std::isfinite(*bpm) && *bpm > 0) {
           tempo = std::clamp(*bpm, 1., 999.);
+          hostQuarter = 60000. / tempo;
+        }
     if (ar[9]->load() >= 30)
       tempo = ar[9]->load();
     e.arp.repeatEnds = ar[7]->load() > .5f;
@@ -448,17 +457,15 @@ public:
     e.timeMs = dial[6]->load();
     e.spacingMs = dial[7]->load();
     e.depthMs = dial[8]->load();
-    int division = int(mode[4]->load()), sync = 0;
-    if (division > 0 && division < int(std::size(beats)))
-      if (auto *head = getPlayHead())
-        if (auto pos = head->getPosition())
-          if (auto bpm = pos->getBpm();
-              bpm && *bpm > 0 && std::isfinite(*bpm)) {
-            e.timeMs =
-                std::clamp(float(60000. * beats[division] / *bpm), 35.f, 780.f);
-            sync = int(std::round(e.timeMs));
-          }
-    clockMs.store(sync);
+    e.delayCircuit = int(echo[0]->load());
+    auto &clock = e.delayClock;
+    clock.division = int(mode[4]->load());
+    clock.source = int(echo[1]->load());
+    clock.left = int(echo[2]->load());
+    clock.cvMode = int(echo[3]->load());
+    clock.quarter =
+        float(clock.source == 1 ? (div ? 60000. / tempo : 4000. / e.arp.stepHz)
+                                : hostQuarter);
     int path = int(mode[5]->load());
     if (path)
       e.pingPong = path == 2;
@@ -562,6 +569,8 @@ public:
       bridge.drain(e);
     }
     render(buffer.getNumSamples());
+    clockMs.store(clock.synced ? int(std::round(clock.base[1])) : 0);
+    leftMs.store(int(std::round(clock.base[0])));
     midi.clear();
     arpNote.store(e.arp.sounding);
     meter.store(int(peak * 10000));
@@ -731,7 +740,8 @@ struct Editor final : AudioProcessorEditor,
     if (controls.isVisible())
       controls.refreshTunes();
     if (routing.isVisible())
-      routing.update(synth.clockMs.load(), synth.unison->load() > 0);
+      routing.update(synth.clockMs.load(), synth.unison->load() > 0,
+                     synth.leftMs.load());
     if (arpPanel.isVisible())
       arpPanel.update(synth.arpNote.load(), synth.arpHz.load());
     repaint(890, 0, 70, 65);

@@ -24,7 +24,18 @@ const Mode flowMenus[] = {
      {"Free", "1/16", "1/8 triplet", "1/8", "Dotted 1/8", "1/4", "Dotted 1/4"},
      0},
     {"cross", "Feedback path", {"Follow Ember", "Stereo", "Ping pong"}, 0}};
-constexpr float beats[]{0, .25f, 1.f / 3, .5f, .75f, 1, 1.5f};
+const Mode delayOptions[]{
+    {"echoCircuit", "Delay circuit", {"Classic", "Bright", "Dark"}, 0},
+    {"echoClock",
+     "Delay source",
+     {"Host", "Arp / Tap", "Input L", "Input R"},
+     0},
+    {"echoLeft",
+     "Left division",
+     {"Spacing", "1/16", "1/8 triplet", "1/8", "Dotted 1/8", "1/4",
+      "Dotted 1/4"},
+     0},
+    {"echoCV", "Delay time CV", {"CV ms", "CV ±33%", "CV steps"}, 0}};
 // Keep existing automation and the first second of the time scale unchanged.
 inline double envelopeMs(double ms, double limit, bool extended,
                          bool inverse = false) {
@@ -47,6 +58,8 @@ const StringArray polyModes{
     "Reset + recall", "Rotate + recall", "First + recall"};
 struct FlowPanel final : Component {
   ComboBox poly;
+  std::array<ComboBox, 4> echo;
+  int leftMs = 0;
   std::array<Slider, 9> dials;
   std::array<ComboBox, 6> menus;
   ToggleButton legato{"Legato glide"}, longTimes{"10 s envelopes"},
@@ -89,6 +102,15 @@ struct FlowPanel final : Component {
       combos.push_back(
           std::make_unique<State::ComboBoxAttachment>(state, spec.id, m));
     }
+    for (int i = 0; i < 4; i++) {
+      auto &m = echo[i];
+      auto &spec = delayOptions[i];
+      addAndMakeVisible(m);
+      m.setTitle(spec.name);
+      m.addItemList(spec.items, 1);
+      combos.push_back(
+          std::make_unique<State::ComboBoxAttachment>(state, spec.id, m));
+    }
     poly.addItemList(polyModes, 1);
     poly.setTitle("Voice allocation");
     addAndMakeVisible(poly);
@@ -104,7 +126,11 @@ struct FlowPanel final : Component {
         std::make_unique<State::ButtonAttachment>(state, "extended", longTimes);
     update(0);
   }
-  void update(int ms, bool paired = false) {
+  void update(int ms, bool paired = false, int left = 0) {
+    if (leftMs != left) {
+      leftMs = left;
+      repaint();
+    }
     if (poly.isVisible() == paired) {
       poly.setVisible(!paired);
       repaint();
@@ -112,7 +138,17 @@ struct FlowPanel final : Component {
     bool linked = menus[1].getSelectedId() == 1;
     bool sync = menus[4].getSelectedId() > 1;
     dials[0].setVisible(!linked);
-    dials[6].setVisible(!sync);
+    dials[6].setVisible(!sync || ms == 0);
+    dials[7].setVisible(!sync || ms == 0 || echo[2].getSelectedId() <= 1);
+    for (int i = 1; i < 4; i++)
+      echo[i].setVisible(sync);
+    menus[4].setBounds(644, 35, 140, 30);
+    menus[5].setBounds(790, 35, 140, 30);
+    echo[0].setBounds(790, 3, 140, 29);
+    echo[1].setBounds(644, 90, 140, 29);
+    echo[2].setBounds(790, 90, 140, 29);
+    echo[3].setBounds(641, 209, 96, 31);
+    echo[3].setVisible(sync && ms > 0);
     int time = int(dials[6].getValue()), offset = int(dials[7].getValue());
     if (time != previousTime || offset != previousOffset ||
         syncedMs != (sync ? ms : -1)) {
@@ -123,7 +159,7 @@ struct FlowPanel final : Component {
     }
   }
   void resized() override {
-    for (int i = 0; i < 6; ++i)
+    for (int i = 0; i < 4; ++i)
       menus[i].setBounds(111 + 316 * (i / 2), 40 + (i % 2) * 39, 184, 32);
     for (int i = 0; i < 9; ++i)
       dials[i].setBounds(6 + 316 * (i / 3) + 99 * (i % 3), 149, 99, 96);
@@ -144,15 +180,20 @@ struct FlowPanel final : Component {
     for (int i = 0; i < 3; i++) {
       int x = i * 316;
       faceplate(g, {float(x), 0, 308, 286});
-      label(title[i], tint[i], x, 8, 308);
+      label(title[i], tint[i], x, 8, i == 2 ? 150 : 308);
       g.setColour(base);
       g.drawHorizontalLine(119, x + 12, x + 296);
     }
-    for (int i = 0; i < 6; i++)
+    label(syncedMs >= 0 ? "Clock source" : "Right clock", ink, 644, 66, 140);
+    label(syncedMs >= 0 ? "Left division" : "Feedback path", ink, 790, 66, 140);
+    for (int i = 0; i < 4; i++)
       label(i == 1 ? String("Resonance") : flowMenus[i].name, ink,
             316 * (i / 2) + 3, 45 + (i % 2) * 39, 108);
     for (int i = 0; i < 9; i++)
-      label(names[i], ink, 6 + 316 * (i / 3) + 99 * (i % 3), 124, 99);
+      label(i == 6 && syncedMs > 0            ? "Time CV"
+            : i == 7 && !dials[7].isVisible() ? "Left time"
+                                              : names[i],
+            ink, 6 + 316 * (i / 3) + 99 * (i % 3), 124, 99);
     if (!dials[0].isVisible()) {
       label("LINKED", mint, 6, 172, 99);
       label("to Res 1", ink, 6, 198, 99);
@@ -160,16 +201,16 @@ struct FlowPanel final : Component {
     auto baseTime = syncedMs > 0 ? float(syncedMs) : float(dials[6].getValue());
     if (!poly.isVisible())
       label("Unison in Mix", gold, 461, 253, 154);
-    label("L  " +
-              String(std::clamp(baseTime + float(dials[7].getValue()), 35.f,
-                                780.f),
-                     0) +
-              " ms      R  " + String(baseTime, 0) + " ms",
+    int l = syncedMs > 0 ? leftMs
+                         : int(std::clamp(baseTime + float(dials[7].getValue()),
+                                          35.f, 780.f));
+    label((syncedMs == 0 ? String("Waiting  ·  ") : String()) + "L  " +
+              String(l) + " ms      R  " + String(baseTime, 0) + " ms",
           coral, 636, 253, 300);
-    if (syncedMs >= 0) {
-      label("HOST", coral, 638, 172, 99);
-      label(syncedMs ? String(syncedMs) + " ms" : "No clock", ink, 638, 198,
-            99);
+    if (syncedMs > 0) {
+      label("R " + String(syncedMs) + " ms", coral, 638, 166, 99);
+      if (!dials[7].isVisible())
+        label("L " + String(leftMs) + " ms", coral, 737, 166, 99);
     }
   }
 };

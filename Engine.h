@@ -1,6 +1,7 @@
 #pragma once
 #include "Arpeggiator.h"
 #include "ControlVoltage.h"
+#include "DelayClock.h"
 #include "Filter.h"
 #include "Matrix.h"
 #include "MixerModel.h"
@@ -56,6 +57,8 @@ struct Engine {
   float tracking = 0;    // octaves per octave, pivot A3, newest held note
   float spacing = 0.35f; // first cutoff offset in octaves
   float feedback = 0.45f, depthMs = 2.0f;
+  DelayClock delayClock;
+  int delayCircuit = 0;
   float timeMs = 312, spacingMs = -77;
   bool pingPong = false, multiTrigger = false;
   int vcaMode = 0;
@@ -606,11 +609,13 @@ struct Engine {
     float linked = patch[11] + volts[CV::feedback];
     float independent =
         smooth(separateFeedback, cv.patched[CV::feedback2] ? 1.f : 0.f);
-    delayLine.process(out, delay + patch[10] + volts[CV::mix],
-                      feedback + linked, depthMs, timeMs, spacingMs, pingPong,
-                      &send, {300 * volts[CV::time1], 300 * volts[CV::time2]},
-                      feedback + linked * (1 - independent) +
-                          volts[CV::feedback2]);
+    auto times = delayClock.tick(rate, external, timeMs, spacingMs,
+                                 {volts[CV::time1], volts[CV::time2]});
+    delayLine.process(
+        out, delay + patch[10] + volts[CV::mix], feedback + linked, depthMs, 0,
+        0, pingPong, &send, times,
+        feedback + linked * (1 - independent) + volts[CV::feedback2],
+        delayCircuit, delayClock.synced && delayClock.source ? 3000.f : 780.f);
     delayTap = delayLine.taps();
     for (auto &v : oscTap)
       v *= amplitude;

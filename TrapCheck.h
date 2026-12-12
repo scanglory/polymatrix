@@ -4,11 +4,13 @@
 // translate musician-facing units to the normalized values used by the host.
 inline void renderTrap(AudioPluginFormatManager &manager,
                        const PluginDescription &desc, bool atlanta = false,
-                       bool rack = false, bool cv = false, bool mix = false) {
+                       bool rack = false, bool cv = false, bool mix = false,
+                       bool echo = false) {
   const int rate = 48000, step = atlanta ? 5625 : 5000,
             length = atlanta ? 256 * step : 128 * step + 2 * rate;
   auto folder = File::getCurrentWorkingDirectory().getChildFile(
-      mix       ? "build/mix"
+      echo      ? "build/echo"
+      : mix     ? "build/mix"
       : cv      ? "build/cv"
       : rack    ? "build/rack"
       : atlanta ? "build/atlanta"
@@ -16,7 +18,8 @@ inline void renderTrap(AudioPluginFormatManager &manager,
   check(folder.createDirectory().wasOk(), "trap directory");
   std::unique_ptr<AudioProcessor> reference(createPluginFilter());
   for (int part = 0; part < (atlanta ? 4 : 3); part++) {
-    if ((cv && part != 2) || (mix && part != 0 && part != 2))
+    if ((echo && part != 1) || (cv && part != 2) ||
+        (mix && part != 0 && part != 2))
       continue;
     String name = part == 0   ? "808"
                   : part == 1 ? "Glass"
@@ -54,6 +57,13 @@ inline void renderTrap(AudioPluginFormatManager &manager,
     };
     if (atlanta) {
       atlantaPart(part, set, note);
+      if (echo) {
+        set("echoCircuit", 2);
+        set("echoClock", 1);
+        set("tapBpm", 128);
+        set("division", 4);
+        set("echoLeft", 3);
+      }
       if (mix) {
         // Isolate mixer changes on bass, oscillator movement on chords.
         if (part == 0)

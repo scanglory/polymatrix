@@ -96,10 +96,10 @@ int main(int argc, char **argv) try {
             << std::endl;
   if (argc == 3 && (String(argv[2]) == "trap" || String(argv[2]) == "atlanta" ||
                     String(argv[2]) == "rack" || String(argv[2]) == "cv" ||
-                    String(argv[2]) == "mix")) {
+                    String(argv[2]) == "echo" || String(argv[2]) == "mix")) {
     renderTrap(manager, *list[0], String(argv[2]) != "trap",
                String(argv[2]) == "rack", String(argv[2]) == "cv",
-               String(argv[2]) == "mix");
+               String(argv[2]) == "mix", String(argv[2]) == "echo");
     return 0;
   }
   for (int rate : {44100, 48000, 96000}) {
@@ -452,6 +452,41 @@ int main(int argc, char **argv) try {
       std::cout << "Host external stereo input, stereo main, four oscillator "
                    "taps delay, VCF and mixer taps PASS"
                 << std::endl;
+      custom = create();
+      custom->releaseResources();
+      check(custom->setBusesLayout(layout), "delay input layout");
+      custom->prepareToPlay(rate, 512);
+      adjust("Delay source", 2.f / 3);
+      adjust("Clock", 5.f / 6);
+      adjust("Left division", .5f);
+      adjust("Delay circuit", 1);
+      adjust("Delay", 1);
+      adjust("Delay motion", 0);
+      adjust("Feedback", 0);
+      adjust("Delay 1 input", .3f);
+      adjust("Delay 2 input", .3f);
+      int hits[2]{-1, -1};
+      for (int start = 0; start < 2 * rate; start += 512) {
+        routedBlock.clear();
+        midiIn.clear();
+        for (int j = 0; j < 512; j++) {
+          int n = start + j;
+          if (n % (rate * 2 / 5) < 4)
+            routedBlock.setSample(0, j, .75f);
+          if (n == rate * 7 / 5)
+            routedBlock.setSample(1, j, .65f);
+        }
+        custom->processBlock(routedBlock, midiIn);
+        for (int ch = 0; ch < 2; ch++)
+          for (int j = 0; j < 512; j++)
+            if (hits[ch] < 0 && std::abs(routedBlock.getSample(ch, j)) > 1e-5f)
+              hits[ch] = start + j;
+      }
+      std::cout << rate << " Hz VST3 external L clock, R impulse, wet onsets "
+                << hits[0] << " / " << hits[1] << std::endl;
+      check(std::abs(hits[0] - rate * 8 / 5) <= 2 &&
+                std::abs(hits[1] - rate * 9 / 5) <= 2,
+            "external delay timing");
       custom = create();
       for (int i = 1; i <= 4; i++)
         adjust("Osc " + String(i) + " level", 0);

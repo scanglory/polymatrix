@@ -41,6 +41,8 @@ grep '^SUCCESS' "$scratch/pluginval.log"
 python3 reference_clips.py
 "$python" voice_capture.py "$scratch/voices" --plugin "$plugin" --out "$scratch/voices.csv" | tee "$scratch/voices.log"
 "$python" test_performance_host.py "$plugin" | tee "$scratch/performance.log"
+"$python" test_delay_host.py "$plugin" | tee "$scratch/delay.log"
+cp "$scratch/delay.log" evidence/delay-host.txt
 cp "$scratch/voices.csv" evidence/voice-windows.csv
 {
   shasum -a 256 "$zip"
