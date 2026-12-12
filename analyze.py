@@ -26,7 +26,7 @@ for row in rows:
         axes[0,0].semilogx(range(1,20001), db(abs(np.fft.rfft(impulse))[1:20001]*1000),label="Model "+row["model"])
         axes[0,1].plot(db(mag/mag[7013]),alpha=.72)
 with (p/"results.csv").open("w") as out:
-    w=csv.DictWriter(out,fieldnames=list(rows[0]))
+    w=csv.DictWriter(out,lineterminator="\n",fieldnames=list(rows[0]))
     w.writeheader()
     w.writerows(rows)
 def read(name):

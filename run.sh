@@ -13,3 +13,10 @@ shasum -a 256 -c evidence/hashes.txt > evidence/repeat.log
 .venv/bin/python analyze.py > evidence/transients.txt
 "$bin" --midi-test > evidence/midi.txt
 .venv/bin/python test_compare.py > evidence/comparison-test.txt
+clang++ -std=c++20 -O3 probe.cpp -o build/probe
+build/probe
+.venv/bin/python source_test.py
+clang++ -std=c++20 -O3 capture.cpp -o build/capture-render
+build/capture-render
+.venv/bin/python capture.py --generate > evidence/capture-test.txt
+.venv/bin/python test_clip.py >> evidence/capture-test.txt

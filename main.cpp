@@ -51,6 +51,7 @@ struct Preview final : juce::AudioIODeviceCallback {
 static bool testQueue() {
   MidiBridge bridge;
   Engine engine(48000);
+  engine.cents[0] = -17;
   using M = juce::MidiMessage;
   auto push = [&](const M &message) {
     bridge.handleIncomingMidiMessage(nullptr, message);
@@ -63,8 +64,9 @@ static bool testQueue() {
   bridge.drain(engine);
   for (int i = 0; i < 1000; ++i)
     engine.tick();
-  if (engine.amp.value < .5f || engine.cents[0] != 100 || engine.cutoff != 40 ||
-      engine.res != 1 || engine.delay != 1)
+  if (engine.amp.value < .5f || engine.bendCents != 100 ||
+      engine.cents[0] != -17 || engine.cutoff != 40 || engine.res != 1 ||
+      engine.delay != 1)
     return false;
   for (int i = 0; i < 256; ++i)
     push(M::noteOn(1, 60, 1.f));

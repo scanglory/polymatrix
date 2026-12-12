@@ -13,7 +13,10 @@ struct Engine {
     int candidate=0, factor=2, route=2, wave=0, count=4;
     float cutoff=2000, res=0.3f, drive=1, noise=0, drift=0, detune=3, delay=0, envAmount=0;
     std::array<float,4> cents{}, gain{1,1,1,1};
-    float spacing=0.35f; // second cutoff offset in octaves
+    bool harmonicTop=true;
+    int sourceFactor=4; // oscillator and mixer, fixed per run
+    float bendCents=0;
+    float spacing=0.35f; // first cutoff offset in octaves
     float feedback=0.45f, depthMs=2.0f;
     bool resetPhase=false; // first note after complete release only
 
@@ -75,16 +78,26 @@ struct Engine {
         float amplitude=amp.next(dt), shape=contour.next(dt);
         float spread=smooth(det,detune), wander=smooth(driftAmount,drift);
         for(int j=0;j<5;++j) smooth(weights[j],j==wave?1.f:0.f);
-        float sum=0;
+        int os=sourceFactor==4?4:sourceFactor==2?2:1;
+        std::array<float,4> steps{};
         int n=std::clamp(count,1,4);
         for (int i=0;i<4;++i) {
             // Independent slow pitch wander. Detune is the outer pair's offset in cents.
             lfo[i]+=dt*(0.13f+0.057f*i);
             if (lfo[i]>=1) lfo[i]-=1;
-            float offset=cents[i]+(n==1?0:spread*(2.f*i/(n-1)-1))
+            float offset=bendCents+cents[i]+(n==1?0:spread*(2.f*i/(n-1)-1))
                           +wander*std::sin(tau*lfo[i]);
             float hz=440*std::exp2((pitch[i]-69+offset*0.01f)/12);
-            float inc=smooth(increment[i],std::clamp(hz*dt,1e-7f,0.45f));
+            steps[i]=smooth(increment[i],std::clamp(hz*dt,1e-7f,0.45f))/os;
+            smooth(level[i],i<n?gain[i]:0.f);
+        }
+        seed=1664525u*seed+1013904223u;
+        const float noiseSample=smooth(hiss,noise)*(float(seed>>8)/8388608.f-1);
+        const float inputGain=0.34f*smooth(pre,drive);
+        auto source=[&]() noexcept {
+          float sum=noiseSample;
+          for(int i=0;i<4;++i){
+            float inc=steps[i];
             float p=static_cast<float>(phase[i]), q=p<0.5f?p+0.5f:p-0.5f;
             float edge=blep(p,inc);
             float saw=2*p-1-edge;
@@ -94,16 +107,32 @@ struct Engine {
             float pulse=(p<0.25f?1.5f:-0.5f)+edge-blep(late,inc);
             float signal=weights[0]*saw+weights[1]*square+weights[2]*tri
                          +weights[3]*std::sin(tau*p)+weights[4]*pulse;
-            sum+=signal*smooth(level[i],i<n?gain[i]:0.f);
+            // Crossfade to a finite Fourier series above 1/40 sample rate.
+            // Taper partials before Nyquist to avoid steps during pitch bends.
+            float step=inc*os;
+            if(harmonicTop && step>0.025f && level[i]!=0){
+                float blend=std::min(1.f,(step-0.025f)*100);
+                signal=std::lerp(signal,partialSum(p,step,tri),blend);
+            }
+            sum+=signal*level[i];
             phase[i]+=inc;
             if(phase[i]>=1) phase[i]-=1;
         }
-        seed=1664525u*seed+1013904223u;
-        sum+=smooth(hiss,noise)*(float(seed>>8)/8388608.f-1);
-        // Fixed gain per input so adding oscillators drives the mixer harder.
-        float x=std::tanh(sum*0.34f*smooth(pre,drive));
+          return std::tanh(sum*inputGain);
+        };
+        auto pair=[&]() noexcept {
+            float a=source();
+            return sourceInner.down(a,source());
+        };
+        float x;
+        if(os==4){
+            float a=pair();
+            x=sourceOuter.down(a,pair());
+        } else if(os==2)x=pair();
+        else x=source();
         float f=smooth(freq,cutoff)*std::exp2(shape*smooth(amount,envAmount));
-        float g=f*std::exp2(smooth(space,spacing));
+        float g=f;
+        f*=std::exp2(smooth(space,spacing));
         float r=std::clamp(smooth(peak,res),0.f,1.f);
         auto filter=[&](Filter& unit,float sample,float hz) {
             return unit.tick(sample,std::clamp(hz,20.f,rate*0.44f),r,rate,candidate,factor);
@@ -129,6 +158,22 @@ private:
     bool first=true;
     float smooth(float& state,float target) const noexcept {
         return state=first?target:state+alpha*(target-state);
+    }
+    float partialSum(float phase01,float step,float tri) const noexcept {
+        float s=std::sin(tau*phase01), c=std::cos(tau*phase01);
+        float sn=s, cn=c, y=weights[3]*s+weights[2]*tri;
+        constexpr float quarterSin[]={0,1,0,-1},quarterCos[]={1,0,-1,0};
+        for(int k=1;k<=20 && k*step<0.49f;++k){
+            float a=2/(tau*k);
+            float term=-2*a*weights[0]*sn;
+            if(k%2)term+=4*a*weights[1]*sn;
+            term+=2*a*weights[4]*(quarterSin[k%4]*cn+(1-quarterCos[k%4])*sn);
+            y+=term*std::clamp((0.49f-k*step)*25,0.f,1.f);
+            float next=sn*c+cn*s;
+            cn=cn*c-sn*s;
+            sn=next;
+        }
+        return y;
     }
     static float blep(float p,float h) noexcept {
         if(p<h) { float t=1-p/h; return -t*t; }
@@ -163,6 +208,7 @@ private:
     std::array<double,4> phase{};
     std::uint32_t seed=0x217ac45u;
     float freq=0, peak=0, pre=0, amount=0, space=0, det=0, driftAmount=0, hiss=0;
+    Decimator sourceInner,sourceOuter;
     Filter left{},right{};
     int cursor=0;
     std::array<float,23> alignment{};

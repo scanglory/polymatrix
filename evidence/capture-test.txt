@@ -1,0 +1,13 @@
+build/capture/saw-44100.wav PASS
+build/capture/square-44100.wav PASS
+build/capture/triangle-44100.wav PASS
+build/capture/pulse-44100.wav PASS
+build/capture/saw-48000.wav PASS
+build/capture/square-48000.wav PASS
+build/capture/triangle-48000.wav PASS
+build/capture/pulse-48000.wav PASS
+build/capture/saw-96000.wav PASS
+build/capture/square-96000.wav PASS
+build/capture/triangle-96000.wav PASS
+build/capture/pulse-96000.wav PASS
+PASS MIDI 57 on 1/4/7 s, off 2/5/8 s, end 10 s

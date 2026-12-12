@@ -2,11 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-// Original four-pole lowpass experiments. Use one instance per channel.
-// Start fresh (Filter{}) when changing sample rate, model or oversampling.
-// Cutoff denotes each pole's corner, not the cascade's -3 dB frequency.
-struct Filter {
-private:
+struct Decimator {
     // 31-tap Blackman-windowed halfband sinc, centre 0.5, each
     // polyphase branch normalized to unity DC after interpolation gain.
     struct History {
@@ -24,18 +20,30 @@ private:
             return y;
         }
     };
-    struct Halfband {
-        History up, even, odd;
-        template<class Process>
-        float pair(float x, Process process, bool oddPhase) noexcept {
-            up.push(x);
-            const float a=process(2*up.fir());
-            const float b=process(up.z[7]);
+    History even, odd;
+    float down(float a,float b,bool oddPhase=false) noexcept {
             even.push(a);
             // Even phase needs the preceding odd input, not the current one.
             const float y=oddPhase ? 0.f : even.fir()+0.5f*odd.z[7];
             odd.push(b);
             return oddPhase ? odd.fir()+0.5f*even.z[7] : y;
+    }
+};
+
+// Original four-pole lowpass experiments. Use one instance per channel.
+// Start fresh (Filter{}) when changing sample rate, model or oversampling.
+// Cutoff denotes each pole's corner, not the cascade's -3 dB frequency.
+struct Filter {
+private:
+    struct Halfband {
+        Decimator::History up;
+        Decimator decimator;
+        template<class Process>
+        float pair(float x, Process process, bool oddPhase) noexcept {
+            up.push(x);
+            const float a=process(2*up.fir());
+            const float b=process(up.z[7]);
+            return decimator.down(a,b,oddPhase);
         }
     } outer, inner;
     float state[4]{};

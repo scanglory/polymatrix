@@ -1,4 +1,4 @@
-# PolyMatrix Sound Lab · PM0.1 · 2026-12-12
+# PolyMatrix Sound Lab · PM0.3 · 2026-12-12
 
 Standalone ARM64 command-line instrument test bench. Run from this folder. The preview plays a quiet two-note phrase on the default output for two seconds. No microphone input. Live MIDI is available separately below.
 
@@ -21,25 +21,25 @@ Open build/PolyMatrix.xcodeproj for debugging. run.sh rebuilds Release, replaces
 
 ## Experiment 01 · filter selection
 
-All three use original four-pole trapezoidal low-pass stages. Model 0 saturates the input before linear feedback. Model 1 solves saturation inside the feedback loop. Model 2 also compresses between stages. Fixed iteration bounds and feedback below the linear oscillation threshold limit runaway. Each test starts with fresh state. The oversampling factor applies only to low-pass filters.
+All three use original four-pole trapezoidal low-pass stages. Model 0 saturates the input before linear feedback. Model 1 solves saturation inside the feedback loop. Model 2 also compresses between stages. Fixed iteration bounds and feedback below the linear oscillation threshold limit runaway. Each test starts with fresh state. The isolated filter bench varies low-pass oversampling independently of the oscillator and mixer.
 
 48 kHz measurements at 4×, one filter, one timed sweep. Core fraction is elapsed processing time divided by signal duration, excluding WAV writes. These are indicative costs, not real-time scheduling guarantees.
 
 | Model | Nonharmonic residual | ns/sample | One core | Listen |
 |---|---:|---:|---:|---|
-| 0 | −73.92 dBc | 56.5 | 0.27% | [sweep](evidence/48000_0_4.wav) |
-| 1 | −70.77 dBc | 81.2 | 0.39% | [sweep](evidence/48000_1_4.wav) |
-| 2 | −70.46 dBc | 203.7 | 0.98% | [sweep](evidence/48000_2_4.wav) |
+| 0 | −73.92 dBc | 78.2 | 0.38% | [sweep](evidence/48000_0_4.wav) |
+| 1 | −70.77 dBc | 105.1 | 0.50% | [sweep](evidence/48000_1_4.wav) |
+| 2 | −70.46 dBc | 250.5 | 1.20% | [sweep](evidence/48000_2_4.wav) |
 
 **Provisional choice is model 1 at 4×.** It permits drive-dependent feedback compression at less than half model 2's cost. Model 0 wins on speed and measured residual at 48 kHz. Retain it as the baseline. Model 1 measured −22.34 and −39.17 dBc at 1× and 2× respectively.
 
 - All 27 combinations of rate (44.1/48/96 kHz), model and factor (1/2/4×) passed finite-output and decay checks. Sweep a 173 Hz sine at 0.25 then 6 peak, each second ramping pole cutoff exponentially from 60 Hz to 18 kHz and resonance from zero to full. Last 100 ms after one second of silence must peak below 0.001. See render.cpp for exact inputs.
 - Aliasing proxy uses one coherent second of 7013 Hz sine at peak 4 after 250 ms warmup, 15 kHz cutoff and 0.2 resonance. Sum FFT power outside DC and exact harmonic bins relative to fundamental. All nine 4× cases beat the internal −60 dBc screening threshold. This includes numerical error and cannot isolate every foldback or characterize oscillator and mixer aliasing. Response probe uses a 0.001 impulse at 2 kHz cutoff and 0.5 resonance.
-- All 69 stereo PCM16 WAVs repeated byte-for-byte and matched 0.080 RMS within 0.0001. RMS matching approximates perceived loudness. 48 kHz device callback produced 56,551 non-silent frames. No acoustic loopback or subjective listening result. blind.py randomizes the three 48 kHz 4× sweeps and records listener notes before revealing model identities.
+- All 69 stereo PCM16 WAVs repeated byte-for-byte and matched 0.080 RMS within 0.0001. RMS matching approximates perceived loudness. 48 kHz device callback produced 56,516 non-silent frames. No acoustic loopback or subjective listening result. blind.py randomizes the three 48 kHz 4× sweeps and records listener notes before revealing model identities.
 
 ## Experiment 02 · shared articulation
 
-Model 1 at 4×, MIDI 57 held one second, one second release window. [Saw](evidence/48000_saw.wav), square, pulse, triangle and sine use one oscillator, 16 kHz cutoff. [Beating](evidence/48000_beat.wav) spreads four saws over ±3 cents. Drive raises mixer gain to 7. Noise adds seeded hiss and pitch wander. [Envelope](evidence/48000_envelope.wav) sweeps from 400 Hz with four octaves of contour. [Chord](evidence/48000_chord.wav) adds 60, 63 and 66 at 200 ms intervals. Series and parallel use a provisional two-pole high-pass. Stereo uses offset low-passes. [Delay](evidence/48000_delay.wav) uses 235/312 ms modulated fractional taps, 45% feedback and 55% mix. Stereo correlation measured 0.838. No validated BBD clock, bandwidth, companding or noise model.
+Model 1 at 4×, MIDI 57 held one second, one second release window. [Saw](evidence/48000_saw.wav), square, pulse, triangle and sine use one oscillator, 16 kHz cutoff. [Beating](evidence/48000_beat.wav) spreads four saws over ±3 cents. Drive raises mixer gain to 7. Noise adds seeded hiss and pitch wander. [Envelope](evidence/48000_envelope.wav) sweeps from 400 Hz with four octaves of contour. [Chord](evidence/48000_chord.wav) adds 60, 63 and 66 at 200 ms intervals. Series and parallel use a provisional two-pole high-pass. Stereo uses offset low-passes. [Delay](evidence/48000_delay.wav) uses 235/312 ms modulated fractional taps, 45% feedback and 55% mix. Stereo correlation measured 0.825. No validated BBD clock, bandwidth, companding or noise model.
 
 The render thread owns the fixed note stack and DSP state. Delay storage is allocated before processing. Gain, pitch, waveform weights and filter controls slew. Change model, routing and oversampling only between runs. Device output and deterministic generation passed. Physical keyboard testing, subjective click checks, host integration and hardware comparison remain open. Obtain isolated direct captures and repeat blinded comparisons before accepting fidelity. No VST3 or production UI in this phase.
 
@@ -61,3 +61,27 @@ Follow the [capture protocol](docs/REFERENCE.md). Use a one-second MIDI 57 gate,
     .venv/bin/python test_compare.py
 
 The report identifies inputs by SHA-256, finds the first 5% peak crossing in either channel, keeps interchannel alignment, and normalizes 1.5 seconds by shared stereo RMS. It reports the candidate gain adjustment, 10 ms envelope bins, L/R correlation and 16 harmonic bands from the middle half-second. The fundamental search assumes A3 (160–280 Hz, 2 Hz bins). Check for leading noise or transient spikes before interpreting. No automatic resampling, perceptual score or hardware verdict. [Synthetic regression](evidence/comparison-test.txt) uses a known offset and half-gain PCM24 copy of the rendered saw.
+
+## PM0.3 · Source aliasing and tuning
+
+[Full measurements](evidence/source.csv) · [Engine timing](evidence/source_cpu.csv) · [Capture tests](evidence/capture-test.txt)
+
+The engine now oversamples oscillators and tanh mixing together at 4×, then decimates before filtering. The seeded noise sample is held across substeps. Saw, square and quarter-duty pulse crossfade from PolyBLEP to a finite Fourier sum between 2.5% and 3.5% of sample rate. Partials fade from 45% to 49% of sample rate. Triangle retains its slope correction because replacing it increased driven residual in early tests. Spacing now offsets filter 1. Bend adds to the existing tuning. The low-pass suite retained all 27 original WAV hashes. Source and spacing changes intentionally revised all 42 synth renders.
+
+The probe measures MIDI 105 (3520 Hz), one oscillator, 16 kHz cutoff, centered spacing, model 1 at 4×, 250 ms warm-up and a one-second Hann window. The left output residual excludes DC and ±3 Hz around harmonics. It includes numerical noise and misses foldback coincident with harmonics. The 48 kHz drive 7 results are in dBc relative to the fundamental.
+
+| Wave | Original source | 4× only | 4× with harmonic taper |
+|---|---:|---:|---:|
+| Saw | −23.21 | −35.80 | −48.73 |
+| Square | −21.44 | −34.40 | −44.85 |
+| Pulse | −20.56 | −33.23 | −46.45 |
+
+These three waves passed the internal thresholds of −55 dBc at drive 1 and −43 dBc at drive 7 at all three rates, with at least 15 dB improvement over base rate. The full tick loop averaged 2.21% of one core at 48 kHz versus 1.61% for the original source in this single-active-oscillator benchmark. These limits apply to this test tone only. Test chord intermodulation and pitch sweeps separately.
+
+## Matched dry capture
+
+Run `bash run.sh` to regenerate [the MIDI clip](build/capture/three-A3.mid) and the stereo PCM24 candidates in build/capture. Keep captures outside Git. Follow [the intake protocol](docs/REFERENCE.md) and use 120 BPM with no swing, quantization or processing. MIDI 57 at velocity 100 starts at seconds 1, 4 and 7, each held for one second. Export the whole ten seconds from clip start. Capture each of saw, square, triangle and pulse separately. Use one 8′ oscillator, dry output, fully open stereo filters, minimum resonance, centered spacing and envelope amount, no tracking or modulation, minimum amp attack and release, full sustain. Document mixer level and interface gain. Model drive 1 is provisional. The clip repeats within one take, so independent passes remain useful.
+
+    .venv/bin/python capture.py /path/to/dry-saw.wav saw > build/dry-saw.json
+
+The tool pairs native rates, checks timing and returns three sets of metrics for each input. Retain the gain readings when evaluating saturation. Measured pulse length uses a 5% peak threshold. Leading noise or a long release can invalidate detection. The generated files are software controls only. Actual hardware captures and listener judgments are still pending.

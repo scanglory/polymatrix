@@ -54,7 +54,7 @@ struct MidiBridge final : juce::MidiInputCallback {
       else if (status == 128 || status == 144)
         engine.off(key);
       else if (status == 224)
-        engine.cents.fill(((value << 7) + key - 8192) * 200.f / 8192);
+        engine.bendCents = ((value << 7) + key - 8192) * 200.f / 8192;
       else if (key == 120 || key == 123)
         release(engine);
       else if (key == 74)

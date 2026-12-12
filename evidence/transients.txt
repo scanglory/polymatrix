@@ -1,3 +1,3 @@
-envelope L/R correlation 0.9493 peak RMS bin ms 10 RMS dBFS at 10/200/1100ms [-16.18602428 -19.07397151 -26.49103259]
-delay L/R correlation 0.8382 peak RMS bin ms 245 RMS dBFS at 10/200/1100ms [-15.59663931 -19.01280185 -28.58815953]
+envelope L/R correlation 0.9493 peak RMS bin ms 10 RMS dBFS at 10/200/1100ms [-16.40313814 -19.23622028 -26.49540985]
+delay L/R correlation 0.8246 peak RMS bin ms 250 RMS dBFS at 10/200/1100ms [-15.57431529 -18.94528343 -28.26061372]
 PASS 69 stereo files and nine 4x residual checks
