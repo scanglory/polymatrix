@@ -1,61 +1,9 @@
+#include "AudioHost.h"
 #include "MidiBridge.h"
-#include "PatchFile.h"
+#include "Preset.h"
 #include <iostream>
 #include <juce_audio_devices/juce_audio_devices.h>
 int render();
-struct Preview final : juce::AudioIODeviceCallback {
-  std::unique_ptr<Engine> synth;
-  int rate = 0;
-  uint64_t frame = 0;
-  MidiBridge midi;
-  Matrix initial;
-  int route = 2;
-  bool live = false, narrow = false;
-  std::atomic<int> quietFrames{0};
-  std::atomic<int> active{0};
-  static_assert(std::atomic<int>::is_always_lock_free);
-  void audioDeviceAboutToStart(juce::AudioIODevice *device) override {
-    rate = int(device->getCurrentSampleRate());
-    frame = 0;
-    synth = std::make_unique<Engine>(rate, narrow ? 0.155f : 0.25f);
-    if (narrow)
-      synth->wave = 4;
-    synth->amp.curved = synth->contour.curved = true;
-    synth->matrix = initial;
-    synth->route = route;
-    synth->candidate = 1;
-    synth->factor = 4;
-  }
-  void audioDeviceStopped() override {}
-  void audioDeviceIOCallbackWithContext(
-      const float *const *, int, float *const *out, int channels, int frames,
-      const juce::AudioIODeviceCallbackContext &) override {
-    int audible = 0;
-    if (live)
-      midi.drain(*synth);
-    for (int i = 0; i < frames; ++i, ++frame) {
-      if (!live && frame == 0)
-        synth->on(45);
-      if (!live && frame == rate / 2)
-        synth->on(52);
-      if (!live && frame == rate) {
-        synth->off(45);
-        synth->off(52);
-      }
-      auto s = synth->tick();
-      audible += std::abs(s[0]) > 0.0001f;
-      for (int j = 0; j < channels; ++j)
-        if (out[j])
-          out[j][i] = 0.12f * s[j % 2];
-    }
-    if (active.load() < 1000000000)
-      active.fetch_add(audible);
-    if (audible)
-      quietFrames.store(0);
-    else if (quietFrames.load() < 1000000000)
-      quietFrames.fetch_add(frames);
-  }
-};
 static bool testQueue() {
   MidiBridge bridge;
   Engine engine(48000);
@@ -64,6 +12,19 @@ static bool testQueue() {
   auto push = [&](const M &message) {
     bridge.handleIncomingMidiMessage(nullptr, message);
   };
+  push(M::controllerEvent(1, 80, 64));
+  push(M::controllerEvent(1, 64, 127));
+  push(M::noteOn(1, 48, 1.f));
+  push(M::noteOff(1, 48));
+  push(M::noteOn(1, 60, 1.f));
+  bridge.drain(engine);
+  if (engine.assignedPitches() != std::array<float, 4>{48, 48, 60, 60})
+    return false;
+  push(M::controllerEvent(1, 64, 0));
+  bridge.drain(engine);
+  if (engine.assignedPitches()[0] != 60)
+    return false;
+  push(M::noteOff(1, 60));
   push(M::noteOn(1, 57, 1.f));
   push(M::pitchWheel(1, 12288));
   push(M::controllerEvent(1, 74, 0));
@@ -162,7 +123,8 @@ int main(int argc, char **argv) {
   }
   if (route == 2 && mode != "--preview" && !test && mode != "--live" &&
       mode != "--narrow" && mode != "--inputs") {
-    std::cout << "Append --patch FILE to a live mode or preview.\n";
+    std::cout << "Options: --voices 1|2|4 --patch FILE --preset FILE --save "
+                 "NEW_FILE\n";
     std::cout << "SoundLab --render | --preview | --inputs | --live [input "
                  "index] | --series [input index] | --parallel [input index] | "
                  "--narrow [input index] | --midi-test | --narrow-test\n";
@@ -184,16 +146,53 @@ int main(int argc, char **argv) {
     return 0;
   }
   Preview preview;
-  if (argc >= 4 && std::string_view(argv[argc - 2]) == "--patch" && !test) {
-    std::ifstream file(argv[argc - 1]);
-    if (!file || !readPatch(file, preview.initial)) {
-      std::cerr << "Cannot load matrix patch: " << argv[argc - 1] << '\n';
+  const char *savePath = nullptr;
+  const char *inputIndex = nullptr;
+  for (int i = 2; i < argc; ++i) {
+    std::string_view arg(argv[i]);
+    if (test)
+      return 1;
+    if (!arg.starts_with("--") && !inputIndex && mode != "--preview") {
+      inputIndex = argv[i];
+      continue;
+    }
+    if (++i >= argc) {
+      std::cerr << "Missing option value\n";
       return 1;
     }
-    argc -= 2;
+    if (arg == "--patch") {
+      std::ifstream file(argv[i]);
+      if (!file || !readPatch(file, preview.initial)) {
+        std::cerr << "Invalid matrix file\n";
+        return 1;
+      }
+      preview.patchOverride = true;
+    } else if (arg == "--preset") {
+      if (mode != "--live" && mode != "--preview") {
+        std::cerr << "Use --live or --preview with --preset\n";
+        return 1;
+      }
+      std::ifstream file(argv[i]);
+      auto preset = readPreset(file, 48000);
+      if (!preset) {
+        std::cerr << "Invalid preset\n";
+        return 1;
+      }
+      preview.preset = presetText(*preset);
+    } else if (arg == "--save")
+      savePath = argv[i];
+    else if (arg == "--voices") {
+      std::string_view n(argv[i]);
+      if (n != "1" && n != "2" && n != "4") {
+        std::cerr << "Expected 1, 2 or 4 voices\n";
+        return 1;
+      }
+      preview.voices = n[0] - '0';
+    } else {
+      std::cerr << "Unknown option\n";
+      return 1;
+    }
   }
-  if (!test && argc > 3)
-    return 1;
   preview.route = route;
   preview.narrow = mode == "--narrow" || mode == "--narrow-test";
   preview.live = mode != "--preview";
@@ -201,8 +200,8 @@ int main(int argc, char **argv) {
                                  : "Bentriarch Sound Lab";
   std::unique_ptr<juce::MidiInput> port;
   if (preview.live) {
-    if (!test && argc > 2) {
-      auto id = juce::String(argv[2]);
+    if (inputIndex) {
+      auto id = juce::String(inputIndex);
       int i = id.getIntValue();
       if (i < 0 || i >= inputs.size() || id != juce::String(i)) {
         std::cerr << "Invalid MIDI input\n";
@@ -248,6 +247,11 @@ int main(int argc, char **argv) {
   if (port)
     port->stop();
   devices.removeAudioCallback(&preview);
+  if (savePath &&
+      (!preview.synth || !saveNewPreset(savePath, *preview.synth))) {
+    std::cerr << "Cannot create preset. Use a new, writable filename.\n";
+    ok = false;
+  }
   if (test && (!preview.synth || preview.synth->matrix.depth[1][7] != -.5f))
     ok = false;
   if (port && !test && preview.synth) {

@@ -1,3 +1,6 @@
 tar[g]et_sources\(Soun[d]Lab PRI[V]ATE main\.cpp render\.cpp\)$
 tar[g]et_link_libraries\(Soun[d]Lab PRI[V]ATE juce::juce_audio_devices\)$
 tar[g]et_compile_definitions\(Soun[d]Lab PRI[V]ATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0\)$
+tar[g]et_sources\(Bentriarc[h]App PRI[V]ATE Play\.cpp\)$
+tar[g]et_link_libraries\(Bentriarc[h]App PRI[V]ATE juce::juce_audio_utils\)$
+tar[g]et_compile_definitions\(Bentriarc[h]App PRI[V]ATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0\)$

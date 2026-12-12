@@ -1,4 +1,17 @@
-# Bentriarch Sound Lab · PM0.9 · 2026-12-12
+# Bentriarch Sound Lab · PM0.10 · 2026-12-12
+
+## Play on Mac
+
+    cmake --build build --config Release --target BentriarchApp -j 6
+    open build/BentriarchApp_artefacts/Release/Bentriarch.app
+
+Use the on-screen keyboard or click it to focus and play A S D F G H J K plus W E T Y U. Connect an external MIDI keyboard before launch and select its input from the top menu. Choose Initial saw or Tidal, then adjust waveform, mono/duo/four-note mode and the eight knobs. Save copy writes a new .bent file under ~/Library/Bentriarch/Presets. Changing presets or saving restarts the audio engine and cuts tails. The meter shows the larger channel peak. The live knob display uses MIDI-scaled values and does not mirror external CC edits in real time.
+
+[Keyboard callback test](evidence/play.txt) and [sample-accurate preset recall tests](evidence/recall.txt). The standalone window has no FL Studio plugin target yet. MIDI velocity currently gates notes at fixed gain. CC64 controls sustain, CC80 selects mono, duo or four-note priority in three equal bands and CC81 selects saw, square, triangle, sine or pulse in five bands. Pitch and modulation wheels are performance inputs. The paraphonic voices share envelopes and filters.
+
+## Sound Lab command line
+
+Add --voices 1, 2 or 4 and --save NEW_FILE to capture instrument settings on exit. Load with --live --preset FILE or --preview --preset FILE. An optional --patch FILE overrides the matrix. The versioned preset stores editable settings and routes, excluding active notes, pedal, bend, wheel, modulation phases and delay history. Existing files are never overwritten by --save.
 
 Standalone ARM64 command-line instrument test bench. Run from this folder. The preview plays a quiet two-note phrase on the default output for two seconds. No microphone input. Live MIDI is available separately below.
 
@@ -49,7 +62,7 @@ The render thread owns the fixed note stack and DSP state. Delay storage is allo
     "$bin" --inputs
     "$bin" --live
 
-Choose **Bentriarch Sound Lab** as a MIDI destination in a local sequencer, then press Return in Terminal to close the input. For a connected keyboard use `"$bin" --live 0` with the index from --inputs. Start at a low monitoring level. The instrument uses the default stereo output and combines channels into one paraphonic keyboard. Velocity zero releases the note. Other velocities use the same gain. Bend spans ±2 semitones. CC74 controls cutoff, CC71 resonance and CC91 delay mix. CC120 and CC123 release held notes with the envelope. Timing is block-boundary, with no sustain pedal or sample-offset scheduling yet.
+Choose **Bentriarch Sound Lab** as a MIDI destination in a local sequencer, then press Return in Terminal to close the input. For a connected keyboard use `"$bin" --live 0` with the index from --inputs. Start at a low monitoring level. The instrument uses the default stereo output and combines channels into one paraphonic keyboard. Velocity zero releases the note. Other velocities use the same gain. Bend spans ±2 semitones. CC74 controls cutoff, CC71 resonance and CC91 delay mix. CC120 and CC123 release held notes with the envelope. Timing is block-boundary, with sustain support and no sample-offset scheduling yet.
 
 Run `"$bin" --midi-test` to exercise CC and bend mapping, forced queue overflow, note recovery and a separate sender process addressing a unique virtual CoreMIDI destination. [Latest run](evidence/midi.txt). The 256-event queue drops on contention or overflow and schedules all notes for release. The device test checks event count, audio activity and silence after release. No physical input was listed on this Mac.
 
@@ -193,4 +206,4 @@ Each line contains a source, destination and signed depth from −1 to 1. Lines 
 
 Send CC102 with the source index, CC103 with the destination index and CC104 with the signed depth (0 inverted, 64 disconnected, 127 full positive). CC105 at 127 clears all routes. The instrument combines channels and uses one shared selection. Existing wheel and pitch-bend behavior remains active. Destination sums are limited to ±1 and smoothed with a 4 ms time constant. The matrix runs on the audio thread with fixed storage. File parsing and printing run outside the callback.
 
-[Tests](evidence/matrix.txt) cover all 72 inverted connections in isolation, smoothing, disconnects, invalid files, serialization and a three-rate stress sweep with all routes at both extremes. The live loopback sets triangle to spacing at −0.5 and verifies the stored depth. This stage provides control routing only. Audio cabling, a graphical patch panel and complete instrument state recall remain open.
+[Tests](evidence/matrix.txt) cover all 72 inverted connections in isolation, smoothing, disconnects, invalid files, serialization and a three-rate stress sweep with all routes at both extremes. The live loopback sets triangle to spacing at −0.5 and verifies the stored depth. This stage provides control routing only. Audio cabling and a graphical patch panel remain open.

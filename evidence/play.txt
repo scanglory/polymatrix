@@ -1,0 +1,1 @@
+JUCE keyboard state to device: 27241 non-silent frames, 13312 trailing silent frames, 0 drops

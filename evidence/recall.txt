@@ -1,0 +1,10 @@
+PASS last-note priority, duo pairs, held-key restoration
+44100 Hz voices 1 stereo sample equality PASS
+44100 Hz voices 2 stereo sample equality PASS
+44100 Hz voices 4 stereo sample equality PASS
+48000 Hz voices 1 stereo sample equality PASS
+48000 Hz voices 2 stereo sample equality PASS
+48000 Hz voices 4 stereo sample equality PASS
+96000 Hz voices 1 stereo sample equality PASS
+96000 Hz voices 2 stereo sample equality PASS
+96000 Hz voices 4 stereo sample equality PASS

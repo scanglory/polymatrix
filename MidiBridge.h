@@ -35,7 +35,12 @@ struct MidiBridge final : juce::MidiInputCallback {
     }
     writing.clear();
   }
-  static void release(Engine &engine) noexcept {
+  std::array<bool, 128> pressed{}, sustained{};
+  bool pedal = false;
+  void release(Engine &engine) noexcept {
+    pressed = {};
+    sustained = {};
+    pedal = false;
     for (int n = 0; n < 128; n++)
       engine.off(n);
   }
@@ -49,11 +54,33 @@ struct MidiBridge final : juce::MidiInputCallback {
     }
     while (t != end) {
       auto [status, key, value] = ring[t++ % ring.size()];
-      if (status == 144 && value)
+      if (key > 127 || value > 127)
+        continue;
+      if (status == 144 && value) {
+        pressed[key] = true;
+        sustained[key] = false;
         engine.on(key);
-      else if (status == 128 || status == 144)
-        engine.off(key);
-      else if (status == 224)
+      } else if (status == 128 || status == 144) {
+        if (pressed[key]) {
+          pressed[key] = false;
+          if (pedal)
+            sustained[key] = true;
+          else
+            engine.off(key);
+        }
+      } else if (status == 176 && key == 64) {
+        pedal = value >= 64;
+        if (!pedal)
+          for (int i = 0; i < 128; ++i)
+            if (sustained[i]) {
+              engine.off(i);
+              sustained[i] = false;
+            }
+      } else if (status == 176 && key == 80) {
+        engine.setVoices(value < 43 ? 1 : value < 85 ? 2 : 4);
+      } else if (status == 176 && key == 81) {
+        engine.wave = std::min(4, value * 5 / 128);
+      } else if (status == 224)
         engine.bendCents = ((value << 7) + key - 8192) * 200.f / 8192;
       else if (key == 120 || key == 123)
         release(engine);

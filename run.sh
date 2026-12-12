@@ -44,3 +44,9 @@ build/matrix-test > evidence/matrix.txt
 "$bin" --narrow --patch patches/tidal.matrix </dev/null >build/roundtrip.matrix
 "$bin" --narrow --patch build/roundtrip.matrix </dev/null >build/reloaded.matrix
 cmp build/roundtrip.matrix build/reloaded.matrix
+clang++ -std=c++20 -O3 preset_test.cpp -o build/preset-test
+build/preset-test > evidence/recall.txt
+cmake --build build --config Release --target BentriarchApp -j 6 > build/play.log 2>&1
+build/BentriarchApp_artefacts/Release/Bentriarch.app/Contents/MacOS/Bentriarch --self-test > evidence/play.txt
+clang++ -std=c++20 -O3 preset_test.cpp -o build/preset-test
+build/preset-test > evidence/recall.txt
