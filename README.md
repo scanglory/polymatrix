@@ -1,10 +1,16 @@
-# Bentriarch Sound Lab · PM0.21 · 2026-12-12
+# Bentriarch Sound Lab · PM0.22 · 2026-12-12
 
-## Bentriarch 0.21 · Apple Silicon
+## Bentriarch 0.22 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.21.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.22.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
+
+[External trap drums](build/External-Drums.wav) · [Pulse width comparison](build/Width.wav) · [Blind width test](build/Width-ABX.html) · [Measurement notes](docs/SAMPLED-REFERENCES.md)
+
+Audio now gives each oscillator its own FM and PWM source. Follow FM keeps previous assignments. Choose Off for no additional width signal from that row. The global modulation wheel can still drive width. In Mix, Offset square & pulse applies a small fixed bias before PWM limiting. It defaults off. Width.wav switches to the offset pair at 7.5 seconds.
+
+External-Drums.wav switches from the dry drum bus to the processed loop at 7.5 seconds. To try it in a host that supports audio input on instruments, activate the External stereo bus. Select External L and External R for VCF 1 and VCF 2 in I/O. Set Flow to stereo LP and Drone. The optional Pre-volume stereo bus carries the post-delay signal before Volume and the FX rack. Monitor one pair at a time to avoid doubling. Muting the main output with Volume leaves this pair live.
 
 [Stepped trap arpeggio](build/Steps.wav) · [Blind test](build/Steps-ABX.html) · [Routing panel](build/Routes.png) · [Sampled oscillator analysis](docs/SAMPLED-REFERENCES.md)
 

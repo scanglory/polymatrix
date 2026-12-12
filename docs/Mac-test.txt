@@ -1,4 +1,4 @@
-Bentriarch 0.21.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.22.0 | Apple Silicon Mac | Private development test
 
 Mixer-and-tuning.wav compares two separate changes using the same MIDI with FX off. The 808 starts with Symmetric and repeats with Asymmetric at 3.75 s. The Dusk chords begin at 7.5 s and repeat at 15 s with 12 cents of note variance and 4 cents of drift. Mixer-ABX and Tuning-ABX are the two blind versions. All audio is software.
 
@@ -48,6 +48,12 @@ The instrument is a stereo VST3. Run FL Studio natively on an M-series Mac. The 
 18. Play Steps.wav. At 7.5 seconds the same arpeggio repeats with stepped filter movement and animated delay mix. Steps-ABX.html runs the blind comparison locally. Steps.mid and Steps.txt give the MIDI and settings in application order.
 
 19. Under CV > More routes choose Step gate for LFO sync. Set Main rate to minimum in Mod. Route Sample & hold to Cutoff 1 at +47% and Cutoff 2 at +35%. Play a chord with Arp Run on. Save and reopen. Check the route amounts and listen for the filter moving on each note.
+
+20. Use Square or Pulse and toggle Mix > Offset square & pulse. With other modulation off, the difference is subtle. Width.wav plays the stock square and pulse followed by the offset versions at 7.5 seconds. Width-ABX.html is the blind test. Both examples use the native engine.
+
+21. In Audio set oscillator 1 FM source to Osc 2, PWM source to Aux LFO, Linear FM to 12 Hz and Width to 8%. Save and reopen. Check that both sources remain distinct. Follow FM restores the shared source.
+
+22. Listen to External-Drums.wav. At 7.5 seconds the original trap drum loop repeats through Bentriarch. If the host supports instrument inputs, feed External L and R to the two VCF inputs in I/O. Select Drone in Flow and enable the Pre-volume output pair. Monitor one stereo pair at a time. Turning down Volume should mute the main output while Pre-volume continues. Pre-volume bypasses the rack and is a DAW audio signal.
 
 Report macOS and FL Studio versions, sample rate, buffer size, plugin scan result, saved-state result and any errors. Juno model and connection are useful if testing MIDI.
 

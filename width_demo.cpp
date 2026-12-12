@@ -5,7 +5,8 @@ int main() {
   constexpr int step = 5625;
   for (bool adjust : {false, true})
     for (int shape : {1, 4}) {
-      Engine e(48000, adjust && shape == 4 ? .15234375f : .155f);
+      Engine e(48000, .155f);
+      e.offsetPulses = adjust;
       e.factor = 4;
       e.candidate = 1;
       e.wave = shape;
@@ -26,11 +27,6 @@ int main() {
       e.spacingMs = -117.1875f;
       e.delay = .12f;
       e.feedback = .27f;
-      if (adjust && shape == 1) {
-        e.fmSource[0] = 5;
-        e.external[0] = 1;
-        e.pulseDepth[0] = .0046f;
-      }
       int notes[]{42, 49, 57, 56, 54, 42, 45, 52, 49, 42};
       int starts[]{0, 3, 6, 9, 12, 16, 19, 22, 25, 27};
       for (int n = 0; n < 32 * step; n++) {

@@ -207,6 +207,12 @@ State::ParameterLayout parameters() {
       result.add(std::make_unique<AudioParameterChoice>(id, signalName(i),
                                                         signalOptions(i), 0));
   }
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"offsetPulses", 16}, "Offset square and pulse", false));
+  for (int i = 0; i < 4; i++)
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{osc(i) + "PWMSource", 16},
+        "Osc " + String(i + 1) + " PWM source", pwmChoices, 0));
   return result;
 }
 class Instrument final : public AudioProcessor {
@@ -241,6 +247,7 @@ public:
   std::array<std::atomic<float> *, 16> signals{};
   std::array<std::atomic<float> *, 14> utilities{};
   std::array<std::atomic<float> *, 7> mix{};
+  std::array<std::atomic<float> *, 5> pulseOptions{};
   std::atomic<float> *fxOn = nullptr;
   MidiBridge bridge;
   std::atomic<int> meter{0};
@@ -253,7 +260,11 @@ public:
                 .withOutput("Osc 3 + 4", AudioChannelSet::stereo(), false)
                 .withOutput("Delay", AudioChannelSet::stereo(), false)
                 .withOutput("VCF 1 + 2", AudioChannelSet::stereo(), false)
-                .withOutput("Mixer", AudioChannelSet::stereo(), false)) {
+                .withOutput("Mixer", AudioChannelSet::stereo(), false)
+                .withOutput("Pre-volume", AudioChannelSet::stereo(), false)) {
+    pulseOptions[0] = state.getRawParameterValue("offsetPulses");
+    for (int i = 0; i < 4; i++)
+      pulseOptions[1 + i] = state.getRawParameterValue(osc(i) + "PWMSource");
     for (int i = 0; i < 16; i++)
       fx[i] = state.getRawParameterValue(fxDials[i].id);
     for (int i = 0; i < 7; i++)
@@ -497,6 +508,7 @@ public:
     e.res = val(1);
     e.spacing = val(2);
     e.drive = val(3);
+    e.offsetPulses = pulseOptions[0]->load() > .5f;
     e.pitchVariance = mix[0]->load();
     e.drift += mix[1]->load();
     e.noiseHighPass = mix[3]->load();
@@ -505,9 +517,14 @@ public:
     for (int i = 0; i < 4; ++i) {
       auto &route = audioRoute[i];
       e.mixerSource[i] = int(route[0]->load());
+      e.pwmSource[i] = int(pulseOptions[1 + i]->load());
       e.fmSource[i] = int(route[1]->load());
       e.gainSource[i] = int(route[2]->load());
       e.fmHz[i] = route[3]->load();
+      // Host normalization can round the midpoint of the bipolar range off
+      // zero.
+      if (std::abs(e.fmHz[i]) < .001f)
+        e.fmHz[i] = 0;
       e.pulseDepth[i] = route[4]->load();
       e.gainDepth[i] = route[5]->load();
       auto &row = bank[i];
@@ -556,8 +573,8 @@ public:
     auto *l = buffer.getWritePointer(0);
     auto *r = buffer.getWritePointer(1);
     bool external = getTotalNumInputChannels() == 2;
-    std::array<float *, 10> taps{};
-    for (int bus = 1; bus < 6; bus++)
+    std::array<float *, 12> taps{};
+    for (int bus = 1; bus < 7; bus++)
       if (getChannelCountOfBus(false, bus) == 2)
         for (int ch = 0; ch < 2; ch++) {
           int index = getChannelIndexInProcessBlockBuffer(false, bus, ch);
@@ -571,12 +588,13 @@ public:
         e.external = external ? std::array<float, 2>{l[pos], r[pos]}
                               : std::array<float, 2>{};
         auto x = e.tick();
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < 12; i++)
           if (taps[i])
-            taps[i][pos] = .25f * (i < 4   ? e.oscTap[i]
-                                   : i < 6 ? e.delayTap[i - 4]
-                                   : i < 8 ? e.vcfTap[i - 6]
-                                           : e.mixTap);
+            taps[i][pos] = i >= 10 ? .35f * e.preVolume[i - 10]
+                                   : .25f * (i < 4   ? e.oscTap[i]
+                                             : i < 6 ? e.delayTap[i - 4]
+                                             : i < 8 ? e.vcfTap[i - 6]
+                                                     : e.mixTap);
         l[pos] = .35f * x[0];
         r[pos] = .35f * x[1];
         rack->process(l[pos], r[pos], target, powered);

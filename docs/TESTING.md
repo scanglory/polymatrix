@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.21.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.22.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -14,6 +14,12 @@ Setup downloads pinned test tools into build/qa. Repeat only the second command 
 A separate test measures oscillator 2 over a held bass, using the first 8 ms rolling RMS drop below half the pre-release reference. Each result subtracts the zero-hold baseline at that sample rate, with 2 ms tolerance. It also checks arpeggiator sustain pedal release and replacement of a latched pitch. A [community firmware report](https://github.com/benjamindehli/matriarch-firmware-fixes) motivated the 5, 50 and 125 ms probes. Those settings are experimental. We have no measurements from a physical unit.
 
 [Delay timing tests](../evidence/delay-host.txt) send a note at 50 ms, use a tapped 90 BPM clock, then check onsets at 383.33 and 1050 ms. The VST3 is reloaded from its serialized state with a different buffer size. The complete stereo renders must match sample for sample.
+
+[Width tests](../evidence/width-host.txt) compare two pulse-width profiles with concurrent FM and PWM. A saw serves as a negative control. The [patch study](../evidence/patchbook-host.txt) combines wheel modulation of pitch and filter cutoff with LFO rate modulation, inspired by performance notes on pages 11 and 14 of the [Moog Dark Patchbook](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Dark_Patchbook.pdf). It checks whether those techniques work together in the plugin, using an original patch at 128 BPM.
+
+For the external processing test, run the package script. It combines the original After Hours drum stems and feeds them to the two VCF inputs. The main pair at unity and the pre-volume pair must match exactly. The host repeats the render with Volume at zero and a different buffer size. The main pair must be silent and the pre-volume pair must match the first render. See [external check](../ExternalCheck.h).
+
+The [native stress check](../evidence/width-stress.txt) automates extreme input combinations while hard sync runs. Rebuild it with `clang++ -O2 -std=c++20 -fsanitize=address,undefined width_stress.cpp -o build/width_stress` and execute `build/width_stress`. It checks finite outputs and unity routing. See [the separate harmonic sweep](SAMPLED-REFERENCES.md) for spectral comparisons.
 
 ## Compare a Matriarch
 

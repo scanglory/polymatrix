@@ -1,0 +1,9 @@
+44100 Square offset difference RMS 0.002543 independent FM/PWM, 127/512 and recall PASS
+44100 Pulse offset difference RMS 0.001579 independent FM/PWM, 127/512 and recall PASS
+44100 Saw offset difference RMS 0.0 independent FM/PWM, 127/512 and recall PASS
+48000 Square offset difference RMS 0.0025429 independent FM/PWM, 127/512 and recall PASS
+48000 Pulse offset difference RMS 0.0015788 independent FM/PWM, 127/512 and recall PASS
+48000 Saw offset difference RMS 0.0 independent FM/PWM, 127/512 and recall PASS
+96000 Square offset difference RMS 0.0025379 independent FM/PWM, 127/512 and recall PASS
+96000 Pulse offset difference RMS 0.0015769 independent FM/PWM, 127/512 and recall PASS
+96000 Saw offset difference RMS 0.0 independent FM/PWM, 127/512 and recall PASS

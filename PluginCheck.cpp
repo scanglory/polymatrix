@@ -6,6 +6,7 @@ void check(bool pass, const char *label) {
   if (!pass)
     throw std::runtime_error(label);
 }
+#include "ExternalCheck.h"
 #include "TrapCheck.h"
 void checkSequenceEditor();
 void checkRack();
@@ -94,6 +95,10 @@ int main(int argc, char **argv) try {
   manager.addFormat(std::move(format));
   std::cout << "Found " << list[0]->name << " " << list[0]->version
             << std::endl;
+  if (argc == 3 && String(argv[2]) == "external") {
+    externalCheck(manager, *list[0]);
+    return 0;
+  }
   if (argc == 3 && (String(argv[2]) == "trap" || String(argv[2]) == "atlanta" ||
                     String(argv[2]) == "rack" || String(argv[2]) == "cv" ||
                     String(argv[2]) == "plain" || String(argv[2]) == "steps" ||
@@ -407,6 +412,21 @@ int main(int argc, char **argv) try {
           return play(*custom);
         };
         check(pulse(.5f) != pulse(.62f), "individual PWM");
+        auto separate = [&](float fm, float pwm, float hz) {
+          custom = create();
+          adjust("Wave", 1);
+          adjust(label + " mod source", fm);
+          adjust(label + " PWM source", pwm);
+          adjust(label + " pulse depth", .62f);
+          adjust(label + " linear FM", hz);
+          return play(*custom);
+        };
+        auto linked = separate(.875f, 0, .5f);
+        check(linked == separate(0, 8.f / 9, .5f) &&
+                  linked != separate(.875f, 1, .5f),
+              "PWM source isolation");
+        check(separate(.875f, 1, .56f) != separate(0, 1, .56f),
+              "independent FM source");
       }
       custom = create();
       adjust("Osc 2 input", 1.f / 7);
@@ -423,7 +443,7 @@ int main(int argc, char **argv) try {
       custom = create();
       custom->releaseResources();
       auto layout = custom->getBusesLayout();
-      check(layout.inputBuses.size() == 1 && layout.outputBuses.size() == 6,
+      check(layout.inputBuses.size() == 1 && layout.outputBuses.size() == 7,
             "VST3 bus count");
       layout.inputBuses.getReference(0) = AudioChannelSet::stereo();
       for (auto &bus : layout.outputBuses)
@@ -432,9 +452,9 @@ int main(int argc, char **argv) try {
       custom->prepareToPlay(rate, 512);
       for (int i = 1; i <= 4; i++)
         adjust("Osc " + String(i) + " input", i == 1 ? 5.f / 7 : 1.f);
-      AudioBuffer<float> routedBlock(12, 512);
+      AudioBuffer<float> routedBlock(14, 512);
       MidiBuffer midiIn;
-      float peaks[12]{};
+      float peaks[14]{};
       for (int block = 0; block < 55; block++) {
         routedBlock.clear();
         midiIn.clear();
@@ -445,10 +465,15 @@ int main(int argc, char **argv) try {
             routedBlock.setSample(0, j,
                                   .25f * std::sin(.08f * (j + block * 512)));
         custom->processBlock(routedBlock, midiIn);
+        for (int ch = 0; ch < 2; ch++)
+          for (int j = 0; j < 512; j++)
+            check(routedBlock.getSample(ch, j) ==
+                      routedBlock.getSample(ch + 12, j),
+                  "pre-volume unity");
         if (block < 3)
           check(routedBlock.getMagnitude(0, 0, 512) < 1e-7,
                 "external bus leak");
-        for (int ch = 0; ch < 12; ch++)
+        for (int ch = 0; ch < 14; ch++)
           peaks[ch] = std::max(peaks[ch], routedBlock.getMagnitude(ch, 0, 512));
       }
       for (float peak : peaks)

@@ -10,10 +10,11 @@ const StringArray unisonOptions{"Use Flow allocation", "Paired",
                                 "Update + recall"};
 struct MixPanel final : Component {
   ComboBox model, unison;
+  ToggleButton offset{"Offset square & pulse"};
   ToggleButton expand{"Expand synced range to 24 st"};
   State::ComboBoxAttachment modelLink;
   std::unique_ptr<State::ComboBoxAttachment> unisonLink;
-  State::ButtonAttachment expandLink;
+  State::ButtonAttachment expandLink, offsetLink;
   Slider gateHold;
   std::array<Slider, 5> dials;
   std::vector<std::unique_ptr<State::SliderAttachment>> links;
@@ -27,8 +28,10 @@ struct MixPanel final : Component {
   MixPanel(State &s)
       : modelLink(s, "mixerCurve", fill(model)),
         expandLink(s, "syncExpand", expand),
+        offsetLink(s, "offsetPulses", offset),
         drive(s.getRawParameterValue("drive")) {
     addAndMakeVisible(model);
+    addAndMakeVisible(offset);
     addAndMakeVisible(gateHold);
     gateHold.setTitle("Mixer gate hold");
     gateHold.setSliderStyle(Slider::LinearHorizontal);
@@ -86,6 +89,7 @@ struct MixPanel final : Component {
     }
   }
   void resized() override {
+    offset.setBounds(24, 244, 220, 32);
     model.setBounds(27, 40, 210, 34);
     gateHold.setBounds(680, 241, 244, 31);
     for (int i = 0; i < 5; i++)
@@ -113,11 +117,11 @@ struct MixPanel final : Component {
       text(names[i], dials[i].getX(), 52, 124, ink);
     text("Mixer gate hold", 664, 211, 276, mint);
     g.setColour(base);
-    g.fillRoundedRectangle(18, 90, 228, 145, 6);
+    g.fillRoundedRectangle(18, 86, 228, 125, 6);
     g.setColour(ink.withAlpha(.16f));
     for (int i = -2; i <= 2; i++) {
-      g.drawHorizontalLine(162 + i * 30, 23, 241);
-      g.drawVerticalLine(132 + i * 49, 96, 229);
+      g.drawHorizontalLine(148 + i * 26, 23, 241);
+      g.drawVerticalLine(132 + i * 49, 91, 206);
     }
     Path path;
     for (int i = -108; i <= 108; i++) {
@@ -125,12 +129,12 @@ struct MixPanel final : Component {
       float y = model.getSelectedId() == 2 ? MixerModel::bus(v, shown)
                                            : std::tanh(.34f * v * shown);
       if (i == -108)
-        path.startNewSubPath(132 + i, 162 - 64 * y);
+        path.startNewSubPath(132 + i, 148 - 56 * y);
       else
-        path.lineTo(132 + i, 162 - 64 * y);
+        path.lineTo(132 + i, 148 - 56 * y);
     }
     g.setColour(gold);
     g.strokePath(path, PathStrokeType(2.2f));
-    text("Bus response at " + String(shown, 2) + "x", 0, 244, 264, ink);
+    text("Bus response at " + String(shown, 2) + "x", 0, 214, 264, ink);
   }
 };

@@ -1,0 +1,3 @@
+44100 Hz width automation, extreme FM + PWM, hard sync chain and pre-volume unity PASS peak 0.339237
+48000 Hz width automation, extreme FM + PWM, hard sync chain and pre-volume unity PASS peak 0.318237
+96000 Hz width automation, extreme FM + PWM, hard sync chain and pre-volume unity PASS peak 0.296938

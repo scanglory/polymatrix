@@ -38,6 +38,10 @@ struct Engine {
   std::array<bool, 2> gateHigh{};
   std::array<float, 2> droneCV{};
   float separateFeedback = 0;
+  bool offsetPulses = false;
+  float widthBlend = 0;
+  std::array<int, 4> pwmSource{};
+  std::array<float, 2> preVolume{};
   Matrix matrix;
   std::array<int, 4> mixerSource{}, fmSource{}, gainSource{};
   std::array<float, 4> fmHz{}, pulseDepth{}, gainDepth{}, oscTap{};
@@ -456,6 +460,9 @@ struct Engine {
     float coloredInput = MixerModel::taper(noiseLevel) * noiseInput + ext;
     const float inputGain =
         0.34f * smooth(pre, drive) * std::exp2(3 * patch[5]);
+    float bias = smooth(widthBlend, offsetPulses ? 1.f : 0.f);
+    if (std::abs(bias - float(offsetPulses)) < .0001f)
+      bias = widthBlend = float(offsetPulses);
     auto source = [&]() noexcept {
       float sum = noiseSample, colored = coloredInput;
       std::array<float, 4> current{};
@@ -481,9 +488,12 @@ struct Engine {
           inc = std::clamp(inc + (modulator - fmDC[i]) * fmAmount[i] * dt / os,
                            1.e-7f / os, .45f / os);
         }
-        float offsetWidth =
-            std::clamp(motion.width + modulator * widthAmount[i], -.45f, .45f);
-        float duty = std::clamp(pulseWidth + offsetWidth, .05f, .95f);
+        float pwm = pwmSource[i] ? input(pwmSource[i] - 1) : modulator;
+        float shift =
+            std::clamp(motion.width + pwm * widthAmount[i], -.45f, .45f);
+        float offsetWidth = std::clamp(shift + bias * .0046f, -.45f, .45f);
+        float duty =
+            std::clamp(pulseWidth - bias * .00265625f + shift, .05f, .95f);
         float p = static_cast<float>(phase[i]),
               q = p < 0.5f ? p + 0.5f : p - 0.5f;
         float edge = blep(p, inc);
@@ -676,6 +686,7 @@ struct Engine {
       outputDC[ch] += tau * 7 * dt * (out[ch] - outputDC[ch]);
       if (blend != 0)
         out[ch] -= blend * outputDC[ch];
+      preVolume[ch] = out[ch];
       out[ch] *= gainOut;
     }
     first = false;

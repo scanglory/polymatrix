@@ -10,13 +10,22 @@ const char *const audioSuffix[]{"Input", "Source", "GainCV",
                                 "FM",    "PWM",    "CVDepth"};
 const char *const audioLabels[]{" input",     " mod source",  " gain source",
                                 " linear FM", " pulse depth", " gain depth"};
+const StringArray pwmChoices{"Follow FM", "Off",    "Osc 1",      "Osc 2",
+                             "Osc 3",     "Osc 4",  "External L", "External R",
+                             "Main LFO",  "Aux LFO"};
 struct AudioPanel final : Component {
   std::array<ComboBox, 12> choices;
+  std::array<ComboBox, 4> pwm;
   std::array<Slider, 16> knobs;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
   std::vector<std::unique_ptr<State::SliderAttachment>> bindings;
   AudioPanel(State &s) {
     for (int i = 0; i < 4; i++) {
+      addAndMakeVisible(pwm[i]);
+      pwm[i].setTitle("Osc " + String(i + 1) + " PWM source");
+      pwm[i].addItemList(pwmChoices, 1);
+      combos.push_back(std::make_unique<State::ComboBoxAttachment>(
+          s, osc(i) + "PWMSource", pwm[i]));
       for (int j = 0; j < 3; j++) {
         auto &box = choices[3 * i + j];
         auto id = osc(i) + audioSuffix[j];
@@ -56,35 +65,37 @@ struct AudioPanel final : Component {
   void resized() override {
     for (int i = 0; i < 4; i++) {
       int y = 30 + 63 * i;
-      choices[i * 3].setBounds(415, y + 11, 153, 35);
-      choices[i * 3 + 1].setBounds(55, y + 11, 142, 35);
-      choices[i * 3 + 2].setBounds(575, y + 11, 148, 35);
+      choices[i * 3].setBounds(461, y + 11, 118, 35);
+      choices[i * 3 + 1].setBounds(44, y + 11, 120, 35);
+      choices[i * 3 + 2].setBounds(586, y + 11, 120, 35);
+      pwm[i].setBounds(247, y + 11, 124, 35);
       for (int j = 0; j < 4; j++)
-        knobs[4 * i + j].setBounds(j < 2 ? 203 + 101 * j : 728 + 100 * (j - 2),
-                                   y, 98, 60);
+        knobs[4 * i + j].setBounds(j < 2 ? 165 + 207 * j : 712 + 110 * (j - 2),
+                                   y, j < 2 ? 78 : 108, 60);
     }
   }
   void paint(Graphics &g) override {
-    faceplate(g, {0, 0, 404, 286});
-    faceplate(g, {411, 0, 529, 286});
+    faceplate(g, {0, 0, 454, 286});
+    faceplate(g, {458, 0, 482, 286});
     auto label = [&](String name, int x, int y, int w, Colour c) {
       g.setFont(FontOptions(14, Font::bold));
       g.setColour(c);
       g.drawText(name, x, y, w, 20, Justification::centred);
     };
-    label("Osc", 6, 5, 45, ink);
-    label("Mod source", 55, 5, 142, violet);
-    label("Linear FM", 203, 5, 98, violet);
-    label("Width", 304, 5, 98, violet);
-    label("Mixer input", 415, 5, 153, gold);
-    label("Gain source", 575, 5, 148, gold);
-    label("Depth", 728, 5, 98, gold);
-    label("Level", 828, 5, 98, gold);
+    label("Osc", 2, 5, 40, ink);
+    label("FM source", 44, 5, 120, violet);
+    label("Linear FM", 165, 5, 78, violet);
+    label("PWM source", 247, 5, 124, violet);
+    label("Width", 372, 5, 78, violet);
+    label("Mixer input", 461, 5, 118, gold);
+    label("Gain source", 586, 5, 120, gold);
+    label("Depth", 712, 5, 108, gold);
+    label("Level", 822, 5, 108, gold);
     for (int i = 0; i < 4; i++) {
-      label(String(i + 1), 6, 47 + 63 * i, 45, ink);
+      label(String(i + 1), 2, 47 + 63 * i, 40, ink);
       g.setColour(base);
-      g.drawHorizontalLine(28 + 63 * i, 9, 397);
-      g.drawHorizontalLine(28 + 63 * i, 420, 928);
+      g.drawHorizontalLine(28 + 63 * i, 9, 448);
+      g.drawHorizontalLine(28 + 63 * i, 465, 928);
     }
   }
 };

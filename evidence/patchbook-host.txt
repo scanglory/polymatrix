@@ -1,0 +1,3 @@
+Cross-modulation stereo RMS difference [0.014391 0.039489]
+Mod wheel stereo RMS difference [0.025454 0.035193]
+128 BPM, concurrent FM and PWM, modulated auxiliary LFO, wheel, identical 127/512 frames PASS

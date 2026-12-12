@@ -1,19 +1,19 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.21,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.22,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
-Oscillator 1,Lin FM,In,AC,Frequency modulation,Audio source selector shared with PWM,16-17
-Oscillator 1,PWM,In,CV,Square and pulse duty,Audio source selector shared with FM,16-17
+Oscillator 1,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
+Oscillator 1,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
 Oscillator 1,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
 Oscillator 2,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
-Oscillator 2,Lin FM,In,AC,Frequency modulation,Audio source selector shared with PWM,16-17
-Oscillator 2,PWM,In,CV,Square and pulse duty,Audio source selector shared with FM,16-17
+Oscillator 2,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
+Oscillator 2,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
 Oscillator 2,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
 Oscillator 3,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
-Oscillator 3,Lin FM,In,AC,Frequency modulation,Audio source selector shared with PWM,16-17
-Oscillator 3,PWM,In,CV,Square and pulse duty,Audio source selector shared with FM,16-17
+Oscillator 3,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
+Oscillator 3,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
 Oscillator 3,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
 Oscillator 4,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
-Oscillator 4,Lin FM,In,AC,Frequency modulation,Audio source selector shared with PWM,16-17
-Oscillator 4,PWM,In,CV,Square and pulse duty,Audio source selector shared with FM,16-17
+Oscillator 4,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
+Oscillator 4,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
 Oscillator 4,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
 Mixer,Noise,In,Audio,Replaces noise,I/O source through Noise level,19-20
 Mixer,Osc 1,In,Audio,Replaces oscillator 1,Audio input selector,19-20
@@ -73,8 +73,8 @@ Arp/Seq,Rate / Div,In,CV,Rate or clock division,Arp speed route for internal clo
 Arp/Seq,Velocity,Out,CV,Step velocity,Step source in More routes,48-49
 Arp/Seq,CV,Out,CV,Step pitch,Step source in More routes,48-49
 Arp/Seq,Gate,Out,Gate,Step duration,Step source in More routes,48-49
-Rear audio,Euro L,Out,Audio,Pre-volume left,No independent tap,55
-Rear audio,Euro R,Out,Audio,Pre-volume right,No independent tap,55
+Rear audio,Euro L,Out,Audio,Pre-volume left,Optional Pre-volume stereo bus,55
+Rear audio,Euro R,Out,Audio,Pre-volume right,Optional Pre-volume stereo bus,55
 Rear delay,Delay L,Out,Audio,Wet left,Optional delay bus,56
 Rear delay,Delay R,Out,Audio,Wet right,Optional delay bus,56
 Rear delay,Sync,In,Clock,External timing,Input L or R rising edges at one pulse per quarter,56

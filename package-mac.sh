@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-name=Bentriarch-0.21.0-Apple-Silicon
+name=Bentriarch-0.22.0-Apple-Silicon
 stage=$(mktemp -d build/package.XXXXXX)
 folder="$stage/$name"
 mkdir "$folder"
@@ -21,6 +21,17 @@ cp "build/trap/Night Shift.wav" "build/trap/Sync comparison.wav" "$folder/"
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" atlanta > "$stage/atlanta.log"
 .venv/bin/python atlanta_mix.py >> "$stage/atlanta.log"
 cp "$stage/atlanta.log" evidence/atlanta.txt
+.venv/bin/python external_compare.py input
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" external > "$stage/external.log"
+.venv/bin/python external_compare.py output >> "$stage/external.log"
+cp "$stage/external.log" evidence/external.txt
+cp build/External-Drums.wav "$folder/"
+clang++ -std=c++20 -O3 width_demo.cpp -o build/width
+build/width >build/width.f32
+.venv/bin/python width_compare.py > "$stage/width.log"
+.venv/bin/python blind_test.py build/Width-Stock.wav build/Width-Experiment.wav build/Width-ABX.html >> "$stage/width.log"
+cp "$stage/width.log" evidence/width.txt
+cp build/Width.wav build/Width-ABX.html "$folder/"
 for mode in plain steps; do
   build/PluginCheck_artefacts/Release/PluginCheck "$plugin" "$mode" >> "$stage/steps.log"
 done
