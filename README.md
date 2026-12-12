@@ -1,8 +1,10 @@
-# Bentriarch Sound Lab · PM0.17 · 2026-12-12
+# Bentriarch Sound Lab · PM0.18 · 2026-12-12
 
-## Bentriarch 0.17 · Apple Silicon
+## Bentriarch 0.18 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.17.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.18.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+
+In Mix, use Unison to choose paired voicing for Duo or Four notes. Update redistributes remaining notes when a key lifts. Recall allows an older, still-held key to return after a steal. Choose Use Flow allocation for the existing modes. [Voice tests](evidence/unison.txt) · [Reference MIDI and recording instructions](build/Bentriarch-Reference.zip)
 
 [Mixer and tuning comparison](build/Mixer-and-tuning.wav) · [Mix panel](build/Mix.png) · [Controls and measurements](docs/MIXER.md)
 

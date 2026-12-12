@@ -59,3 +59,5 @@ build/cv_test > evidence/cv.txt
 clang++ -std=c++20 -O3 mixer_test.cpp -o build/mixer_test
 build/mixer_test > evidence/mixer.txt
 .venv/bin/python test_mixer_capture.py > evidence/mixer-capture.txt
+clang++ -std=c++20 -O3 unison_test.cpp -o build/unison_test
+build/unison_test > evidence/unison.txt

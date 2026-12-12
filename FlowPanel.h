@@ -104,7 +104,11 @@ struct FlowPanel final : Component {
         std::make_unique<State::ButtonAttachment>(state, "extended", longTimes);
     update(0);
   }
-  void update(int ms) {
+  void update(int ms, bool paired = false) {
+    if (poly.isVisible() == paired) {
+      poly.setVisible(!paired);
+      repaint();
+    }
     bool linked = menus[1].getSelectedId() == 1;
     bool sync = menus[4].getSelectedId() > 1;
     dials[0].setVisible(!linked);
@@ -154,6 +158,8 @@ struct FlowPanel final : Component {
       label("to Res 1", ink, 6, 198, 99);
     }
     auto baseTime = syncedMs > 0 ? float(syncedMs) : float(dials[6].getValue());
+    if (!poly.isVisible())
+      label("Unison in Mix", gold, 461, 253, 154);
     label("L  " +
               String(std::clamp(baseTime + float(dials[7].getValue()), 35.f,
                                 780.f),

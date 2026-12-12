@@ -251,6 +251,22 @@ int main(int argc, char **argv) try {
                 << " sample-identical PASS" << std::endl;
     }
     custom = create();
+    adjust("Paraphonic unison", .25f);
+    MemoryBlock pairedState;
+    custom->getStateInformation(pairedState);
+    auto paired = play(*custom);
+    check(paired != normal, "unison selector inactive");
+    custom = create();
+    custom->setStateInformation(pairedState.getData(),
+                                int(pairedState.getSize()));
+    check(play(*custom) == paired, "unison recall");
+    custom = create();
+    adjust("Paraphonic unison", .5f);
+    check(play(*custom) != paired, "release update inactive");
+    std::cout << rate
+              << " Hz paired voicing, release update and state recall PASS"
+              << std::endl;
+    custom = create();
     adjust("Mixer curve", 1);
     auto colored = play(*custom);
     check(colored != normal, "mixer model inactive");

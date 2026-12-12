@@ -165,6 +165,8 @@ struct Engine {
       assign();
   }
   bool voiceActive(int i) const noexcept {
+    if (paired())
+      return assigned[i] >= 0;
     return !allocation || voicesMode == 1 ||
            assigned[voicesMode == 2 ? i / 2 : i] >= 0;
   }
@@ -191,7 +193,7 @@ struct Engine {
     noteVariation[midi] =
         pitchVariance * (float(tuningSeed >> 8) / 8388608.f - 1);
     erase(midi);
-    if (allocation && voicesMode > 1) {
+    if (allocation && voicesMode > 1 && !paired()) {
       if (!held) {
         assigned.fill(-1);
         if ((allocation - 1) % 3 != 1)
@@ -200,6 +202,8 @@ struct Engine {
       allocate(midi);
     }
     notes[held++] = midi;
+    if (paired())
+      pairPress(midi);
     assign(held > 1);
   }
   void off(int midi) noexcept {
@@ -207,7 +211,9 @@ struct Engine {
       return;
     erase(midi);
     if (held) {
-      if (allocation && voicesMode > 1)
+      if (paired())
+        pairLift(midi);
+      else if (allocation && voicesMode > 1)
         for (int &key : assigned)
           if (key == midi) {
             key = -1;
@@ -675,6 +681,70 @@ private:
   }
   int allocation = 0, rotation = 0;
   std::array<int, 4> assigned{-1, -1, -1, -1};
+  bool paired() const noexcept { return allocation >= 7 && voicesMode > 1; }
+  // Keep sounding slots separate from the held-key stack. This prevents
+  // a stolen pitch from returning when release restoration is disabled.
+  void distribute(const std::array<int, 4> &keys, int n) noexcept {
+    if (n == 0)
+      assigned.fill(-1);
+    else if (n == 1)
+      assigned.fill(keys[0]);
+    else if (n == 2)
+      assigned = {keys[0], keys[0], keys[1], keys[1]};
+    else if (n == 3)
+      assigned = {keys[0], keys[0], keys[2], keys[1]};
+    else
+      assigned = keys;
+  }
+  std::array<int, 4> sounding(int &n) const noexcept {
+    std::array<int, 4> keys{};
+    n = 0;
+    for (int i = 0; i < held && n < 4; i++) {
+      if (std::find(assigned.begin(), assigned.end(), notes[i]) !=
+          assigned.end())
+        keys[n++] = notes[i];
+    }
+    return keys;
+  }
+  void pairPress(int midi) noexcept {
+    if (held == 1) {
+      assigned.fill(midi);
+      return;
+    }
+    int n;
+    auto keys = sounding(n);
+    if (std::find(keys.begin(), keys.begin() + n, midi) != keys.begin() + n)
+      return;
+    if (n < voicesMode) {
+      keys[n++] = midi;
+      distribute(keys, n);
+      return;
+    }
+    // At capacity replace the oldest still-sounding key in place.
+    for (auto &slot : assigned)
+      if (slot == keys[0])
+        slot = midi;
+  }
+  void pairLift(int midi) noexcept {
+    if (std::find(assigned.begin(), assigned.end(), midi) == assigned.end())
+      return;
+    int restore = -1;
+    if (allocation >= 9)
+      for (int i = held - 1; i >= 0; i--)
+        if (std::find(assigned.begin(), assigned.end(), notes[i]) ==
+            assigned.end()) {
+          restore = notes[i];
+          break;
+        }
+    for (int &slot : assigned)
+      if (slot == midi)
+        slot = restore;
+    if (allocation == 8 || allocation == 10) {
+      int n;
+      auto keys = sounding(n);
+      distribute(keys, n);
+    }
+  }
   void allocate(int midi) noexcept {
     for (int key : assigned)
       if (key == midi)
@@ -704,6 +774,13 @@ private:
   void rebuildSlots() noexcept {
     rotation = 0;
     assigned.fill(-1);
+    if (paired()) {
+      std::array<int, 4> keys{};
+      int n = std::min(held, voicesMode);
+      std::copy_n(notes.begin() + held - n, n, keys.begin());
+      distribute(keys, n);
+      return;
+    }
     if (allocation && voicesMode > 1)
       for (int j = 0; j < held; j++)
         allocate(notes[j]);
@@ -717,7 +794,7 @@ private:
       if (!voiceActive(i))
         continue;
       float target = allocation && voicesMode > 1
-                         ? assigned[voicesMode == 2 ? i / 2 : i]
+                         ? assigned[voicesMode == 2 && !paired() ? i / 2 : i]
                          : notes[held - voices + slot];
       if (!played || target != pitch[i] || (!connected && legatoGlide)) {
         remainingGlide[i] = played && (!legatoGlide || connected)

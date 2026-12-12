@@ -5,10 +5,14 @@ constexpr Detail mixDials[] = {
     {"tuneSpan", "Tune span", 0, 24, 12, 1},
     {"noiseHP", "Noise high pass", 0, 12000, 0, .28f},
     {"instrument", "Instrument level", 0, 1, 0, 1}};
+const StringArray unisonOptions{"Use Flow allocation", "Paired",
+                                "Paired + update", "Paired + recall",
+                                "Update + recall"};
 struct MixPanel final : Component {
-  ComboBox model;
+  ComboBox model, unison;
   ToggleButton expand{"Expand synced range to 24 st"};
   State::ComboBoxAttachment modelLink;
+  std::unique_ptr<State::ComboBoxAttachment> unisonLink;
   State::ButtonAttachment expandLink;
   std::array<Slider, 5> dials;
   std::vector<std::unique_ptr<State::SliderAttachment>> links;
@@ -24,6 +28,11 @@ struct MixPanel final : Component {
         expandLink(s, "syncExpand", expand),
         drive(s.getRawParameterValue("drive")) {
     addAndMakeVisible(model);
+    unison.setTitle("Paraphonic unison");
+    unison.addItemList(unisonOptions, 1);
+    addAndMakeVisible(unison);
+    unisonLink =
+        std::make_unique<State::ComboBoxAttachment>(s, "unison", unison);
     addAndMakeVisible(expand);
     model.onChange = [this] { repaint(); };
     shown = drive->load();
@@ -67,7 +76,8 @@ struct MixPanel final : Component {
     for (int i = 0; i < 5; i++)
       dials[i].setBounds((i < 3 ? 279 + 125 * i : 670 + 130 * (i - 3)), 79, 124,
                          126);
-    expand.setBounds(334, 225, 282, 34);
+    expand.setBounds(334, 204, 282, 34);
+    unison.setBounds(396, 242, 240, 33);
   }
   void paint(Graphics &g) override {
     faceplate(g, {0, 0, 264, 286});
@@ -79,6 +89,7 @@ struct MixPanel final : Component {
       g.drawText(t, x, y, w, 24, Justification::centred);
     };
     text("MIXER CURVE", 0, 7, 264, gold);
+    text("Unison", 280, 246, 115, violet);
     text("OSCILLATOR TUNING", 272, 7, 384, violet);
     text("ADDITIONAL INPUTS", 664, 7, 276, mint);
     const char *names[] = {"Variance", "Drift", "Tune span", "Noise HP",

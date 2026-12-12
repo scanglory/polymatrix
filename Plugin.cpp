@@ -180,6 +180,8 @@ State::ParameterLayout parameters() {
       StringArray{"Symmetric", "Asymmetric"}, 0));
   result.add(std::make_unique<AudioParameterBool>(ParameterID{"syncExpand", 11},
                                                   "Expand sync range", false));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"unison", 12}, "Paraphonic unison", unisonOptions, 0));
   return result;
 }
 class Instrument final : public AudioProcessor {
@@ -199,6 +201,7 @@ public:
   std::array<std::atomic<float> *, 6> ar{};
   std::array<std::array<std::atomic<float> *, 6>, 4> audioRoute{};
   SequenceBank sequences;
+  std::atomic<float> *unison = nullptr;
   std::atomic<float> *allocation = nullptr;
   std::atomic<float> *wide = nullptr;
   std::atomic<float> *pattern = nullptr;
@@ -255,6 +258,7 @@ public:
       for (int j = 0; j < 6; j++)
         audioRoute[i][j] = state.getRawParameterValue(osc(i) + audioSuffix[j]);
     wide = state.getRawParameterValue("wide");
+    unison = state.getRawParameterValue("unison");
     allocation = state.getRawParameterValue("allocation");
     extended = state.getRawParameterValue("extended");
     legato = state.getRawParameterValue("legatoGlide");
@@ -483,7 +487,8 @@ public:
     int voices = 1 << std::clamp(int(val(9)), 0, 2);
     if (e.voiceLimit() != voices)
       e.setVoices(voices);
-    e.setAllocation(int(allocation->load()));
+    int pairedMode = int(unison->load());
+    e.setAllocation(pairedMode ? 6 + pairedMode : int(allocation->load()));
     e.arp.configure(e, int(pattern->load()) - 1, ar[3]->load() > .5f);
     bridge.drain(e);
     auto *l = buffer.getWritePointer(0);
@@ -700,7 +705,7 @@ struct Editor final : AudioProcessorEditor,
     if (controls.isVisible())
       controls.refreshTunes();
     if (routing.isVisible())
-      routing.update(synth.clockMs.load());
+      routing.update(synth.clockMs.load(), synth.unison->load() > 0);
     if (arpPanel.isVisible())
       arpPanel.update(synth.arpNote.load(), synth.arpHz.load());
     repaint(890, 0, 70, 65);

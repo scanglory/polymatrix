@@ -1,0 +1,8 @@
+2 voices, update 0, recall 0, note order, steals, release and 10000 transitions PASS
+2 voices, update 1, recall 0, note order, steals, release and 10000 transitions PASS
+2 voices, update 0, recall 1, note order, steals, release and 10000 transitions PASS
+2 voices, update 1, recall 1, note order, steals, release and 10000 transitions PASS
+4 voices, update 0, recall 0, note order, steals, release and 10000 transitions PASS
+4 voices, update 1, recall 0, note order, steals, release and 10000 transitions PASS
+4 voices, update 0, recall 1, note order, steals, release and 10000 transitions PASS
+4 voices, update 1, recall 1, note order, steals, release and 10000 transitions PASS
