@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.18 · 2026-12-12
+# Bentriarch Sound Lab · PM0.19 · 2026-12-12
 
-## Bentriarch 0.18 · Apple Silicon
+## Bentriarch 0.19 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.18.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.19.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+
+[Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
+
+Mix > Mixer gate hold keeps a released oscillator audible for up to 125 ms while another key remains held. Start with Four notes and Reset. The default is 0 ms.
 
 In Mix, use Unison to choose paired voicing for Duo or Four notes. Update redistributes remaining notes when a key lifts. Recall allows an older, still-held key to return after a steal. Choose Use Flow allocation for the existing modes. [Voice tests](evidence/unison.txt) · [Reference MIDI and recording instructions](build/Bentriarch-Reference.zip)
 
@@ -37,7 +41,7 @@ To regenerate the comparison, run PluginCheck against the same VST3 with each of
 After Hours is an original 128 BPM instrumental in F-sharp minor. The beat enters at 3.75 seconds. Rebuild with PluginCheck and the extra argument `atlanta`, then `.venv/bin/python atlanta_mix.py`. The test uses the loaded VST3 for all four pitched tracks and synthesizes the percussion separately.
 
 - **Mod** controls the main and auxiliary LFOs. Wheel min auditions modulation without hardware. Staircase samples the main triangle at the Arp clock. Velocity and channel pressure each drive a signed destination. Expression starts at zero. Ember scales the auxiliary rate and adds to the cutoff and width amounts.
-- **Arp** follows held keys. Run enables playback. Choose a sequence slot, press Record and release each chord to append it. Set Ratchet before entering a chord. Rest and Tie append steps. Back removes the final step after recording stops. The arrows page through eight steps. Stop recording and hold MIDI 60 for the original key or play another note to transpose. Closing the page disarms recording. The clock starts with the first note and uses host tempo with a 120 BPM fallback or a free rate.
+- **Arp** follows held keys. Hold latches a chord until you release all keys and play a replacement. With Run off, Hold sustains the keyboard. Tap at least twice to set tempo. Host restores DAW sync. Swing ranges from 22% to 78% with 50% straight. Repeat ends controls whether Forward / back plays each turning point twice. New steps save the last key velocity of each chord. Run enables playback. Choose a sequence slot, press Record and release each chord to append it. Set Ratchet before entering a chord. Rest and Tie append steps. Back removes the final step after recording stops. The arrows page through eight steps. Stop recording and hold MIDI 60 for the original key or play another note to transpose. Closing the page disarms recording. The clock starts with the first note and uses host tempo with a 120 BPM fallback or a free rate.
 - **Audio** routes oscillators or external stereo input to mixer channels and linear FM or width modulation. FM is a signed frequency offset with a positive lower frequency limit. The preceding oversample supplies feedback. Gain depth blends the selected control with unity, with negative polarity available. Optional extra stereo buses carry envelope-gated oscillator pairs and delay taps. Host support is required.
 - **Flow** adds Wide filter for 20 Hz to 20 kHz and low-pass self-oscillation at high resonance. Start with low volume. Stack all preserves old patches. Reset restarts rotation after all keys lift, Rotate continues it, First free uses the lowest free slot and recall variants restore stolen held notes.
 

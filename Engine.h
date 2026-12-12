@@ -151,6 +151,8 @@ struct Engine {
     }
   }
 
+  float gateHoldMs = 0;
+  std::array<int, 4> gateTail{};
   int voiceLimit() const noexcept { return voicesMode; }
   float duty() const noexcept { return pulseWidth; }
   const std::array<float, 4> &assignedPitches() const noexcept { return pitch; }
@@ -159,6 +161,7 @@ struct Engine {
   void setAllocation(int policy) noexcept {
     if (policy == allocation)
       return;
+    gateTail = {};
     allocation = policy;
     rebuildSlots();
     if (held)
@@ -173,6 +176,7 @@ struct Engine {
   void setVoices(int mode) noexcept {
     if (mode != 1 && mode != 2 && mode != 4)
       return;
+    gateTail = {};
     voicesMode = mode;
     rebuildSlots();
     if (held)
@@ -181,6 +185,8 @@ struct Engine {
   void on(int midi) noexcept {
     if (midi < 0 || midi > 127)
       return;
+    if (!held)
+      gateTail = {};
     if (!held || multiTrigger) {
       if (resetPhase && amp.stage == ADSR::idle)
         phase = {};
@@ -209,6 +215,9 @@ struct Engine {
   void off(int midi) noexcept {
     if (!held)
       return;
+    std::array<bool, 4> before{};
+    for (int i = 0; i < 4; i++)
+      before[i] = voiceActive(i);
     erase(midi);
     if (held) {
       if (paired())
@@ -227,7 +236,11 @@ struct Engine {
               }
           }
       assign();
+      for (int i = 0; i < 4; i++)
+        if (before[i] && !voiceActive(i))
+          gateTail[i] = int(std::lround(rate * gateHoldMs * .001));
     } else {
+      // Slots still ringing when the last key lifts share the VCA release.
       if (cv.trigger[1] == CV::keys)
         amp.stop(dt);
       if (cv.trigger[0] == CV::keys)
@@ -340,10 +353,15 @@ struct Engine {
       auto scale = gainSource[i] == 0 ? 1.f
                                       : 1.f - std::abs(amount) +
                                             amount * controls[gainSource[i]];
-      smooth(level[i], i < n && voiceActive(i) ? gain[i] * scale : 0.f);
-      smooth(taperedLevel[i], i < n && voiceActive(i)
-                                  ? MixerModel::taper(gain[i]) * scale
-                                  : 0.f);
+      bool active = voiceActive(i);
+      if (active)
+        gateTail[i] = 0;
+      bool audible = i < n && (active || gateTail[i] > 0);
+      if (held && gateTail[i] > 0)
+        --gateTail[i];
+      smooth(level[i], audible ? gain[i] * scale : 0.f);
+      smooth(taperedLevel[i],
+             audible ? MixerModel::taper(gain[i]) * scale : 0.f);
       smooth(fmAmount[i], fmHz[i]);
       smooth(widthAmount[i], pulseDepth[i]);
     }

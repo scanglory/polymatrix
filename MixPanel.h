@@ -14,6 +14,7 @@ struct MixPanel final : Component {
   State::ComboBoxAttachment modelLink;
   std::unique_ptr<State::ComboBoxAttachment> unisonLink;
   State::ButtonAttachment expandLink;
+  Slider gateHold;
   std::array<Slider, 5> dials;
   std::vector<std::unique_ptr<State::SliderAttachment>> links;
   std::atomic<float> *drive;
@@ -28,6 +29,19 @@ struct MixPanel final : Component {
         expandLink(s, "syncExpand", expand),
         drive(s.getRawParameterValue("drive")) {
     addAndMakeVisible(model);
+    addAndMakeVisible(gateHold);
+    gateHold.setTitle("Mixer gate hold");
+    gateHold.setSliderStyle(Slider::LinearHorizontal);
+    gateHold.setTextBoxStyle(Slider::TextBoxRight, false, 69, 22);
+    gateHold.setColour(Slider::textBoxOutlineColourId,
+                       Colours::transparentBlack);
+    gateHold.setColour(Slider::textBoxBackgroundColourId, base);
+    gateHold.setColour(Slider::trackColourId, mint);
+    links.push_back(
+        std::make_unique<State::SliderAttachment>(s, "gateHold", gateHold));
+    gateHold.setTextValueSuffix(" ms");
+    gateHold.setNumDecimalPlacesToDisplay(0);
+    gateHold.setDoubleClickReturnValue(true, 0);
     unison.setTitle("Paraphonic unison");
     unison.addItemList(unisonOptions, 1);
     addAndMakeVisible(unison);
@@ -73,6 +87,7 @@ struct MixPanel final : Component {
   }
   void resized() override {
     model.setBounds(27, 40, 210, 34);
+    gateHold.setBounds(680, 241, 244, 31);
     for (int i = 0; i < 5; i++)
       dials[i].setBounds((i < 3 ? 279 + 125 * i : 670 + 130 * (i - 3)), 79, 124,
                          126);
@@ -91,13 +106,12 @@ struct MixPanel final : Component {
     text("MIXER CURVE", 0, 7, 264, gold);
     text("Unison", 280, 246, 115, violet);
     text("OSCILLATOR TUNING", 272, 7, 384, violet);
-    text("ADDITIONAL INPUTS", 664, 7, 276, mint);
+    text("INPUTS & GATES", 664, 7, 276, mint);
     const char *names[] = {"Variance", "Drift", "Tune span", "Noise HP",
                            "Instrument"};
     for (int i = 0; i < 5; i++)
       text(names[i], dials[i].getX(), 52, 124, ink);
-    text("Noise source", 670, 222, 124, coral);
-    text("External L + R", 800, 222, 124, mint);
+    text("Mixer gate hold", 664, 211, 276, mint);
     g.setColour(base);
     g.fillRoundedRectangle(18, 90, 228, 145, 6);
     g.setColour(ink.withAlpha(.16f));

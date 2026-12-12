@@ -15,6 +15,39 @@ inline StringArray patternNames() {
 }
 struct ArpPanel final : Component {
   SequenceBank &bank;
+  ToggleButton hold{"Hold"}, repeat{"Repeat ends"};
+  TextButton tap{"Tap"}, host{"Host"};
+  Slider swing;
+  std::unique_ptr<State::ButtonAttachment> holdBind, repeatBind;
+  std::unique_ptr<State::SliderAttachment> swingBind;
+  RangedAudioParameter *tapParam = nullptr;
+  double lastTap = -1;
+  std::array<double, 4> intervals{};
+  int taps = 0;
+  float shownTempo = -1;
+  void setTempo(float bpm) {
+    tapParam->beginChangeGesture();
+    tapParam->setValueNotifyingHost(tapParam->convertTo0to1(bpm));
+    tapParam->endChangeGesture();
+    if (bpm > 0 && menus[2].getSelectedId() == 1)
+      menus[2].setSelectedId(4, sendNotificationSync);
+    repaint();
+  }
+  void tapAt(double now) {
+    double delta = now - lastTap;
+    if (lastTap < 0 || delta > 2000 || delta < 200) {
+      taps = 0;
+      lastTap = now;
+      return;
+    }
+    lastTap = now;
+    intervals[taps++ % 4] = delta;
+    double sum = 0;
+    int n = std::min(4, taps);
+    for (int i = 0; i < n; i++)
+      sum += intervals[i];
+    setTempo(float(60000. * n / sum));
+  }
   ComboBox pattern, ratchet;
   TextButton record{"Record"}, rest{"Rest"}, tie{"Tie"}, back{"Back"},
       prev{"<"}, next{">"};
@@ -31,6 +64,22 @@ struct ArpPanel final : Component {
   ~ArpPanel() override { bank.recording.store(-1); }
   ArpPanel(State &s, SequenceBank &data) : bank(data) {
     addAndMakeVisible(pattern);
+    addAndMakeVisible(hold);
+    addAndMakeVisible(repeat);
+    addAndMakeVisible(tap);
+    addAndMakeVisible(host);
+    tapParam = s.getParameter("tapBpm");
+    tap.onClick = [this] { tapAt(Time::getMillisecondCounterHiRes()); };
+    host.onClick = [this] {
+      lastTap = -1;
+      taps = 0;
+      setTempo(0);
+    };
+    tap.setTitle("Tap quarter notes");
+    host.setTitle("Use host tempo");
+    holdBind = std::make_unique<State::ButtonAttachment>(s, "arpHold", hold);
+    repeatBind =
+        std::make_unique<State::ButtonAttachment>(s, "repeatEnds", repeat);
     pattern.addItemList(patternNames(), 1);
     pattern.setTitle("Pattern");
     patternBind =
@@ -84,12 +133,17 @@ struct ArpPanel final : Component {
       addAndMakeVisible(m);
       choices[i] = std::make_unique<State::ComboBoxAttachment>(s, spec.id, m);
     }
-    for (auto *k : {&speed, &gate}) {
+    for (auto *k : {&speed, &gate, &swing}) {
       addAndMakeVisible(k);
       k->setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
       k->setTextBoxStyle(Slider::TextBoxBelow, false, 88, 22);
       k->setColour(Slider::rotarySliderFillColourId, gold);
     }
+    swing.setTitle("Swing");
+    swingBind = std::make_unique<State::SliderAttachment>(s, "swing", swing);
+    swing.setDoubleClickReturnValue(true, 50);
+    swing.setTextValueSuffix("%");
+    swing.setNumDecimalPlacesToDisplay(0);
     speed.setTitle("Free rate");
     gate.setTitle("Gate length");
     rateBind = std::make_unique<State::SliderAttachment>(s, "arpRate", speed);
@@ -141,6 +195,14 @@ struct ArpPanel final : Component {
       next.setEnabled((page + 1) * 8 < n);
     }
     bool free = menus[2].getSelectedId() == 1;
+    hold.setEnabled(bank.recording.load() < 0);
+    repeat.setEnabled(menus[0].getSelectedId() == 2);
+    float bpm = tapParam->convertFrom0to1(tapParam->getValue());
+    if (shownTempo != bpm || speed.isVisible() != free) {
+      shownTempo = bpm;
+      host.setEnabled(bpm >= 30);
+      repaint();
+    }
     if (speed.isVisible() != free)
       speed.setVisible(free);
     if (key != note || hz != rate) {
@@ -161,8 +223,13 @@ struct ArpPanel final : Component {
     next.setBounds(869, 77, 40, 32);
     for (int i = 0; i < 3; i++)
       menus[i].setBounds(298 + i * 198, 28, 182, 34);
-    speed.setBounds(35, 118, 116, 122);
-    gate.setBounds(173, 118, 116, 122);
+    hold.setBounds(20, 72, 89, 31);
+    repeat.setBounds(112, 72, 165, 31);
+    speed.setBounds(10, 132, 96, 99);
+    gate.setBounds(108, 132, 96, 99);
+    swing.setBounds(206, 132, 96, 99);
+    tap.setBounds(17, 245, 65, 30);
+    host.setBounds(220, 245, 70, 30);
   }
   void paint(Graphics &g) override {
     faceplate(g, {0, 0, 940, 286});
@@ -175,10 +242,15 @@ struct ArpPanel final : Component {
     for (int i = 0; i < 3; i++)
       label(i == 1 && slot >= 0 ? String("Ratchet") : arpMenus[i].name,
             298 + i * 198, 4, 182, ink);
-    label("Rate", 35, 92, 116, gold);
-    label("Gate", 173, 92, 116, gold);
+    label("Rate", 10, 107, 96, gold);
+    label("Gate", 108, 107, 96, gold);
+    label("Swing", 206, 107, 96, gold);
+    label(speed.isVisible()  ? "Free rate"
+          : shownTempo >= 30 ? String(shownTempo, 1) + " BPM"
+                             : "Host tempo",
+          84, 249, 134, mint);
     if (!speed.isVisible())
-      label(String(hz, 2) + " Hz", 35, 166, 116, ink);
+      label(String(hz, 2) + " Hz", 10, 163, 96, ink);
     if (slot >= 0) {
       label(String(n) + " / 256 steps", 622, 82, 198, ink);
       for (int i = 0; i < 8; i++) {

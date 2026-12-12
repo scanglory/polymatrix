@@ -182,6 +182,19 @@ State::ParameterLayout parameters() {
                                                   "Expand sync range", false));
   result.add(std::make_unique<AudioParameterChoice>(
       ParameterID{"unison", 12}, "Paraphonic unison", unisonOptions, 0));
+  result.add(std::make_unique<AudioParameterBool>(ParameterID{"arpHold", 13},
+                                                  "Hold keys", false));
+  result.add(std::make_unique<AudioParameterBool>(ParameterID{"repeatEnds", 13},
+                                                  "Repeat ends", true));
+  result.add(std::make_unique<AudioParameterFloat>(
+      ParameterID{"swing", 13}, "Swing", NormalisableRange<float>(22, 78, 2),
+      50));
+  result.add(std::make_unique<AudioParameterFloat>(
+      ParameterID{"tapBpm", 13}, "Tapped tempo",
+      NormalisableRange<float>(0, 300, .1f), 0));
+  result.add(std::make_unique<AudioParameterFloat>(
+      ParameterID{"gateHold", 13}, "Mixer gate hold",
+      NormalisableRange<float>(0, 125, 1), 0));
   return result;
 }
 class Instrument final : public AudioProcessor {
@@ -198,7 +211,7 @@ public:
   std::array<std::atomic<float> *, 5> mm{};
   std::atomic<float> *legato = nullptr;
   std::atomic<float> *extended = nullptr;
-  std::array<std::atomic<float> *, 6> ar{};
+  std::array<std::atomic<float> *, 11> ar{};
   std::array<std::array<std::atomic<float> *, 6>, 4> audioRoute{};
   SequenceBank sequences;
   std::atomic<float> *unison = nullptr;
@@ -253,6 +266,11 @@ public:
     ar[3] = state.getRawParameterValue("arpOn");
     ar[4] = state.getRawParameterValue("arpRate");
     ar[5] = state.getRawParameterValue("arpGate");
+    ar[6] = state.getRawParameterValue("arpHold");
+    ar[7] = state.getRawParameterValue("repeatEnds");
+    ar[8] = state.getRawParameterValue("swing");
+    ar[9] = state.getRawParameterValue("tapBpm");
+    ar[10] = state.getRawParameterValue("gateHold");
     pattern = state.getRawParameterValue("sequence");
     for (int i = 0; i < 4; i++)
       for (int j = 0; j < 6; j++)
@@ -399,6 +417,11 @@ public:
       if (auto pos = head->getPosition())
         if (auto bpm = pos->getBpm(); bpm && std::isfinite(*bpm) && *bpm > 0)
           tempo = std::clamp(*bpm, 1., 999.);
+    if (ar[9]->load() >= 30)
+      tempo = ar[9]->load();
+    e.arp.repeatEnds = ar[7]->load() > .5f;
+    e.arp.swing = std::clamp(double(ar[8]->load()) * .01, .22, .78);
+    e.gateHoldMs = ar[10]->load();
     e.arp.order = int(ar[0]->load());
     e.arp.octaves = int(ar[1]->load()) + 1;
     int div = int(ar[2]->load());
@@ -489,7 +512,10 @@ public:
       e.setVoices(voices);
     int pairedMode = int(unison->load());
     e.setAllocation(pairedMode ? 6 + pairedMode : int(allocation->load()));
-    e.arp.configure(e, int(pattern->load()) - 1, ar[3]->load() > .5f);
+    bool recording = sequences.recording.load() >= 0, run = ar[3]->load() > .5f;
+    bridge.setHold(e, ar[6]->load() > .5f && !recording,
+                   run != e.arp.active || recording);
+    e.arp.configure(e, int(pattern->load()) - 1, run);
     bridge.drain(e);
     auto *l = buffer.getWritePointer(0);
     auto *r = buffer.getWritePointer(1);

@@ -37,7 +37,19 @@ struct MidiBridge final : juce::MidiInputCallback {
     writing.clear();
   }
   std::array<bool, 128> pressed{}, sustained{};
-  bool pedal = false;
+  bool pedal = false, hold = false;
+  void clearSustained(Engine &engine) noexcept {
+    for (int i = 0; i < 128; i++)
+      if (sustained[i]) {
+        engine.arp.lift(engine, i);
+        sustained[i] = false;
+      }
+  }
+  void setHold(Engine &engine, bool enabled, bool changing = false) noexcept {
+    if (hold && (changing || !enabled) && !pedal)
+      clearSustained(engine);
+    hold = enabled;
+  }
   void release(Engine &engine) noexcept {
     pressed = {};
     sustained = {};
@@ -59,25 +71,25 @@ struct MidiBridge final : juce::MidiInputCallback {
       if (key > 127 || value > 127)
         continue;
       if (status == 144 && value) {
+        if (hold && engine.arp.active && !pedal &&
+            std::none_of(pressed.begin(), pressed.end(),
+                         [](bool b) { return b; }))
+          clearSustained(engine);
         pressed[key] = true;
         sustained[key] = false;
         engine.arp.press(engine, key, value / 127.f);
       } else if (status == 128 || status == 144) {
         if (pressed[key]) {
           pressed[key] = false;
-          if (pedal)
+          if (pedal || hold)
             sustained[key] = true;
           else
             engine.arp.lift(engine, key);
         }
       } else if (status == 176 && key == 64) {
         pedal = value >= 64;
-        if (!pedal)
-          for (int i = 0; i < 128; ++i)
-            if (sustained[i]) {
-              engine.off(i);
-              sustained[i] = false;
-            }
+        if (!pedal && !hold)
+          clearSustained(engine);
       } else if (status == 176 && key == 80) {
         engine.setVoices(value < 43 ? 1 : value < 85 ? 2 : 4);
       } else if (status == 176 && key == 81) {

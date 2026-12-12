@@ -22,7 +22,8 @@ struct Arpeggiator {
       bank->playhead.store(-1);
   }
   int order = 0, octaves = 1, sounding = -1;
-  double stepHz = 8, gate = .6;
+  double stepHz = 8, gate = .6, swing = .5;
+  bool repeatEnds = true;
   bool active = false;
   template <class Voice> void release(Voice &v) {
     for (int i = 0; i < playingCount; ++i)
@@ -55,8 +56,12 @@ struct Arpeggiator {
       for (int j = 0; j < captured; j++)
         if (((chord >> (8 * j)) & 255) == uint64_t(key + 1))
           duplicate = true;
-      if (!duplicate)
+      if (!duplicate) {
         chord |= uint64_t(key + 1) << (8 * captured++);
+        // A shared velocity CV follows the last key entered into the chord.
+        chord = (chord & ~(uint64_t(127) << 41)) |
+                (uint64_t(std::clamp(int(velocity * 127 + .5f), 1, 127)) << 41);
+      }
     }
     keys[count++] = key;
     levels[key] = velocity;
@@ -92,6 +97,11 @@ struct Arpeggiator {
       return;
     }
     auto position = [&](uint32_t n) {
+      if (order == 1 && !repeatEnds && length > 1) {
+        int period = 2 * (length - 1);
+        int step = int(n % period);
+        return step < length ? step : period - step;
+      }
       int pos = n % length;
       if (order == 1 && (n / length) % 2)
         pos = length - 1 - pos;
@@ -102,8 +112,9 @@ struct Arpeggiator {
       }
       return pos;
     };
-    if (phase >= 1 - 1.e-10) {
-      phase = std::max(0., phase - 1);
+    if (phase >= duration - 1.e-10) {
+      phase = std::max(0., phase - duration);
+      duration = 2.0 * ((cursor & 1) ? 1 - swing : swing);
       int pos = position(cursor++);
       repeated = -1;
       tied = false;
@@ -112,7 +123,8 @@ struct Arpeggiator {
         word = sequence->data[pos].load();
         tied = sequence->data[position(cursor)].load() == Sequence::tie;
         transpose = keys[count - 1] - 60;
-        level = levels[keys[count - 1]];
+        int saved = int((word >> 41) & 127);
+        level = saved ? saved / 127.f : levels[keys[count - 1]];
       } else {
         int key = keys[pos % count];
         word = uint64_t(key + 1);
@@ -121,7 +133,8 @@ struct Arpeggiator {
       }
       ratchets = std::clamp(int((word >> 32) & 255), 1, 8);
     }
-    int pulse = std::min(int(phase * ratchets), ratchets - 1);
+    double progress = phase / duration;
+    int pulse = std::min(int(progress * ratchets), ratchets - 1);
     if (pulse != repeated) {
       repeated = pulse;
       if (word != Sequence::tie) {
@@ -139,7 +152,7 @@ struct Arpeggiator {
         }
       }
     }
-    if (phase * ratchets - pulse >= gate && !(tied && pulse == ratchets - 1))
+    if (progress * ratchets - pulse >= gate && !(tied && pulse == ratchets - 1))
       release(v);
     phase += stepHz / rate;
   }
@@ -155,9 +168,9 @@ private:
   uint64_t chord = 0, word = 0;
   bool tied = false;
   float level = 0;
-  double phase = 1;
+  double phase = 1, duration = 1;
   void restart() {
-    phase = 1;
+    phase = duration = 1;
     cursor = 0;
   }
   void erase(int key) {

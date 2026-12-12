@@ -74,6 +74,9 @@ int main(int argc, char **argv) try {
               << std::endl;
   }
   checkSequenceEditor();
+  std::cout << "Tap and host tempo, swing timing, endpoint order and recorded "
+               "velocity PASS"
+            << std::endl;
   checkRack();
   std::cout << "Rack neutral null, octave divider, automation and hot-switch "
                "checks PASS"

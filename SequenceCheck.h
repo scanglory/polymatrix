@@ -9,6 +9,36 @@ void checkSequenceEditor() {
   Editor editor(processor);
   editor.arpButton.setToggleState(true, sendNotificationSync);
   auto &panel = editor.arpPanel;
+  panel.tapAt(1000);
+  panel.tapAt(1500);
+  auto bpm = [&] {
+    return panel.tapParam->convertFrom0to1(panel.tapParam->getValue());
+  };
+  require(std::abs(bpm() - 120) < .1);
+  panel.host.onClick();
+  require(bpm() < 30);
+  struct SwingTrace {
+    float velocity = 0;
+    int sample = 0;
+    std::vector<int> times, notes;
+    void on(int key) {
+      times.push_back(sample);
+      notes.push_back(key);
+    }
+    void off(int) {}
+  } swingTrace;
+  Arpeggiator arp;
+  arp.stepHz = 10;
+  arp.swing = .66;
+  arp.order = 1;
+  arp.repeatEnds = false;
+  arp.enable(swingTrace, true);
+  for (int key : {60, 64, 67})
+    arp.press(swingTrace, key, 1);
+  for (; swingTrace.sample < 600; ++swingTrace.sample)
+    arp.tick(swingTrace, 1000);
+  require(swingTrace.times == std::vector<int>{0, 132, 200, 332, 400, 532});
+  require(swingTrace.notes == std::vector<int>{60, 64, 67, 64, 60, 64});
   AudioBuffer<float> b(2, 512);
   MidiBuffer messages;
   auto render = [&] {
@@ -41,6 +71,7 @@ void checkSequenceEditor() {
     panel.rest.onClick();
     play({67 + i});
     panel.record.onClick();
+    require(((processor.sequences.slots[i].data[0].load() >> 41) & 127) == 108);
     require(processor.sequences.slots[i].length.load() == 8);
   }
   panel.on.setToggleState(true, sendNotificationSync);

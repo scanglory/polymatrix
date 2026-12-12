@@ -1,0 +1,54 @@
+#!/bin/bash
+# Independent host validation. The SDK, pluginval and Python environment are
+# local testing tools, not plugin dependencies or files in the release ZIP.
+set -euo pipefail
+cd "$(dirname "$0")"
+qa="$PWD/build/qa"
+mkdir -p "$qa" evidence
+pv="$qa/pluginval.app/Contents/MacOS/pluginval"
+validator="$qa/sdk-out/bin/Release/validator"
+python="$qa/venv/bin/python"
+if [[ ${1:-} == --setup ]]; then
+  curl -fLsS https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip -o "$qa/pv.zip"
+  echo "3c4c533bda0c5059eea3ddaea752d757ee2025041f0f47e6bcb0e87f6082b29f  $qa/pv.zip" | shasum -a 256 -c -
+  ditto -x -k "$qa/pv.zip" "$qa"
+  codesign --verify --strict --deep "$qa/pluginval.app"
+  revision=3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96
+  if [[ ! -d "$qa/sdk" ]]; then
+    git init "$qa/sdk"
+    git -C "$qa/sdk" remote add origin https://github.com/steinbergmedia/vst3sdk.git
+    git -C "$qa/sdk" fetch --depth 1 origin "$revision"
+    git -C "$qa/sdk" checkout --detach FETCH_HEAD
+  fi
+  test "$(git -C "$qa/sdk" rev-parse HEAD)" = "$revision"
+  git -C "$qa/sdk" submodule update --init --depth 1 --jobs 5 base cmake pluginterfaces public.sdk
+  cmake -S "$qa/sdk" -B "$qa/sdk-out" -DSMTG_ENABLE_VSTGUI_SUPPORT=OFF -DSMTG_ENABLE_VST3_PLUGIN_EXAMPLES=OFF -DSMTG_ENABLE_VST3_HOSTING_EXAMPLES=ON -DCMAKE_BUILD_TYPE=Release
+  cmake --build "$qa/sdk-out" --target validator -j 6
+  if [[ ! -x "$python" ]]; then uv venv "$qa/venv" --python 3.10; fi
+  uv pip install --python "$python" --only-binary :all: pedalboard==0.9.26 mido==1.3.3 scipy==1.15.3 numpy==2.2.6
+  exit 0
+fi
+zip=${1:?Supply a Bentriarch Apple Silicon ZIP or --setup}
+scratch=$(mktemp -d "$qa/check.XXXXXX")
+echo "Test logs in $scratch"
+ditto -x -k "$zip" "$scratch"
+plugin="$scratch/$(basename "$zip" .zip)/Bentriarch.vst3"
+codesign --verify --strict --deep "$plugin"
+"$validator" "$plugin" > "$scratch/steinberg.log" 2>&1
+grep 'tests passed, 0 tests failed' "$scratch/steinberg.log"
+"$pv" --strictness-level 10 --random-seed 1742 --timeout-ms 120000 --block-sizes 32,64,127,128,256,512,1024 --vst3validator "$validator" "$plugin" > "$scratch/pluginval.log" 2>&1
+grep '^SUCCESS' "$scratch/pluginval.log"
+python3 reference_clips.py
+"$python" voice_capture.py "$scratch/voices" --plugin "$plugin" --out "$scratch/voices.csv" | tee "$scratch/voices.log"
+"$python" test_performance_host.py "$plugin" | tee "$scratch/performance.log"
+cp "$scratch/voices.csv" evidence/voice-windows.csv
+{
+  shasum -a 256 "$zip"
+  echo "Steinberg VST3 SDK $(git -C "$qa/sdk" rev-parse HEAD)"
+  grep 'tests passed' "$scratch/steinberg.log"
+  echo 'Tracktion pluginval 1.0.4'
+  grep -E '^(Random seed|Strictness level|Bentriarch:|SUCCESS)' "$scratch/pluginval.log"
+  echo 'Spotify Pedalboard 0.9.26, 48 kHz solo renders'
+  tail -1 "$scratch/voices.log"
+  cat "$scratch/performance.log"
+} >evidence/independent-hosts.txt
