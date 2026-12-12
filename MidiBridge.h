@@ -57,6 +57,22 @@ struct MidiBridge final : juce::MidiInputCallback {
         engine.bendCents = ((value << 7) + key - 8192) * 200.f / 8192;
       else if (key == 120 || key == 123)
         release(engine);
+      else if (key == 1)
+        engine.mod.wheel = value / 127.f;
+      else if (key == 25)
+        engine.mod.rateHz = .07f * std::pow(20.f / .07f, value / 127.f);
+      else if (key == 26)
+        engine.mod.pitchCents = 200.f * value / 127;
+      else if (key == 27)
+        engine.mod.filterOctaves = 4.f * value / 127;
+      else if (key == 28)
+        engine.mod.pwm = .09f * value / 127;
+      else if (key == 29)
+        engine.mod.group = value < 43 ? 0 : value < 85 ? 1 : 2;
+      else if (key == 30)
+        engine.mod.auxHz = .07f * std::pow(20.f / .07f, value / 127.f);
+      else if (key == 31)
+        engine.mod.auxOctaves = 4.f * value / 127;
       else if (key == 74)
         engine.cutoff = 40 * std::exp2(value * 8.5f / 127);
       else if (key == 71)

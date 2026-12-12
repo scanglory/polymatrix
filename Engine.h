@@ -1,6 +1,7 @@
 #pragma once
 #include "Filter.h"
 #include "StereoDelay.h"
+#include "Modulation.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -11,6 +12,7 @@
 // One shared gate, filter pair and VCA. Construct/reset off the audio thread.
 // Controls and MIDI are written by the render thread at sample boundaries.
 struct Engine {
+    Modulation mod;
     int candidate=0, factor=2, route=2, wave=0, count=4;
     float cutoff=2000, res=0.3f, drive=1, noise=0, drift=0, detune=3, delay=0, envAmount=0;
     std::array<float,4> cents{}, gain{1,1,1,1};
@@ -114,6 +116,9 @@ struct Engine {
     }
 
     std::array<float,2> tick() noexcept {
+        auto motion=mod.next(dt,alpha);
+        // Keep the decimation path fixed even when the moving edge crosses 20%.
+        float duty=std::clamp(pulseWidth+motion.width,.05f,.95f);
         float amplitude=amp.next(dt), shape=contour.next(dt);
         float spread=smooth(det,detune), wander=smooth(driftAmount,drift);
         for(int j=0;j<5;++j) smooth(weights[j],j==wave?1.f:0.f);
@@ -124,7 +129,7 @@ struct Engine {
             // Independent slow pitch wander. Detune is the outer pair's offset in cents.
             lfo[i]+=dt*(0.13f+0.057f*i);
             if (lfo[i]>=1) lfo[i]-=1;
-            float offset=bendCents+cents[i]+(n==1?0:spread*(2.f*i/(n-1)-1))
+            float offset=bendCents+cents[i]+motion.cents[i]+(n==1?0:spread*(2.f*i/(n-1)-1))
                           +wander*std::sin(tau*lfo[i]);
             float hz=440*std::exp2((pitch[i]-69+offset*0.01f)/12);
             steps[i]=smooth(increment[i],std::clamp(hz*dt,1e-7f,0.45f))/os;
@@ -142,8 +147,8 @@ struct Engine {
             float saw=2*p-1-edge;
             float square=(p<0.5f?1.f:-1.f)+edge-blep(q,inc);
             float tri=1-4*std::abs(p-0.5f)+4*inc*(blamp(p,inc)-blamp(q,inc));
-            float late=p<pulseWidth?p+(1-pulseWidth):p-pulseWidth;
-            float pulse=2*((p<pulseWidth?1.f:0.f)-pulseWidth)+edge-blep(late,inc);
+            float late=p<duty?p+(1-duty):p-duty;
+            float pulse=2*((p<duty?1.f:0.f)-duty)+edge-blep(late,inc);
             float signal=weights[0]*saw+weights[1]*square+weights[2]*tri
                          +weights[3]*std::sin(tau*p)+weights[4]*pulse;
             // Crossfade to a finite Fourier series with a lower crossover for narrow pulses.
@@ -152,7 +157,7 @@ struct Engine {
             float start=pulseWidth<0.2f?0.0125f:0.025f;
             if(harmonicTop && step>start && level[i]!=0){
                 float blend=std::min(1.f,(step-start)*(2.5f/start));
-                signal=std::lerp(signal,partialSum(p,step,tri),blend);
+                signal=std::lerp(signal,partialSum(p,step,tri,duty),blend);
             }
             sum+=signal*level[i];
             phase[i]+=inc;
@@ -177,7 +182,7 @@ struct Engine {
             x=pulseWidth<0.2f?guard.down(a,pair()):sourceOuter.down(a,pair());
         } else if(os==2)x=pair();
         else x=source();
-        float f=smooth(freq,cutoff)*std::exp2(shape*smooth(amount,envAmount));
+        float f=smooth(freq,cutoff)*std::exp2(shape*smooth(amount,envAmount)+motion.octaves);
         f*=std::exp2(smooth(trackOctaves,(trackingNote-57)*std::clamp(tracking,0.f,1.f)/12));
         float g=f;
         f*=std::exp2(smooth(space,spacing));
@@ -203,14 +208,22 @@ private:
     float smooth(float& state,float target) const noexcept {
         return state=first?target:state+alpha*(target-state);
     }
-    float partialSum(float phase01,float step,float tri) const noexcept {
+    float partialSum(float phase01,float step,float tri,float duty) const noexcept {
         float s=std::sin(tau*phase01), c=std::cos(tau*phase01);
         float sn=s, cn=c, y=weights[3]*s+weights[2]*tri;
+        const bool moving=duty!=pulseWidth && weights[4]!=0;
+        float ds=moving?std::sin(tau*duty):0.f, dc=moving?std::cos(tau*duty):1.f;
+        float sk=ds,ck=dc;
         for(int k=1;k<=40 && k*step<0.49f;++k){
             float a=2/(tau*k);
             float term=-2*a*weights[0]*sn;
             if(k%2)term+=4*a*weights[1]*sn;
-            term+=2*a*weights[4]*(pulseSin[k]*cn+(1-pulseCos[k])*sn);
+            if(moving){
+                term+=2*a*weights[4]*(sk*cn+(1-ck)*sn);
+                float next=sk*dc+ck*ds;
+                ck=ck*dc-sk*ds;
+                sk=next;
+            }else term+=2*a*weights[4]*(pulseSin[k]*cn+(1-pulseCos[k])*sn);
             y+=term*std::clamp((0.49f-k*step)*25,0.f,1.f);
             float next=sn*c+cn*s;
             cn=cn*c-sn*s;

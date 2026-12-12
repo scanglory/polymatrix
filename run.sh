@@ -35,3 +35,7 @@ clang++ -std=c++20 -O3 articulation_test.cpp -o build/articulation_test
 build/articulation_test > evidence/articulation.txt
 clang++ -std=c++20 -O3 audition.cpp -o build/audition
 build/audition
+clang++ -std=c++20 -O3 motion_probe.cpp -o build/motion
+build/motion
+.venv/bin/python motion_test.py > evidence/modulation.txt
+.venv/bin/python check_demo.py > evidence/demo08.txt

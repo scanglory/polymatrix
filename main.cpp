@@ -65,6 +65,8 @@ static bool testQueue() {
   push(M::pitchWheel(1, 12288));
   push(M::controllerEvent(1, 74, 0));
   push(M::controllerEvent(1, 71, 127));
+  for (int cc : {1, 25, 26, 27, 28, 29, 30, 31})
+    push(M::controllerEvent(1, cc, 127));
   push(M::controllerEvent(1, 91, 127));
   push(M::controllerEvent(1, 16, 0));
   push(M::controllerEvent(1, 17, 1));
@@ -80,6 +82,11 @@ static bool testQueue() {
   bridge.drain(engine);
   for (int i = 0; i < 1000; ++i)
     engine.tick();
+  if (engine.mod.wheel != 1 || engine.mod.group != 2 ||
+      engine.mod.pitchCents != 200 || engine.mod.rateHz < 19.99 ||
+      engine.mod.auxHz < 19.99 || engine.mod.pwm < .089 ||
+      engine.mod.filterOctaves != 4 || engine.mod.auxOctaves != 4)
+    return false;
   if (engine.amp.value < .5f || engine.bendCents != 100 ||
       engine.cents[0] != -17 || engine.cutoff != 40 || engine.res != 1 ||
       engine.delay != 1 || engine.res2 != 0 || engine.tracking != 1 ||
@@ -137,6 +144,9 @@ int main(int argc, char **argv) {
       send(M::noteOn(1, 52, 0.7f));
       send(M::controllerEvent(1, 74, 80));
       send(M::controllerEvent(1, 71, 60));
+      send(M::controllerEvent(1, 28, 100));
+      send(M::controllerEvent(1, 27, 40));
+      send(M::controllerEvent(1, 1, 100));
       send(M::pitchWheel(1, 12288));
       send(M::noteOff(1, 45));
       send(M::noteOn(1, 52, 0.f));
@@ -209,7 +219,7 @@ int main(int argc, char **argv) {
     if (!ok)
       std::cerr << sender.readAllProcessOutput();
     if (ok) {
-      ok = preview.midi.processed == 7 && !preview.midi.drops &&
+      ok = preview.midi.processed == 10 && !preview.midi.drops &&
            preview.active > 1000 && preview.quietFrames > 5000;
     }
   } else if (port) {

@@ -1,4 +1,7 @@
-2026-12-12 15:00:19.587 xcodebuild[57827:1313815]  DVTErrorPresenter: Unable to load simulator devices.
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bentriarch.xcodeproj build -configuration Release -parallelizeTargets -jobs 6 -hideShellScriptEnvironment -target SoundLab
+
+2026-12-12 15:09:44.154 xcodebuild[59267:1329810]  DVTErrorPresenter: Unable to load simulator devices.
 Domain: DVTCoreSimulatorAdditionsErrorDomain
 Code: 3
 Failure Reason: The version of the CoreSimulator framework installed on this Mac is out-of-date and not supported by this version of Xcode.
@@ -9,10 +12,7 @@ Domain: DVTCoreSimulatorAdditionsErrorDomain
 Code: 3
 --
 
-2026-12-12 15:00:19.588 xcodebuild[57827:1313815]  iOSSimulator: [SimServiceContext sharedServiceContextForDeveloperDir:error:] returned nil (Error Domain=DVTCoreSimulatorAdditionsErrorDomain Code=3 "CoreSimulator is out of date. Current version (1171.7.0) is older than build version (1174.21.0)." UserInfo={NSLocalizedDescription=CoreSimulator is out of date. Current version (1171.7.0) is older than build version (1174.21.0).}). Simulator device support disabled.
-Command line invocation:
-    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bentriarch.xcodeproj build -configuration Release -parallelizeTargets -jobs 6 -hideShellScriptEnvironment -target SoundLab
-
+2026-12-12 15:09:44.155 xcodebuild[59267:1329810]  iOSSimulator: [SimServiceContext sharedServiceContextForDeveloperDir:error:] returned nil (Error Domain=DVTCoreSimulatorAdditionsErrorDomain Code=3 "CoreSimulator is out of date. Current version (1171.7.0) is older than build version (1174.21.0)." UserInfo={NSLocalizedDescription=CoreSimulator is out of date. Current version (1171.7.0) is older than build version (1174.21.0).}). Simulator device support disabled.
 Build Preparation
 Build task concurrency set to 6 via user default IDEBuildOperationMaxNumberOfConcurrentCompileTasks
 
@@ -45,8 +45,8 @@ ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeD
 
 ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
 
-Build description signature: f0a3aac3ce7edb27907fad003443625a
-Build description path: /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/XCBuildData/f0a3aac3ce7edb27907fad003443625a.xcbuilddata
+Build description signature: e4ce579aa1dbc61bf70b0c13a4c3e643
+Build description path: /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/XCBuildData/e4ce579aa1dbc61bf70b0c13a4c3e643.xcbuilddata
 ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk /var/folders/zl/6kfr7kqd6_gf8s3s6nrtjy4w0000gn/C/com.apple.DeveloperTools/27.2-27B52/Xcode/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache
     cd /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/Bentriarch.xcodeproj
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -o /var/folders/zl/6kfr7kqd6_gf8s3s6nrtjy4w0000gn/C/com.apple.DeveloperTools/27.2-27B52/Xcode/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache
@@ -56,6 +56,15 @@ PhaseScriptExecution Generate\ CMakeFiles/ZERO_CHECK /Users/jeremychristopherson
     cd /Users/jeremychristopherson/Developer/projects/PolyMatrix
     /bin/sh -c /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/Bentriarch.build/Release/ZERO_CHECK.build/Script-73CB3D06A9B7015B2F4B998D.sh
 /opt/homebrew/bin/cmake -P /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/CMakeFiles/VerifyGlobs.cmake
+/opt/homebrew/bin/cmake -S/Users/jeremychristopherson/Developer/projects/PolyMatrix -B/Users/jeremychristopherson/Developer/projects/PolyMatrix/build
+-- Configuring juceaide
+-- Building juceaide
+-- Exporting juceaide
+-- Testing juceaide
+-- Finished setting up juceaide
+-- Configuring done (2.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /Users/jeremychristopherson/Developer/projects/PolyMatrix/build
 
 CompileC /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SoundLab.build/Release/Objects-normal/arm64/main.o /Users/jeremychristopherson/Developer/projects/PolyMatrix/main.cpp normal arm64 c++ com.apple.compilers.llvm.clang.1_0.compiler (in target 'SoundLab' from project 'Bentriarch')
     cd /Users/jeremychristopherson/Developer/projects/PolyMatrix
@@ -93,9 +102,9 @@ RegisterExecutionPolicyException /Users/jeremychristopherson/Developer/projects/
     cd /Users/jeremychristopherson/Developer/projects/PolyMatrix
     builtin-RegisterExecutionPolicyException /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/SoundLab_artefacts/Release/SoundLab
 
-PruneExplicitPrecompiledModules /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/ExplicitPrecompiledModules
-
 PruneExplicitPrecompiledModules /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/jeremychristopherson/Developer/projects/PolyMatrix/build/build/ExplicitPrecompiledModules
 
 ** BUILD SUCCEEDED **
 
