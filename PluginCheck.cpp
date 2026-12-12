@@ -9,6 +9,7 @@ void check(bool pass, const char *label) {
 #include "ExternalCheck.h"
 #include "TrapCheck.h"
 void checkSequenceEditor();
+void checkSoundStrip();
 void checkRack();
 int main(int argc, char **argv) try {
   ScopedJuceInitialiser_GUI init;
@@ -22,7 +23,7 @@ int main(int argc, char **argv) try {
         if (auto *button = dynamic_cast<TextButton *>(child);
             button && button->getButtonText() == name) {
           button->setToggleState(true, sendNotificationSync);
-          check(editor->getHeight() == 704, "panel expansion");
+          check(editor->getHeight() == 744, "panel expansion");
           auto image =
               editor->createComponentSnapshot(editor->getLocalBounds());
           auto file = File::getCurrentWorkingDirectory().getChildFile(
@@ -74,6 +75,10 @@ int main(int argc, char **argv) try {
     std::cout << "Native editor expansion and 72 zero-depth defaults PASS"
               << std::endl;
   }
+  checkSoundStrip();
+  std::cout
+      << "18 factory entries, A/B edit recovery and sequence preservation PASS"
+      << std::endl;
   checkSequenceEditor();
   std::cout << "Tap and host tempo, swing timing, endpoint order and recorded "
                "velocity PASS"

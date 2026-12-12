@@ -1,10 +1,16 @@
-# Bentriarch Sound Lab · PM0.22 · 2026-12-12
+# Bentriarch Sound Lab · PM0.23 · 2026-12-12
 
-## Bentriarch 0.22 · Apple Silicon
+## Bentriarch 0.23 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.22.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.23.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
+
+[Listen to five matched pairs](build/Factory-Reel.wav) · [Track timings](evidence/factory-reel.txt) · [Sound browser](build/Sound.png) · [Preset tests](evidence/factory.txt) · [Future design priorities](docs/NEXT.md)
+
+Choose one of 17 factory patches or Initial saw. The built-in menu changes parameters without erasing recorded sequences. Switching patches disarms recording. The star marks a modified sound. To compare edits, select a sound on A, copy A to B and switch to B before editing. The inactive side lives only while the editor is open. Your host saves the active controls and sequences. The switch changes parameters without restarting the engine. Existing notes, delay tails and modulation phases can affect the first moments after a change.
+
+The release includes a Factory sounds folder with matching MIDI and .vstpreset files. Try After Hours 808 and Weight 808 with the same bass MIDI. Their first note enters after two bars. Use 128 BPM for After Hours and 144 BPM for Night Shift. Steps and Steps in motion accept a held chord. A host-imported preset recalls full state including empty sequences, so use a fresh instance for those files.
 
 [External trap drums](build/External-Drums.wav) · [Pulse width comparison](build/Width.wav) · [Blind width test](build/Width-ABX.html) · [Measurement notes](docs/SAMPLED-REFERENCES.md)
 

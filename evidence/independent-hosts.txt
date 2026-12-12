@@ -1,10 +1,10 @@
-0cd3d7157b2e6dac047ef41478dd8d849d108966643079b20235aae291eac8b3  build/Bentriarch-0.22.0-Apple-Silicon.zip
+c5dede39d0da6ab1c0f6a7ab3c646a54aa445dcb60f3927699e6cdd53ef7b6d7  build/Bentriarch-0.23.0-Apple-Silicon.zip
 Steinberg VST3 SDK 3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96
 Result: 47 tests passed, 0 tests failed
 Tracktion pluginval 1.0.4
 Random seed: 0x6ce
 Strictness level: 10
-Bentriarch: Bentriarch v0.22.0
+Bentriarch: Bentriarch v0.23.0
 SUCCESS
 Spotify Pedalboard 0.9.26, 48 kHz solo renders
 344 oscillator windows, 0 differences from software target

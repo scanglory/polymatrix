@@ -153,3 +153,38 @@ void checkSequenceEditor() {
           trace.attacks[4] == std::pair{300, 62} &&
           trace.attacks[5].first == 334 && trace.attacks[6].first == 367);
 }
+
+void checkSoundStrip() {
+  Instrument processor;
+  processor.prepareToPlay(48000, 512);
+  Editor editor(processor);
+  auto &strip = editor.strip;
+  auto require = [](bool ok) {
+    if (!ok)
+      throw std::runtime_error("sound selector regression");
+  };
+  auto &seq = processor.sequences.slots[3];
+  seq.append(62);
+  for (int i = 1; i <= int(strip.bank.size()); i++) {
+    strip.selector.setSelectedId(i, sendNotificationSync);
+    require(strip.identify() == i - 1 && seq.length.load() == 1 &&
+            seq.data[0].load() == 62);
+  }
+  strip.copy.onClick();
+  auto baseline = strip.snapshot();
+  strip.b.onClick();
+  auto *cut = processor.state.getParameter("cutoff");
+  cut->setValueNotifyingHost(.625f);
+  strip.refresh();
+  require(strip.identify() < 0 && strip.selector.getText().endsWith("*"));
+  auto edited = strip.snapshot();
+  strip.a.onClick();
+  require(strip.snapshot() == baseline);
+  strip.b.onClick();
+  require(strip.snapshot() == edited);
+  strip.prev.onClick();
+  require(strip.identify() == int(strip.bank.size()) - 2);
+  strip.next.onClick();
+  strip.next.onClick();
+  require(strip.identify() == 0);
+}

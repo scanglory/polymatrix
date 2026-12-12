@@ -49,6 +49,8 @@ cp "$scratch/signals.log" evidence/signal-host.txt
 cp "$scratch/width.log" evidence/width-host.txt
 "$python" test_patchbook_host.py "$plugin" | tee "$scratch/patchbook.log"
 cp "$scratch/patchbook.log" evidence/patchbook-host.txt
+"$python" test_factory_host.py "$plugin" | tee "$scratch/factory.log"
+cp "$scratch/factory.log" evidence/factory-host.txt
 cp "$scratch/voices.csv" evidence/voice-windows.csv
 {
   shasum -a 256 "$zip"

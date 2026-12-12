@@ -1,0 +1,18 @@
+After Hours 808: peak 0.19307, RMS 0.05783
+Asymmetric 808: peak 0.22255, RMS 0.05825
+Dusk detuned: peak 0.13673, RMS 0.04019
+Dusk in motion: peak 0.16886, RMS 0.04431
+Dusk pulse: peak 0.12952, RMS 0.03641
+Dusk: peak 0.14056, RMS 0.04060
+Glass dark echo: peak 0.06779, RMS 0.01435
+Glass in orbit: peak 0.12131, RMS 0.02623
+Glass: peak 0.08764, RMS 0.01864
+Haze wide: peak 0.13626, RMS 0.02678
+Haze: peak 0.10130, RMS 0.02128
+Night Shift 808: peak 0.17154, RMS 0.06786
+Night Shift pad: peak 0.12985, RMS 0.03862
+Night Shift pluck: peak 0.10798, RMS 0.01663
+Steps in motion: peak 0.11421, RMS 0.02814
+Steps: peak 0.11034, RMS 0.02856
+Weight 808: peak 0.19993, RMS 0.06248
+17 VST3 presets and MIDI pairs loaded and sounded in Pedalboard PASS

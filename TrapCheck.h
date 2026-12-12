@@ -1,6 +1,6 @@
 #pragma once
-#include "Atlanta.h"
 #include "ControlVoltage.h"
+#include "FactorySounds.h"
 // Test the shipping VST3 via the host. Use the native parameter definitions to
 // translate musician-facing units to the normalized values used by the host.
 inline void renderTrap(AudioPluginFormatManager &manager,
@@ -57,186 +57,14 @@ inline void renderTrap(AudioPluginFormatManager &manager,
       events.addEvent(
           MidiMessage::noteOff(1, key).withTimeStamp((pos + duration) * 120));
     };
-    if (atlanta) {
-      atlantaPart(part, set, note);
-      if (steps) {
-        set("voices", 0);
-        set("attack", 3);
-        set("release", 80);
-        set("arpOn", 1);
-        set("arpGate", 54);
-        set("tapBpm", 128);
-        set("swing", 56);
-        set("arpOrder", 1);
-        set("repeatEnds", 0);
-        set("mainHz", .07f);
-        set("wet", .21f);
-        set("feedback", .25f);
-        set("echoCircuit", 2);
-        set("echoClock", 1);
-        set("division", 4);
-        set("echoLeft", 3);
-        if (steps == 2) {
-          set("signal0", 1);
-          set("signal4", ControlVoltage::sampleHold);
-          set("signal6", ControlVoltage::cut1);
-          set("signal7", .47f);
-          set("signal8", ControlVoltage::sampleHold);
-          set("signal10", ControlVoltage::cut2);
-          set("signal11", .35f);
-          set("signal12", ControlVoltage::auxTriangle);
-          set("signal14", ControlVoltage::mix);
-          set("signal15", .13f);
-        }
-      }
-      if (echo) {
-        set("echoCircuit", 2);
-        set("echoClock", 1);
-        set("tapBpm", 128);
-        set("division", 4);
-        set("echoLeft", 3);
-      }
-      if (mix) {
-        // Isolate mixer changes on bass, oscillator movement on chords.
-        if (part == 0)
-          set("mixerCurve", 1);
-        else {
-          set("pitchVar", 12.f);
-          set("pitchWander", 4.f);
-        }
-      }
-      if (cv) {
-        // Four filter pulses per bar with a slower counter-motion on the right.
-        set("utility0", 2);
-        set("filterAttack", 52);
-        set("filterRelease", 416.75f);
-        set("utility2", 3);
-        set("utility4", 1);
-        set("utility5", .63f);
-        set("utility6", 2);
-        set("utility8", 2);
-        set("utility9", -.27f);
-        set("auxRate", .5333333f);
-        set("utility10", 3);
-        set("utility12", 5);
-        set("utility13", -.72f);
-      }
-      if (rack) {
-        set("fxOn", 1);
-        if (part == 0) {
-          set("fxWeight", .62f);
-          set("fxBite", .48f);
-          set("fxComp", .16f);
-          set("fxSub", .04f);
-        } else {
-          set("fxMotion", part == 1 ? .54f : .36f);
-          set("fxSpace", part == 1 ? .94f : .68f);
-          set("fxBite", .16f);
-          set("fxFreq", 2300);
-          set("fxGain", 2.5f);
-        }
-      }
-    } else {
-      set("wave", 3);
-      set("voices", part == 2 ? 2 : 0);
-      if (part == 0) {
-        set("spread", 0);
-        set("space", 0);
-        set("cutoff", 410);
-        set("res", .06f);
-        set("drive", 2.15f);
-        set("attack", 3);
-        set("ampDecay", 870);
-        set("ampSustain", .32f);
-        set("release", 94);
-        set("osc2Shape", 3);
-        set("osc2Level", .42f);
-        set("osc3Level", .14f);
-        set("osc3Range", 3);
-        set("osc4Level", 0);
-        set("glide", 84);
-        set("legatoGlide", 1);
-        set("filterAttack", 2);
-        set("filterDecay", 63);
-        set("filterSustain", 0);
-        for (int i = 0; i < 3; i++)
-          set("patch_2_" + String(i), 1);
-        for (int p : {0, 64}) {
-          note(p, 29, 6);
-          note(p + 7, 29, 2);
-          note(p + 10, 29, 3.25);
-          note(p + 13, 41, 1.7);
-          note(p + 16, 25, 5);
-          note(p + 22, 25, 1.4);
-          note(p + 26, 32, 2.25);
-          note(p + 28, 29, 2.3);
-          note(p + 32, 27, 5.5);
-          note(p + 38, 27, 1);
-          note(p + 41, 39, 2.25);
-          note(p + 43, 27, 3);
-          note(p + 48, 24, 6);
-          note(p + 55, 24, 2);
-          note(p + 58, 36, 1.25);
-          note(p + 59, 29, p ? 2.5 : 3.6);
-        }
-      } else if (part == 1) {
-        set("osc2Range", 4);
-        set("osc2Level", .3f);
-        set("osc3Range", 3);
-        set("osc3Tune", 702);
-        set("osc3Level", .41f);
-        set("osc4Shape", 3);
-        set("osc4Level", .25f);
-        set("cutoff", 1450);
-        set("envDepth", 2);
-        set("filterAttack", 2);
-        set("attack", 2);
-        set("ampDecay", 365);
-        set("ampSustain", .065f);
-        set("release", 325);
-        set("wet", .30f);
-        set("timeMs", 312.5f);
-        set("offsetMs", -104);
-        set("cross", 2);
-        set("feedback", .35f);
-        for (int p : {0, 64}) {
-          note(p, 77, 2);
-          note(p + 3, 72, 1);
-          note(p + 6, 68, 2);
-          note(p + 10, 72, 1);
-          note(p + 14, 79, 1);
-          note(p + 16, 80, 2);
-          note(p + 22, 77, 1.5);
-          note(p + 25, 72, 2);
-          note(p + 30, 68, 1);
-          note(p + 32, 75, 2);
-          note(p + 35, 70, 1);
-          note(p + 38, 67, 1);
-          note(p + 43, 70, 2);
-          note(p + 48, 72, 2);
-          note(p + 54, p ? 80 : 76, 1);
-          note(p + 56, 77, 1);
-          note(p + 59, 72, 2);
-        }
-      } else {
-        set("wave", 2);
-        set("osc2Shape", 1);
-        set("osc2Level", .36f);
-        set("cutoff", 940);
-        set("space", .75f);
-        set("attack", 185);
-        set("release", 510);
-        set("patch_1_6", .12f);
-        set("spread", 7);
-        int chords[][4] = {{53, 60, 65, 68},
-                           {49, 56, 60, 65},
-                           {51, 58, 63, 67},
-                           {48, 55, 60, 64}};
-        for (int i = 0; i < 8; i++)
-          for (int key : chords[i % 4])
-            note(i * 16, key, i == 7 ? 9 : 13);
-      }
-    }
+    auto entry = std::find_if(
+        std::begin(Factory::bank), std::end(Factory::bank), [&](const auto &s) {
+          return s.part == part && s.atlanta == atlanta && s.rack == rack &&
+                 s.cv == cv && s.mix == mix && s.echo == echo &&
+                 s.steps == steps;
+        });
+    check(entry != std::end(Factory::bank), "missing factory recipe");
+    Factory::recipe(*entry, set, note);
     check(folder.getChildFile(name + ".txt").replaceWithText(recipe), "recipe");
     MidiFile score;
     score.setTicksPerQuarterNote(480);
@@ -249,11 +77,11 @@ inline void renderTrap(AudioPluginFormatManager &manager,
     midiFile->setPosition(0);
     midiFile->truncate();
     check(score.writeTo(*midiFile), "MIDI export");
-    auto render = [&](int size) {
+    auto render = [&](int size, int frames) {
       AudioBuffer<float> block(2, size);
       std::vector<float> samples;
       int next = 0;
-      for (int start = 0; start < length; start += size) {
+      for (int start = 0; start < frames; start += size) {
         MidiBuffer midi;
         block.clear();
         while (next < events.getNumEvents()) {
@@ -265,7 +93,7 @@ inline void renderTrap(AudioPluginFormatManager &manager,
           ++next;
         }
         synth->processBlock(block, midi);
-        for (int frame = 0; frame < std::min(size, length - start); frame++)
+        for (int frame = 0; frame < std::min(size, frames - start); frame++)
           for (int c = 0; c < 2; c++) {
             float v = block.getSample(c, frame);
             check(std::isfinite(v) && std::abs(v) < 1, "trap overload");
@@ -274,15 +102,48 @@ inline void renderTrap(AudioPluginFormatManager &manager,
       }
       return samples;
     };
-    auto audio = render(512);
+    auto audio = render(512, length);
     check(folder.getChildFile(name + ".f32")
               .replaceWithData(audio.data(), audio.size() * sizeof(float)),
           "trap render");
+    auto *client = synth->getVST3Client();
+    check(client != nullptr, "VST3 preset access");
+    auto bytes = client->getPreset();
+    auto file = folder.getChildFile(name + ".vstpreset");
+    check(bytes.getSize() > 48 &&
+              file.replaceWithData(bytes.getData(), bytes.getSize()),
+          "preset export");
+    MemoryBlock readback;
+    check(file.loadFileAsData(readback), "preset file");
+    auto original = std::move(synth);
+    synth = manager.createPluginInstance(desc, rate, 512, error);
+    check(synth != nullptr && synth->getVST3Client() != nullptr,
+          "preset test instance");
+    synth->setRateAndBufferSizeDetails(rate, 512);
+    synth->prepareToPlay(rate, 512);
+    check(synth->getVST3Client()->setPreset(readback), "preset import");
+    auto recalled = render(512, rate * 6);
+    double power = 0, noise = 0, peak = 0;
+    for (size_t i = 0; i < recalled.size(); i++) {
+      double diff = double(recalled[i]) - audio[i];
+      power += double(audio[i]) * audio[i];
+      noise += diff * diff;
+      peak = std::max(peak, std::abs(diff));
+    }
+    check(power > 1.e-4, "empty preset comparison");
+    double relative = std::sqrt(noise / power);
+    std::cout << entry->name
+              << " VST3 preset, six-second stereo recall, peak error " << peak
+              << ", relative RMS " << relative << std::endl;
+    // Float parameters can move one representable value on normalisation.
+    check(peak < 1.e-4 && relative < 1.e-5, "preset audio differs");
+    std::cout << entry->name << " preset recall PASS" << std::endl;
+    synth = std::move(original);
     if (part == 0) {
       synth->releaseResources();
       synth->setRateAndBufferSizeDetails(rate, 127);
       synth->prepareToPlay(rate, 127);
-      check(render(127) == audio, "bass block-size mismatch");
+      check(render(127, length) == audio, "bass block-size mismatch");
       if (!atlanta) {
         // Audition the same MIDI with an intentionally non-integer follower
         // ratio.
@@ -295,7 +156,7 @@ inline void renderTrap(AudioPluginFormatManager &manager,
           synth->releaseResources();
           synth->setRateAndBufferSizeDetails(rate, 512);
           synth->prepareToPlay(rate, 512);
-          auto take = render(512);
+          auto take = render(512, length);
           check(folder.getChildFile(enabled ? "Locked.f32" : "Free.f32")
                     .replaceWithData(take.data(), take.size() * sizeof(float)),
                 "sync comparison");

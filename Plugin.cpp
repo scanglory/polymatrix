@@ -2,6 +2,7 @@
 #include "MidiBridge.h"
 #include "PatchPanel.h"
 using namespace juce;
+#include "FactorySounds.h"
 namespace {
 using State = AudioProcessorValueTreeState;
 constexpr const char *ids[] = {"cutoff", "res",     "space", "drive",
@@ -217,6 +218,7 @@ State::ParameterLayout parameters() {
 }
 class Instrument final : public AudioProcessor {
 public:
+  std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
   std::array<std::atomic<float> *, 11> p{};
   std::array<std::atomic<float> *, 72> cables{};
@@ -393,6 +395,7 @@ public:
           slot.length.store(n);
         }
         state.replaceState(tree);
+        ++stateGeneration;
       }
   }
   float depth(int k) const noexcept {
@@ -625,12 +628,14 @@ public:
   }
 };
 #include "SoundPanel.h"
+#include "SoundStrip.h"
 struct Editor final : AudioProcessorEditor,
                       private MidiKeyboardState::Listener,
                       private Timer {
   Instrument &synth;
   Skin skin;
   PatchPanel bay;
+  SoundStrip strip;
   TextButton studio{"Patch"}, sound{"Sound"}, flow{"Flow"}, modButton{"Mod"},
       arpButton{"Arp"}, audioButton{"Audio"}, fxButton{"FX"}, jackButton{"I/O"},
       cvButton{"CV"}, mixButton{"Mix"};
@@ -654,13 +659,14 @@ struct Editor final : AudioProcessorEditor,
   bool longTimes = false, wideShown = false;
   float peak = 0;
   Editor(Instrument &s)
-      : AudioProcessorEditor(s), synth(s), mixer(s.state), cvPanel(s.state),
-        fxPanel(s.state), jackPanel(s.state), audioPanel(s.state),
-        arpPanel(s.state, s.sequences), modPanel(s.state), routing(s.state),
-        controls(s.state, s.extended) {
+      : AudioProcessorEditor(s), synth(s), strip(s, bay), mixer(s.state),
+        cvPanel(s.state), fxPanel(s.state), jackPanel(s.state),
+        audioPanel(s.state), arpPanel(s.state, s.sequences), modPanel(s.state),
+        routing(s.state), controls(s.state, s.extended) {
     setLookAndFeel(&skin);
     state.addListener(this);
     addAndMakeVisible(keys);
+    addAndMakeVisible(strip);
     addChildComponent(bay);
     addAndMakeVisible(studio);
     addChildComponent(controls);
@@ -704,7 +710,7 @@ struct Editor final : AudioProcessorEditor,
         bay.setVisible(studio.getToggleState());
         controls.setVisible(sound.getToggleState());
         bay.refresh();
-        setSize(960, button->getToggleState() ? 704 : 410);
+        setSize(960, button->getToggleState() ? 744 : 450);
       };
     }
     bay.read = [this](int k) { return synth.depth(k); };
@@ -760,7 +766,7 @@ struct Editor final : AudioProcessorEditor,
       };
       k.updateText();
     }
-    setSize(960, 410);
+    setSize(960, 450);
     startTimerHz(30);
   }
   ~Editor() override {
@@ -770,6 +776,7 @@ struct Editor final : AudioProcessorEditor,
     setLookAndFeel(nullptr);
   }
   void timerCallback() override {
+    strip.refresh();
     peak = std::max(.84f * peak, synth.meter.load() * .0001f);
     bay.refresh();
     if (wideShown != (synth.wide->load() > .5f)) {
@@ -802,7 +809,8 @@ struct Editor final : AudioProcessorEditor,
     synth.bridge.handleIncomingMidiMessage(nullptr, MidiMessage::noteOff(1, n));
   }
   void resized() override {
-    bay.setBounds(10, 236, 940, 286);
+    strip.setBounds(10, 59, 940, 36);
+    bay.setBounds(10, 276, 940, 286);
     controls.setBounds(bay.getBounds());
     routing.setBounds(bay.getBounds());
     modPanel.setBounds(bay.getBounds());
@@ -829,13 +837,13 @@ struct Editor final : AudioProcessorEditor,
     wave.setBounds(180, 16, 95, 34);
     voices.setBounds(279, 16, 112, 34);
     for (int i = 0; i < 8; ++i)
-      knobs[i].setBounds(16 + 116 * i, 106, 116, 112);
+      knobs[i].setBounds(16 + 116 * i, 146, 116, 112);
     keys.setBounds(16, getHeight() - 166, 928, 150);
     keys.setKeyWidth(32);
   }
   void paint(Graphics &g) override {
     g.fillAll(base);
-    faceplate(g, {10, 66, 940, 162});
+    faceplate(g, {10, 106, 940, 162});
     g.setColour(gold);
     g.fillRoundedRectangle(20, 17, 5, 31, 2);
     g.setColour(ink);
@@ -844,7 +852,7 @@ struct Editor final : AudioProcessorEditor,
     g.setFont(FontOptions(15, Font::bold));
     for (int i = 0; i < 8; ++i) {
       g.setColour(knobs[i].findColour(Slider::rotarySliderFillColourId));
-      g.drawText(names[i], 16 + i * 116, 78, 116, 26, Justification::centred);
+      g.drawText(names[i], 16 + i * 116, 118, 116, 26, Justification::centred);
     }
     g.setColour(ink);
 

@@ -1,0 +1,10 @@
+00.00s After Hours 808 -19.99 LUFS -12.01 dBTP
+03.75s Weight 808 -20.01 LUFS -12.34 dBTP
+07.50s Glass -20.01 LUFS -9.09 dBTP
+11.25s Glass dark echo -19.99 LUFS -8.96 dBTP
+15.00s Dusk -20.01 LUFS -11.27 dBTP
+18.75s Dusk pulse -20.00 LUFS -11.13 dBTP
+22.50s Haze -20.01 LUFS -12.19 dBTP
+26.25s Haze wide -20.00 LUFS -11.58 dBTP
+30.00s Steps -20.00 LUFS -9.73 dBTP
+33.75s Steps in motion -19.99 LUFS -9.29 dBTP

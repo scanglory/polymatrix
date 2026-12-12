@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.22.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.23.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -20,6 +20,14 @@ A separate test measures oscillator 2 over a held bass, using the first 8 ms rol
 For the external processing test, run the package script. It combines the original After Hours drum stems and feeds them to the two VCF inputs. The main pair at unity and the pre-volume pair must match exactly. The host repeats the render with Volume at zero and a different buffer size. The main pair must be silent and the pre-volume pair must match the first render. See [external check](../ExternalCheck.h).
 
 The [native stress check](../evidence/width-stress.txt) automates extreme input combinations while hard sync runs. Rebuild it with `clang++ -O2 -std=c++20 -fsanitize=address,undefined width_stress.cpp -o build/width_stress` and execute `build/width_stress`. It checks finite outputs and unity routing. See [the separate harmonic sweep](SAMPLED-REFERENCES.md) for spectral comparisons.
+
+## Factory sound checks
+
+The demo renderer and built-in menu use [one bank](../FactorySounds.h). The native editor check steps through 18 entries, tests A/B recovery after editing, and checks that an existing recorded step survives. During packaging, each demo exports a .vstpreset through the VST3 host interface. The test reads it back from disk into a new instance and renders the same first six seconds at 48 kHz. [Peak and RMS differences](../evidence/factory.txt) must stay below 0.0001 absolute peak and 0.00001 relative RMS. These limits admit small floating-point differences. This is a preset recall test. It does not compare a Matriarch against the software.
+
+After extraction, [Pedalboard](../evidence/factory-host.txt) independently loads all 17 distributed presets and plays the paired MIDI for six seconds at 127 frames per block. The test checks signal level, duration, stereo layout and finite samples. Importing a .vstpreset in FL Studio remains untested.
+
+The [37.5-second reel](../build/Factory-Reel.wav) uses the extracted plugin and MIDI pairs in Pedalboard. Rebuild with `build/qa/venv/bin/python factory_reel.py "/path/to/Bentriarch.vst3"` with the Factory sounds directory beside the plugin. Each pair uses the same MIDI and a constant gain per clip. The bass excerpt skips the initial two bars. [Cue sheet](../evidence/factory-reel.txt) lists integrated loudness and true peaks. The reel is separate from the release ZIP.
 
 ## Compare a Matriarch
 

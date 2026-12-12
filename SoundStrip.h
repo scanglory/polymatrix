@@ -1,0 +1,171 @@
+#pragma once
+// UI snapshots store normalized parameter values only. The user's recorded
+// sequences are shared between slots and never replaced by factory recipes.
+struct SoundStrip final : Component {
+  using Values = std::vector<float>;
+  Instrument &synth;
+  PatchPanel &bay;
+  std::vector<RangedAudioParameter *> params;
+  std::array<Values, std::size(Factory::bank)> bank;
+  ComboBox selector;
+  TextButton prev{"<"}, next{">"}, a{"A"}, b{"B"}, copy{"Copy A to B"};
+  int selected = -1, origin = -1;
+  unsigned generation = 0;
+  bool sideB = false;
+  Values other;
+  int otherOrigin = -1;
+  Values snapshot() const {
+    Values v;
+    v.reserve(params.size());
+    for (auto *p : params)
+      v.push_back(p->getValue());
+    return v;
+  }
+  int identify() const {
+    for (size_t i = 0; i < bank.size(); i++) {
+      bool same = true;
+      for (size_t j = 0; j < params.size(); j++)
+        if (std::abs(params[j]->getValue() - bank[i][j]) > 1.e-6f) {
+          same = false;
+          break;
+        }
+      if (same)
+        return int(i);
+    }
+    return -1;
+  }
+  explicit SoundStrip(Instrument &s, PatchPanel &panel) : synth(s), bay(panel) {
+    for (auto *p : s.getParameters())
+      if (auto *v = dynamic_cast<RangedAudioParameter *>(p))
+        params.push_back(v);
+    String group;
+    for (size_t i = 0; i < bank.size(); i++) {
+      const auto &entry = Factory::bank[i];
+      if (group != entry.family) {
+        group = entry.family;
+        selector.addSectionHeading(group);
+      }
+      selector.addItem(entry.name, int(i + 1));
+      for (auto *p : params)
+        bank[i].push_back(p->getDefaultValue());
+      Factory::recipe(
+          entry,
+          [&](String id, float value) {
+            auto *p = s.state.getParameter(id);
+            auto it = std::find(params.begin(), params.end(), p);
+            jassert(it != params.end());
+            if (it != params.end())
+              bank[i][it - params.begin()] = p->convertTo0to1(value);
+          },
+          [](double, int, double) {});
+    }
+    addAndMakeVisible(selector);
+    selector.setTitle("Factory sound");
+    for (auto *button : {&prev, &next, &a, &b, &copy})
+      addAndMakeVisible(button);
+    prev.setTitle("Previous sound");
+    next.setTitle("Next sound");
+    a.setTitle("Compare sound A");
+    b.setTitle("Compare sound B");
+    selector.onChange = [this] { load(selector.getSelectedId() - 1); };
+    prev.onClick = [this] {
+      load(origin < 0 ? int(bank.size()) - 1
+                      : (origin + int(bank.size()) - 1) % int(bank.size()));
+    };
+    next.onClick = [this] { load((origin + 1) % int(bank.size())); };
+    a.onClick = [this] {
+      if (sideB)
+        swap();
+    };
+    b.onClick = [this] {
+      if (!sideB)
+        swap();
+    };
+    copy.onClick = [this] {
+      other = snapshot();
+      otherOrigin = origin;
+      refresh();
+    };
+    resetComparison();
+  }
+  void resetComparison() {
+    generation = synth.stateGeneration.load();
+    sideB = false;
+    other = snapshot();
+    otherOrigin = origin = identify();
+    selected = -2;
+    refresh();
+  }
+  void apply(const Values &v) {
+    synth.sequences.recording.store(-1);
+    for (size_t j = 0; j < v.size(); j++) {
+      auto *p = params[j];
+      if (p->getValue() == v[j])
+        continue;
+      p->beginChangeGesture();
+      p->setValueNotifyingHost(v[j]);
+      p->endChangeGesture();
+    }
+    bay.clearHistory();
+    bay.refresh();
+    selected = -2;
+    refresh();
+  }
+  void load(int index) {
+    if (index < 0 || index >= int(bank.size()))
+      return;
+    origin = index;
+    apply(bank[index]);
+  }
+  void swap() {
+    auto outgoing = snapshot();
+    std::swap(origin, otherOrigin);
+    sideB = !sideB;
+    apply(other);
+    other = std::move(outgoing);
+    refresh();
+  }
+  void refresh() {
+    if (generation != synth.stateGeneration.load()) {
+      resetComparison();
+      return;
+    }
+    int match = identify();
+    if (match != selected) {
+      selected = match;
+      if (match >= 0)
+        origin = match;
+      selector.setSelectedId(match + 1, dontSendNotification);
+      if (match < 0)
+        selector.setText(origin >= 0
+                             ? String(Factory::bank[origin].name) + "  *"
+                             : String("Custom sound"),
+                         dontSendNotification);
+    }
+    a.setToggleState(!sideB, dontSendNotification);
+    b.setToggleState(sideB, dontSendNotification);
+    copy.setButtonText(sideB ? "Copy B to A" : "Copy A to B");
+    bool differs = false;
+    for (size_t i = 0; i < params.size(); i++)
+      if (std::abs(params[i]->getValue() - other[i]) > 1.e-6f) {
+        differs = true;
+        break;
+      }
+    copy.setEnabled(differs);
+  }
+  void resized() override {
+    prev.setBounds(110, 3, 34, 30);
+    selector.setBounds(150, 3, 262, 30);
+    next.setBounds(418, 3, 34, 30);
+    a.setBounds(686, 3, 42, 30);
+    b.setBounds(733, 3, 42, 30);
+    copy.setBounds(786, 3, 144, 30);
+  }
+  void paint(Graphics &g) override {
+    g.setFont(FontOptions(14, Font::bold));
+    g.setColour(gold);
+    g.drawText("FACTORY", 8, 0, 96, 36, Justification::centred);
+    g.setColour(mint);
+    g.drawText("COMPARE", 580, 0, 100, 36, Justification::centred);
+  }
+};

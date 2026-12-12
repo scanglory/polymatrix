@@ -1,4 +1,10 @@
-Bentriarch 0.22.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.23.0 | Apple Silicon Mac | Private development test
+
+Choose a factory sound directly above the main knobs. For the trap demo, try Weight 808, Glass dark echo or Steps in motion. Play a chord for Steps. The 808 MIDI starts with two bars of silence in the After Hours versions.
+
+Use Copy A to B before altering B. Switch between A and B to compare the two sets of controls. The asterisk means the current controls differ from a factory sound. The inactive side is temporary while the editor is open. Only the active sound is saved in the project. Switching sounds stops sequence recording and keeps the recorded notes. Use the selector on the instrument for this workflow.
+
+The Factory sounds folder has 17 standard VST3 presets with matching MIDI files. Use the MIDI in your DAW at 128 BPM, or 144 BPM for Night Shift. If your host can open .vstpreset files, load them on a fresh instance. They recall full plugin state, including empty sequence slots. Host import support varies.
 
 Mixer-and-tuning.wav compares two separate changes using the same MIDI with FX off. The 808 starts with Symmetric and repeats with Asymmetric at 3.75 s. The Dusk chords begin at 7.5 s and repeat at 15 s with 12 cents of note variance and 4 cents of drift. Mixer-ABX and Tuning-ABX are the two blind versions. All audio is software.
 

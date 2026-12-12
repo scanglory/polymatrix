@@ -1,0 +1,17 @@
+After Hours 808 VST3 preset, six-second stereo recall, peak error 8.9407e-08, relative RMS 1.30838e-07 PASS
+Glass VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS
+Dusk VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS
+Haze VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS
+Weight 808 VST3 preset, six-second stereo recall, peak error 1.19209e-07, relative RMS 1.40071e-07 PASS
+Glass in orbit VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS
+Dusk in motion VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS
+Haze wide VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS
+Night Shift 808 VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS
+Night Shift pluck VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS
+Night Shift pad VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS
+Asymmetric 808 VST3 preset, six-second stereo recall, peak error 8.9407e-08, relative RMS 1.30423e-07 PASS
+Dusk detuned VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS
+Glass dark echo VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS
+Dusk pulse VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS
+Steps VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS
+Steps in motion VST3 preset, six-second stereo recall, peak error 0, relative RMS 0 PASS

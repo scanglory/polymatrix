@@ -1,12 +1,21 @@
 Native editor expansion and 72 zero-depth defaults PASS
+18 factory entries, A/B edit recovery and sequence preservation PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.22.0
+Found Bentriarch 0.23.0
+After Hours 808 VST3 preset, six-second stereo recall, peak error 8.9407e-08, relative RMS 1.30838e-07
+After Hours 808 preset recall PASS
 808 127 vs 512 frames sample-identical PASS
 808 MIDI and stereo render PASS
+Glass VST3 preset, six-second stereo recall, peak error 0, relative RMS 0
+Glass preset recall PASS
 Glass MIDI and stereo render PASS
+Dusk VST3 preset, six-second stereo recall, peak error 0, relative RMS 0
+Dusk preset recall PASS
 Dusk MIDI and stereo render PASS
+Haze VST3 preset, six-second stereo recall, peak error 0, relative RMS 0
+Haze preset recall PASS
 Haze MIDI and stereo render PASS
 Sub 30.0 s, RMS -14.95 dBFS
 Bell 30.0 s, RMS -24.24 dBFS
