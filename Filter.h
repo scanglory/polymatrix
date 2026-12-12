@@ -30,8 +30,8 @@ struct Decimator {
     }
 };
 
-// Original four-pole lowpass experiments. Use one instance per channel.
-// Start fresh (Filter{}) when changing sample rate, model or oversampling.
+// Original four-pole low-pass and high-pass experiments. Use one instance per channel.
+// Start fresh (Filter{}) when changing sample rate, mode, model or oversampling.
 // Cutoff denotes each pole's corner, not the cascade's -3 dB frequency.
 struct Filter {
 private:
@@ -103,12 +103,20 @@ public:
     // Linearized four-pole loop reaches oscillation at k=4. Leave margin.
     // FIR round-trip latency is 0, 15 or 22 base-rate samples respectively.
     float tick(float input,float cutoffHz,float resonance01,float rateHz,
-               int candidate0to2,int factor1or2or4) noexcept {
+               int candidate0to2,int factor1or2or4,bool highpass=false) noexcept {
         const int os=factor1or2or4==4 ? 4 : factor1or2or4==2 ? 2 : 1;
         const float t=std::tan(3.14159265f*std::clamp(cutoffHz/rateHz,0.00001f,0.45f)/os);
         const float g=t/(1.f+t);
         const float k=3.85f*std::clamp(resonance01,0.f,1.f);
-        auto run=[&](float x) noexcept { return step(x,g,k,candidate0to2); };
+        auto run=[&](float x) noexcept {
+            if(!highpass)return step(x,g,k,candidate0to2);
+            // Spectral reversal of every trapezoidal pole, z -> -z.
+            // The complementary coefficient preserves the corner frequency.
+            // Negate each unit delay inside the oversampling loop.
+            float y=step(x,1.f/(1.f+t),k,candidate0to2);
+            for(float& z:state)z=-z;
+            return y;
+        };
         if (os==1) return run(input);
         return outer.pair(input,[&](float x) noexcept {
             return os==4 ? inner.pair(x,run,true) : run(x);

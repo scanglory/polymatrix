@@ -7,6 +7,7 @@ struct Preview final : juce::AudioIODeviceCallback {
   int rate = 0;
   uint64_t frame = 0;
   MidiBridge midi;
+  int route = 2;
   bool live = false, narrow = false;
   std::atomic<int> quietFrames{0};
   std::atomic<int> active{0};
@@ -17,6 +18,7 @@ struct Preview final : juce::AudioIODeviceCallback {
     synth = std::make_unique<Engine>(rate, narrow ? 0.155f : 0.25f);
     if (narrow)
       synth->wave = 4;
+    synth->route = route;
     synth->candidate = 1;
     synth->factor = 4;
   }
@@ -63,12 +65,16 @@ static bool testQueue() {
   push(M::controllerEvent(1, 74, 0));
   push(M::controllerEvent(1, 71, 127));
   push(M::controllerEvent(1, 91, 127));
+  push(M::controllerEvent(1, 16, 0));
+  push(M::controllerEvent(1, 17, 1));
+  push(M::controllerEvent(1, 18, 127));
   bridge.drain(engine);
   for (int i = 0; i < 1000; ++i)
     engine.tick();
   if (engine.amp.value < .5f || engine.bendCents != 100 ||
       engine.cents[0] != -17 || engine.cutoff != 40 || engine.res != 1 ||
-      engine.delay != 1)
+      engine.delay != 1 || engine.res2 != 0 || engine.tracking != 1 ||
+      engine.spacing != -3)
     return false;
   for (int i = 0; i < 256; ++i)
     push(M::noteOn(1, 60, 1.f));
@@ -89,7 +95,11 @@ int main(int argc, char **argv) {
   std::string mode = argc > 1 ? argv[1] : "";
   if (mode == "--render")
     return render();
-  bool test = mode == "--midi-test" || mode == "--narrow-test";
+  int route = (mode == "--series" || mode == "--series-test")       ? 0
+              : (mode == "--parallel" || mode == "--parallel-test") ? 1
+                                                                    : 2;
+  bool test = mode == "--series-test" || mode == "--parallel-test" ||
+              mode == "--midi-test" || mode == "--narrow-test";
   juce::ScopedJuceInitialiser_GUI init;
   if (mode == "--test-sender" && argc == 3) {
     juce::String name(argv[2]);
@@ -122,11 +132,11 @@ int main(int argc, char **argv) {
     }
     return 0;
   }
-  if (mode != "--preview" && !test && mode != "--live" && mode != "--narrow" &&
-      mode != "--inputs") {
-    std::cout
-        << "SoundLab --render | --preview | --inputs | --live [input "
-           "index] | --narrow [input index] | --midi-test | --narrow-test\n";
+  if (route == 2 && mode != "--preview" && !test && mode != "--live" &&
+      mode != "--narrow" && mode != "--inputs") {
+    std::cout << "SoundLab --render | --preview | --inputs | --live [input "
+                 "index] | --series [input index] | --parallel [input index] | "
+                 "--narrow [input index] | --midi-test | --narrow-test\n";
     return mode.empty() ? 0 : 1;
   }
   if (test) {
@@ -145,6 +155,7 @@ int main(int argc, char **argv) {
     return 0;
   }
   Preview preview;
+  preview.route = route;
   preview.narrow = mode == "--narrow" || mode == "--narrow-test";
   preview.live = mode != "--preview";
   const juce::String name = test ? "Bentriarch Test " + juce::Uuid().toString()

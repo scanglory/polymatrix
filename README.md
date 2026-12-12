@@ -1,4 +1,4 @@
-# Bentriarch Sound Lab · PM0.5 · 2026-12-12
+# Bentriarch Sound Lab · PM0.6 · 2026-12-12
 
 Standalone ARM64 command-line instrument test bench. Run from this folder. The preview plays a quiet two-note phrase on the default output for two seconds. No microphone input. Live MIDI is available separately below.
 
@@ -27,9 +27,9 @@ All three use original four-pole trapezoidal low-pass stages. Model 0 saturates 
 
 | Model | Nonharmonic residual | ns/sample | One core | Listen |
 |---|---:|---:|---:|---|
-| 0 | −73.92 dBc | 74.3 | 0.36% | [sweep](evidence/48000_0_4.wav) |
-| 1 | −70.77 dBc | 97.5 | 0.47% | [sweep](evidence/48000_1_4.wav) |
-| 2 | −70.46 dBc | 238.4 | 1.14% | [sweep](evidence/48000_2_4.wav) |
+| 0 | −73.92 dBc | 83.2 | 0.40% | [sweep](evidence/48000_0_4.wav) |
+| 1 | −70.77 dBc | 100.5 | 0.48% | [sweep](evidence/48000_1_4.wav) |
+| 2 | −70.46 dBc | 242.6 | 1.17% | [sweep](evidence/48000_2_4.wav) |
 
 **Provisional choice is model 1 at 4×.** It permits drive-dependent feedback compression at less than half model 2's cost. Model 0 wins on speed and measured residual at 48 kHz. Retain it as the baseline. Model 1 measured −22.34 and −39.17 dBc at 1× and 2× respectively.
 
@@ -39,7 +39,7 @@ All three use original four-pole trapezoidal low-pass stages. Model 0 saturates 
 
 ## Experiment 02 · shared articulation
 
-Model 1 at 4×, MIDI 57 held one second, one second release window. [Saw](evidence/48000_saw.wav), square, pulse, triangle and sine use one oscillator, 16 kHz cutoff. [Beating](evidence/48000_beat.wav) spreads four saws over ±3 cents. Drive raises mixer gain to 7. Noise adds seeded hiss and pitch wander. [Envelope](evidence/48000_envelope.wav) sweeps from 400 Hz with four octaves of contour. [Chord](evidence/48000_chord.wav) adds 60, 63 and 66 at 200 ms intervals. Series and parallel use a provisional two-pole high-pass. Stereo uses offset low-passes. [Delay](evidence/48000_delay.wav) uses 235/312 ms modulated fractional taps, 45% feedback and 55% mix. Stereo correlation measured 0.825. No validated BBD clock, bandwidth, companding or noise model.
+Model 1 at 4×, MIDI 57 held one second, one second release window. [Saw](evidence/48000_saw.wav), square, pulse, triangle and sine use one oscillator, 16 kHz cutoff. [Beating](evidence/48000_beat.wav) spreads four saws over ±3 cents. Drive raises mixer gain to 7. Noise adds seeded hiss and pitch wander. [Envelope](evidence/48000_envelope.wav) sweeps from 400 Hz with four octaves of contour. [Chord](evidence/48000_chord.wav) adds 60, 63 and 66 at 200 ms intervals. Series and parallel use the PM0.6 four-pole high-pass. Stereo uses offset low-passes. [Delay](evidence/48000_delay.wav) uses 235/312 ms modulated fractional taps, 45% feedback and 55% mix. Stereo correlation measured 0.825. No validated BBD clock, bandwidth, companding or noise model.
 
 The render thread owns the fixed note stack and DSP state. Delay storage is allocated before processing. Gain, pitch, waveform weights and filter controls slew. Change model, routing and oversampling only between runs. Device output and deterministic generation passed. Physical keyboard testing, subjective click checks, host integration and hardware comparison remain open. Obtain isolated direct captures and repeat blinded comparisons before accepting fidelity. No VST3 or production UI in this phase.
 
@@ -109,3 +109,19 @@ With the linear source the largest stray tones were below −100 dBc at 48 kHz. 
 The tones and their ordinary intermodulation products all fall on the same frequency grid. After a quarter-second settling period, a one-second Hann FFT compares energy outside ±3 Hz of that grid with on-grid energy, excluding DC. This captures many aliases without treating ordinary difference tones as errors. Leakage can contribute and aliases landing on the grid are missed. This ratio uses a different denominator than the single-note test. Regression checks require finite output, peak below unity and at least 10 dB improvement over base rate in both oversampled versions.
 
 At 48 kHz with the lower chord, 15.5% pulse and drive 7, residuals were −25.93, −41.59 and −47.83 dB at 1×, 4× and 8×. Respective engine times were 2.38%, 4.87% and 7.81% of one M5 core. These are single timed runs, excluding file I/O. Keep playback at 4×. The 8× experiment helps heavily driven chords but adds cost and provides negligible benefit on several low-drive cases. Set sourceFactor before the first tick only.
+
+## PM0.6 · Dual filter lab
+
+Choose a route at launch. Each accepts an optional MIDI input index and otherwise creates the Bentriarch Sound Lab destination.
+
+| Command | Signal path | 48 kHz example |
+|---|---|---|
+| `--live` | LP1 left, LP2 right | [Stereo](evidence/48000_stereo.wav) |
+| `--series` | HP1 into LP2, mono | [Series](evidence/48000_series.wav) |
+| `--parallel` | HP1 and LP2 averaged, mono | [Parallel](evidence/48000_parallel.wav) |
+
+CC74 adjusts the common cutoff. CC16 offsets filter 1 by ±3 octaves with center at 64. CC71 controls resonance for both filters until CC17 selects a separate filter 2 resonance (1–127). Send CC17 zero to link them again. CC18 sets tracking from off to one octave per octave. The newest held note sets the offset, with MIDI 57 as the pivot. Release restores the preceding held key or holds the last offset through the release tail. Controller assignments and pivot are lab choices.
+
+The new high-pass reverses the four-pole low-pass spectrum by complementing the pole coefficient and negating each unit delay. Both parallel branches now have equal FIR latency. Series runs through both filters and incurs both delays. This is a DSP experiment. No hardware recording established the actual high-pass topology or transfer curve.
+
+[High-pass data](evidence/highpass.csv) cover three models, three rates and three oversampling factors. At 48 kHz, model 1, 4× and zero resonance, a 2 kHz pole setting measured −49.23 dB at 500 Hz, −12.04 dB at 2 kHz and −1.05 dB at 8 kHz. The stress input was a 1501 Hz sine at 8 peak with a one-second 20 Hz to 18 kHz sweep at full resonance, followed by one second of silence at 2 kHz cutoff. [Routing checks](evidence/routing.txt) exercise tracking, resonance isolation, full-range spacing sweeps, overlapping notes and release. The [series](evidence/series-midi.txt) and [parallel](evidence/parallel-midi.txt) loopbacks use the same seven-event CoreMIDI phrase as stereo. CC16–18 are checked in the separate queue test.

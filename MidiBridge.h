@@ -61,6 +61,12 @@ struct MidiBridge final : juce::MidiInputCallback {
         engine.cutoff = 40 * std::exp2(value * 8.5f / 127);
       else if (key == 71)
         engine.res = value / 127.f;
+      else if (key == 16)
+        engine.spacing = (value - 64) * 3.f / (value < 64 ? 64 : 63);
+      else if (key == 17)
+        engine.res2 = value == 0 ? -1.f : (value - 1) / 126.f;
+      else if (key == 18)
+        engine.tracking = value / 127.f;
       else if (key == 91)
         engine.delay = value / 127.f;
       ++processed;

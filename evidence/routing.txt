@@ -1,0 +1,9 @@
+44100 Hz route 0 peak 0.15654 PASS
+44100 Hz route 1 peak 0.230909 PASS
+44100 Hz route 2 peak 0.419237 PASS
+48000 Hz route 0 peak 0.152136 PASS
+48000 Hz route 1 peak 0.23925 PASS
+48000 Hz route 2 peak 0.419334 PASS
+96000 Hz route 0 peak 0.162213 PASS
+96000 Hz route 1 peak 0.236871 PASS
+96000 Hz route 2 peak 0.419362 PASS

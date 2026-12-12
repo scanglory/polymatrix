@@ -16,6 +16,8 @@ struct Engine {
     bool harmonicTop=true;
     int sourceFactor=4; // oscillator and mixer, fixed per run
     float bendCents=0;
+    float res2=-1; // negative links filter 2 to filter 1
+    float tracking=0; // octaves per octave, pivot A3, newest held note
     float spacing=0.35f; // first cutoff offset in octaves
     float feedback=0.45f, depthMs=2.0f;
     bool resetPhase=false; // first note after complete release only
@@ -145,21 +147,16 @@ struct Engine {
         } else if(os==2)x=pair();
         else x=source();
         float f=smooth(freq,cutoff)*std::exp2(shape*smooth(amount,envAmount));
+        f*=std::exp2(smooth(trackOctaves,(trackingNote-57)*std::clamp(tracking,0.f,1.f)/12));
         float g=f;
         f*=std::exp2(smooth(space,spacing));
         float r=std::clamp(smooth(peak,res),0.f,1.f);
-        auto filter=[&](Filter& unit,float sample,float hz) {
-            return unit.tick(sample,std::clamp(hz,20.f,rate*0.44f),r,rate,candidate,factor);
-        };
-        float a=route==2?filter(left,x,f):highpass(x,f,r), b=filter(right,route==0?a:x,g);
-        if(route==0) a=b;
-        if(route==1) {
-            // Align the base-rate highpass to the oversampled LP branch.
-            int lag=factor==4?22:factor==2?15:0;
-            alignment[cursor]=a;
-            a=b=(alignment[(cursor+23-lag)%23]+b)*0.5f;
-            cursor=(cursor+1)%23;
-        }
+        float r2=std::clamp(smooth(peak2,res2<0?res:res2),0.f,1.f);
+        float a=left.tick(x,std::clamp(f,20.f,rate*0.44f),r,rate,candidate,factor,route!=2);
+        float b=right.tick(route==0?a:x,std::clamp(g,20.f,rate*0.44f),r2,rate,candidate,factor);
+        if(route==0)a=b;
+        // Identical oversampling on both branches gives matched FIR delay.
+        if(route==1)a=b=(a+b)*0.5f;
         std::array<float,2> out{a*amplitude,b*amplitude};
         echo(out);
         first=false;
@@ -212,6 +209,7 @@ private:
     }
     void assign() noexcept {
         // Last-note priority, duplicate active pitches across spare oscillators.
+        trackingNote=notes[held-1];
         int voices=std::min(held,std::clamp(count,1,4));
         for(int i=0;i<4;++i) {
             pitch[i]=notes[held-voices+i%voices];
@@ -251,19 +249,8 @@ private:
     } guard;
     Decimator sourceInner,sourceMiddle,sourceOuter;
     Filter left{},right{};
-    int cursor=0;
-    std::array<float,23> alignment{};
-    float bandState=0, lowState=0;
-    // Temporary two-pole TPT SVF for the HP branch, not a ladder model.
-    float highpass(float x,float hz,float resonance) noexcept {
-        float g=std::tan(tau*0.5f*std::clamp(hz*dt,0.0001f,0.44f));
-        float k=1.4142f-1.15f*resonance;
-        float high=(x-(k+g)*bandState-lowState)/(1+g*(k+g));
-        float band=bandState+g*high;
-        bandState=band+g*high;
-        lowState+=2*g*band;
-        return high;
-    }
+    int trackingNote=57;
+    float trackOctaves=0,peak2=0;
     std::vector<std::array<float,2>> line;
     int write=0;
     float mod=0,wet=0,regen=0,depth=0;
