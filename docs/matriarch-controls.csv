@@ -1,4 +1,4 @@
-Section,Manual pages,Player task,Status,0.16 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.17 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets
 Performance,11-13,Bend pitch,Available,MIDI bend with two semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
@@ -11,7 +11,7 @@ Performance,50,Replicate note assignment under steals and releases,Partial,Rotat
 Performance,50,Select single or multi trigger,Available,Flow trigger
 Oscillators,13-16,Select waveform individually on all four,Available,Sound waveform including saw square triangle and pulse
 Oscillators,13-16,Select 16 8 4 or 2 foot range individually,Available,Sound range
-Oscillators,13-16,Detune oscillators 2 through 4 independently,Available,Sound tune in cents
+Oscillators,13-16,Detune oscillators 2 through 4 independently,Available,Mix span and Sound effective cents
 Oscillators,52-55,Retune whole instrument,Available,Fine tune plus or minus 100 cents
 Oscillators,13-16,Enable oscillator sync globally,Available,Sound sync master bypass
 Oscillators,13-16,Hard sync adjacent pairs independently,Available,Three independent adjacent oscillator reset links
@@ -20,8 +20,8 @@ Oscillators,13-16,Modulate individual pitches,Available,Pitch 1 to 4 destination
 Oscillators,13-16,Modulate individual pulse widths,Available,Four independent width depths for square and pulse
 Mixer,17-19,Set four source levels independently,Available,Sound level
 Mixer,17-19,Add white noise,Available,Sound noise
-Mixer,17-19,Drive mixer into saturation,Partial,Nonlinear drive present with uncalibrated gain law
-Mixer,17-19,Mix external audio,Available,Optional stereo input to mixer channels
+Mixer,17-19,Drive mixer into saturation,Partial,Symmetric and asymmetric transfer tested. Knob law and hardware response uncalibrated
+Mixer,17-19,Mix external audio,Available,Additive Instrument input or mixer replacements
 Mixer,17-19,Substitute a signal at a mixer input,Available,Four selectable input replacements including silent
 Filters,20-24,Sweep common cutoff across panel range,Available,Wide filter maps 20 to 20000 Hz at control extremes
 Filters,20-24,Offset filter one in both directions,Available,Spacing

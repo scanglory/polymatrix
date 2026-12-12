@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-name=Bentriarch-0.16.0-Apple-Silicon
+name=Bentriarch-0.17.0-Apple-Silicon
 stage=$(mktemp -d build/package.XXXXXX)
 folder="$stage/$name"
 mkdir "$folder"
@@ -22,6 +22,12 @@ build/PluginCheck_artefacts/Release/PluginCheck "$plugin" atlanta > "$stage/atla
 .venv/bin/python atlanta_mix.py >> "$stage/atlanta.log"
 cp "$stage/atlanta.log" evidence/atlanta.txt
 cp "build/atlanta/After Hours.wav" "$folder/"
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" mix > "$stage/mix.log"
+.venv/bin/python mix_compare.py >> "$stage/mix.log"
+.venv/bin/python blind_test.py build/mix/808-Original.wav build/mix/808-Asymmetric.wav build/Mixer-ABX.html >> "$stage/mix.log"
+.venv/bin/python blind_test.py build/mix/Dusk-Original.wav build/mix/Dusk-Variation.wav build/Tuning-ABX.html >> "$stage/mix.log"
+cp "$stage/mix.log" evidence/mix-demo.txt
+cp build/Mixer-and-tuning.wav build/Mixer-ABX.html build/Tuning-ABX.html "$folder/"
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" cv > "$stage/cv.log"
 .venv/bin/python cv_compare.py >> "$stage/cv.log"
 cp "$stage/cv.log" evidence/cv-demo.txt

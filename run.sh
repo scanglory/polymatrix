@@ -56,3 +56,6 @@ clang++ -std=c++20 -O3 performance_test.cpp -o build/performance
 build/performance > evidence/performance.txt
 clang++ -std=c++20 -O3 cv_test.cpp -o build/cv_test
 build/cv_test > evidence/cv.txt
+clang++ -std=c++20 -O3 mixer_test.cpp -o build/mixer_test
+build/mixer_test > evidence/mixer.txt
+.venv/bin/python test_mixer_capture.py > evidence/mixer-capture.txt

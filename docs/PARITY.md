@@ -1,8 +1,12 @@
-# Matriarch functionality audit · Bentriarch VST3 0.16.0
+# Matriarch functionality audit · Bentriarch VST3 0.17.0
 
 **99% goal unmet.** The [task inventory](matriarch-controls.csv) has 66 available and two partial tasks. Strict coverage is 66/68 (97.1%). These figures describe this checklist only. Each row has equal weight. For example, four independent level controls count as one task, as does recording a polyphonic sequence.
 
 I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) with the [verified reference hash](REFERENCE.md), and inspected the VST3 parameters, editor, MIDI path and DSP. Page numbers refer to printed pages. Available means a player can perform the stated task. Partial means limited range, coupled controls, a workaround, or unresolved behavior. Missing includes engine-only controls, even when the command-line instrument supports them. FL Studio features earn no credit. This first inventory groups related actions and excludes physical connectors as hardware, servicing and global setup. It does not certify the complete instrument or measure how closely it sounds like a Matriarch.
+
+## What changed in 0.17
+
+[Mix](MIXER.md) adds an optional asymmetric mixer model, pitch variance, manual drift, oscillator frequency range, hard-sync expansion, high-pass noise and a dedicated instrument feed. [Single and two-tone measurements](../evidence/mixer.txt) verify the software response. No controlled hardware recording has been compared. The mixer row remains partial.
 
 ## What changed in 0.16
 
@@ -32,13 +36,13 @@ Sixteen more tasks are accessible in Flow. This counts host tempo divisions for 
 
 - [Packaged VST3](../evidence/package-check.txt) passed discovery, audio recall and buffer sweeps at 44.1, 48 and 96 kHz. At 48 kHz, changing each of 26 Sound controls individually changed the render. That checks responsiveness. It does not verify the hardware range, taper or timbre.
 - [Shared patch panel](../evidence/play.txt) passed cable editing in the standalone. The native editor test checks 72 empty routes. The host test checks one signed route and sample-identical recall. A six-by-twelve control matrix cannot substitute for the instrument's 90 inputs, outputs and mult points.
-- [Migration tests](../evidence/plugin.txt) restored an edited 0.11 VST3 state into 0.16 after setting Drone. The audio matched sample for sample at all three test rates. This was a JUCE host test using the old binary. No FLP was opened.
+- [Migration tests](../evidence/plugin.txt) restored an edited 0.11 VST3 state into 0.17 after setting Drone. The audio matched sample for sample at all three test rates. This was a JUCE host test using the old binary. No FLP was opened.
 - FL Studio on the target Mac, a physical MIDI controller and controlled hardware audio comparison remain untested.
 
 ## Remaining evidence for the 99% target
 
 1. Compare voice assignment with a hardware capture. Use distinguishable oscillator pitches, press five notes in order, release an inner note first, then release the fifth. Repeat in duo and four-note modes with stealing, restoration and rotation variations. The software tests establish its own behavior only.
-2. Measure saturation against the hardware. Sweep isolated and combined oscillator levels and record input-to-output gain, compression, harmonics and intermodulation before changing the mixer transfer function. The software saturator remains uncalibrated.
+2. Measure saturation against the hardware. Sweep isolated and combined oscillator levels and record input-to-output gain, compression, harmonics and intermodulation before accepting a calibrated transfer function. The software saturator remains uncalibrated.
 3. Verify the 90 listed endpoints against normal connections, signal ranges and global options before making any general parity claim. With 68 equal rows, even one partial misses 99%. FL Studio acceptance and matched listening tests are separate.
 
 ## Endpoint audit and reproduction

@@ -43,6 +43,7 @@ struct Mode {
 #include "AudioPanel.h"
 #include "CVPanel.h"
 #include "FlowPanel.h"
+#include "MixPanel.h"
 #include "ModPanel.h"
 #include "Rack.h"
 #include "RackPanel.h"
@@ -165,6 +166,20 @@ State::ParameterLayout parameters() {
       result.add(std::make_unique<AudioParameterChoice>(id, cvName(i),
                                                         cvOptions(i), 0));
   }
+  for (auto d : mixDials)
+    result.add(std::make_unique<AudioParameterFloat>(
+        ParameterID{d.id, 11}, d.label,
+        NormalisableRange<float>(d.lo, d.hi,
+                                 d.hi == 24 || d.hi == 12000 ? 1.f
+                                 : d.hi == 1                 ? .001f
+                                                             : .1f,
+                                 d.skew),
+        d.initial));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"mixerCurve", 11}, "Mixer curve",
+      StringArray{"Symmetric", "Asymmetric"}, 0));
+  result.add(std::make_unique<AudioParameterBool>(ParameterID{"syncExpand", 11},
+                                                  "Expand sync range", false));
   return result;
 }
 class Instrument final : public AudioProcessor {
@@ -195,6 +210,7 @@ public:
   std::array<std::atomic<float> *, 16> fx{};
   std::array<std::atomic<float> *, 7> jacks{};
   std::array<std::atomic<float> *, 14> utilities{};
+  std::array<std::atomic<float> *, 7> mix{};
   std::atomic<float> *fxOn = nullptr;
   MidiBridge bridge;
   std::atomic<int> meter{0};
@@ -214,6 +230,10 @@ public:
       jacks[i] = state.getRawParameterValue(jackId(i));
     for (int i = 0; i < 14; i++)
       utilities[i] = state.getRawParameterValue(cvId(i));
+    for (int i = 0; i < 5; i++)
+      mix[i] = state.getRawParameterValue(mixDials[i].id);
+    mix[5] = state.getRawParameterValue("mixerCurve");
+    mix[6] = state.getRawParameterValue("syncExpand");
     fxOn = state.getRawParameterValue("fxOn");
     for (int i = 0; i < 9; i++)
       dial[i] = state.getRawParameterValue(flowDials[i].id);
@@ -420,6 +440,11 @@ public:
     e.res = val(1);
     e.spacing = val(2);
     e.drive = val(3);
+    e.pitchVariance = mix[0]->load();
+    e.drift += mix[1]->load();
+    e.noiseHighPass = mix[3]->load();
+    e.instrumentLevel = mix[4]->load();
+    e.asymmetric = mix[5]->load() > .5f;
     for (int i = 0; i < 4; ++i) {
       auto &route = audioRoute[i];
       e.mixerSource[i] = int(route[0]->load());
@@ -431,7 +456,10 @@ public:
       auto &row = bank[i];
       e.oscillatorWave[i] = int(row[0]->load()) - 1;
       e.cents[i] +=
-          dial[2]->load() + 1200.f * (row[1]->load() - 2.f) + row[2]->load();
+          dial[2]->load() + 1200.f * (row[1]->load() - 2.f) +
+          (i ? MixerModel::tune(row[2]->load(), int(mix[2]->load()),
+                                mix[6]->load() > .5f, e.hardSync[i - 1])
+             : row[2]->load());
       e.gain[i] *= row[3]->load();
     }
     const bool longTimes = extended->load() > .5f;
@@ -517,7 +545,8 @@ struct Editor final : AudioProcessorEditor,
   PatchPanel bay;
   TextButton studio{"Patch"}, sound{"Sound"}, flow{"Flow"}, modButton{"Mod"},
       arpButton{"Arp"}, audioButton{"Audio"}, fxButton{"FX"}, jackButton{"I/O"},
-      cvButton{"CV"};
+      cvButton{"CV"}, mixButton{"Mix"};
+  MixPanel mixer;
   CVPanel cvPanel;
   RackPanel fxPanel;
   JackPanel jackPanel;
@@ -537,9 +566,10 @@ struct Editor final : AudioProcessorEditor,
   bool longTimes = false, wideShown = false;
   float peak = 0;
   Editor(Instrument &s)
-      : AudioProcessorEditor(s), synth(s), cvPanel(s.state), fxPanel(s.state),
-        jackPanel(s.state), audioPanel(s.state), arpPanel(s.state, s.sequences),
-        modPanel(s.state), routing(s.state), controls(s.state, s.extended) {
+      : AudioProcessorEditor(s), synth(s), mixer(s.state), cvPanel(s.state),
+        fxPanel(s.state), jackPanel(s.state), audioPanel(s.state),
+        arpPanel(s.state, s.sequences), modPanel(s.state), routing(s.state),
+        controls(s.state, s.extended) {
     setLookAndFeel(&skin);
     state.addListener(this);
     addAndMakeVisible(keys);
@@ -547,6 +577,8 @@ struct Editor final : AudioProcessorEditor,
     addAndMakeVisible(studio);
     addChildComponent(controls);
     addAndMakeVisible(sound);
+    addChildComponent(mixer);
+    addAndMakeVisible(mixButton);
     addChildComponent(cvPanel);
     addAndMakeVisible(cvButton);
     addChildComponent(fxPanel);
@@ -561,16 +593,19 @@ struct Editor final : AudioProcessorEditor,
     addAndMakeVisible(modButton);
     addChildComponent(routing);
     addAndMakeVisible(flow);
-    for (auto *button : {&studio, &sound, &flow, &modButton, &arpButton,
-                         &audioButton, &fxButton, &jackButton, &cvButton}) {
+    for (auto *button :
+         {&studio, &sound, &flow, &modButton, &arpButton, &audioButton,
+          &fxButton, &jackButton, &cvButton, &mixButton}) {
       button->setClickingTogglesState(true);
       button->onClick = [this, button] {
-        for (auto *other : {&studio, &sound, &flow, &modButton, &arpButton,
-                            &audioButton, &fxButton, &jackButton, &cvButton})
+        for (auto *other :
+             {&studio, &sound, &flow, &modButton, &arpButton, &audioButton,
+              &fxButton, &jackButton, &cvButton, &mixButton})
           if (other != button)
             other->setToggleState(false, dontSendNotification);
         if (!arpButton.getToggleState())
           synth.sequences.recording.store(-1);
+        mixer.setVisible(mixButton.getToggleState());
         cvPanel.setVisible(cvButton.getToggleState());
         fxPanel.setVisible(fxButton.getToggleState());
         jackPanel.setVisible(jackButton.getToggleState());
@@ -660,6 +695,10 @@ struct Editor final : AudioProcessorEditor,
       for (auto &k : controls.knobs)
         k.updateText();
     }
+    if (mixer.isVisible())
+      mixer.refresh();
+    if (controls.isVisible())
+      controls.refreshTunes();
     if (routing.isVisible())
       routing.update(synth.clockMs.load());
     if (arpPanel.isVisible())
@@ -683,9 +722,11 @@ struct Editor final : AudioProcessorEditor,
     fxPanel.setBounds(bay.getBounds());
     jackPanel.setBounds(bay.getBounds());
     cvPanel.setBounds(bay.getBounds());
+    mixer.setBounds(bay.getBounds());
     int tabX = 471;
-    for (auto *button : {&sound, &flow, &modButton, &arpButton, &studio,
-                         &audioButton, &jackButton, &cvButton, &fxButton}) {
+    for (auto *button :
+         {&sound, &mixButton, &flow, &modButton, &arpButton, &studio,
+          &audioButton, &jackButton, &cvButton, &fxButton}) {
       int width =
           button == &sound || button == &studio || button == &audioButton ? 56
           : button == &flow                                               ? 44
@@ -721,7 +762,7 @@ struct Editor final : AudioProcessorEditor,
     float level = 1 + Decibels::gainToDecibels(peak, -60.f) / 60;
     for (int i = 0; i < 9; ++i) {
       g.setColour(i < level * 9 ? (i > 7 ? coral : mint) : panel);
-      g.fillRect(895 + i * 6, 25, 5, 16);
+      g.fillRect(935, 49 - i * 4, 11, 3);
     }
   }
 };

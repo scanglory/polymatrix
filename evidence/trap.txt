@@ -1,7 +1,7 @@
 Native editor expansion and 72 zero-depth defaults PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.16.0
+Found Bentriarch 0.17.0
 808 127 vs 512 frames sample-identical PASS
 808 MIDI and stereo render PASS
 Glass MIDI and stereo render PASS

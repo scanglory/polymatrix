@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.16 · 2026-12-12
+# Bentriarch Sound Lab · PM0.17 · 2026-12-12
 
-## Bentriarch 0.16 · Apple Silicon
+## Bentriarch 0.17 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.16.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.17.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+
+[Mixer and tuning comparison](build/Mixer-and-tuning.wav) · [Mix panel](build/Mix.png) · [Controls and measurements](docs/MIXER.md)
+
+Mix adds optional asymmetric saturation, per-note variance, drift, a tuning span for oscillators 2–4, sync expansion, noise high-pass and an extra instrument input. The default remains Symmetric. Compare the [808 mixer models](build/Mixer-ABX.html) and [chord tuning](build/Tuning-ABX.html) separately. Rebuild using PluginCheck modes `atlanta` and `mix` followed by `.venv/bin/python mix_compare.py`.
 
 [Dusk CV comparison](build/Dusk-CV.wav) · [CV panel](build/CV.png) · [Routing checks](evidence/cv.txt)
 

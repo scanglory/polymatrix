@@ -3,6 +3,7 @@
 #include "ControlVoltage.h"
 #include "Filter.h"
 #include "Matrix.h"
+#include "MixerModel.h"
 #include "Modulation.h"
 #include "StereoDelay.h"
 #include <algorithm>
@@ -31,6 +32,13 @@ struct Engine {
   std::array<float, 7> jackFade{}, lastJack{};
   std::array<float, 2> vcfTap{};
   float mixTap = 0;
+  bool asymmetric = false;
+  float pitchVariance = 0, noiseHighPass = 0, instrumentLevel = 0;
+  std::array<float, 128> noteVariation{};
+  std::uint32_t tuningSeed = 0x54ea75d1u;
+  float modelMix = 0, noiseLP = 0, noisePole = 0, extGain = 0;
+  std::array<float, 2> outputDC{};
+  std::array<float, 4> taperedLevel{};
   float velocity = 0, pressure = 0, velocityDepth = 0, pressureDepth = 0;
   int velocityTarget = 6, pressureTarget = 6;
   int candidate = 0, factor = 2, route = 2, wave = 0, count = 4;
@@ -179,6 +187,9 @@ struct Engine {
       if (cv.trigger[0] == CV::keys)
         contour.start(dt);
     }
+    tuningSeed = 1664525u * tuningSeed + 1013904223u;
+    noteVariation[midi] =
+        pitchVariance * (float(tuningSeed >> 8) / 8388608.f - 1);
     erase(midi);
     if (allocation && voicesMode > 1) {
       if (!held) {
@@ -309,6 +320,7 @@ struct Engine {
       float offset = bendCents + cents[i] + motion.cents[i] +
                      (n == 1 ? 0 : spread * (2.f * i / (n - 1) - 1)) +
                      wander * std::sin(tau * lfo[i]);
+      offset += noteVariation[int(pitch[i])];
       if (remainingGlide[i] > 0 && glideMs > 0) {
         glidePitch[i] += (pitch[i] - glidePitch[i]) / remainingGlide[i];
         --remainingGlide[i];
@@ -323,6 +335,9 @@ struct Engine {
                                       : 1.f - std::abs(amount) +
                                             amount * controls[gainSource[i]];
       smooth(level[i], i < n && voiceActive(i) ? gain[i] * scale : 0.f);
+      smooth(taperedLevel[i], i < n && voiceActive(i)
+                                  ? MixerModel::taper(gain[i]) * scale
+                                  : 0.f);
       smooth(fmAmount[i], fmHz[i]);
       smooth(widthAmount[i], pulseDepth[i]);
     }
@@ -343,13 +358,28 @@ struct Engine {
       jackFade[i] *= 1 - alpha;
       return lastJack[i];
     };
+    float blend = smooth(modelMix, asymmetric ? 1.f : 0.f);
+    if (std::abs(blend - float(asymmetric)) < .00005f)
+      blend = modelMix = float(asymmetric);
     float noiseLevel = smooth(hiss, noise);
-    float noiseSample =
-        noiseLevel * select(0, float(seed >> 8) / 8388608.f - 1);
+    float white = float(seed >> 8) / 8388608.f - 1;
+    float pole = smooth(
+        noisePole,
+        noiseHighPass > 0 ? 1.f - std::exp(-tau * noiseHighPass * dt) : 0.f);
+    // Decay the filter state when returning to full bandwidth.
+    if (noiseHighPass > 0)
+      noiseLP += pole * (white - noiseLP);
+    else
+      noiseLP *= 1 - alpha;
+    float noiseInput = select(0, white - noiseLP);
+    float ext =
+        .5f * (external[0] + external[1]) * smooth(extGain, instrumentLevel);
+    float noiseSample = noiseLevel * noiseInput + ext;
+    float coloredInput = MixerModel::taper(noiseLevel) * noiseInput + ext;
     const float inputGain =
         0.34f * smooth(pre, drive) * std::exp2(3 * patch[5]);
     auto source = [&]() noexcept {
-      float sum = noiseSample;
+      float sum = noiseSample, colored = coloredInput;
       std::array<float, 4> current{};
       auto input = [&](int index) {
         if (index >= 1 && index <= 4)
@@ -441,8 +471,14 @@ struct Engine {
         int src = mixerSource[i];
         float value = src == 0 ? current[i] : src == 7 ? 0.f : input(src);
         sum += value * level[i];
+        colored += value * taperedLevel[i];
       }
-      return std::tanh(sum * inputGain);
+      if (blend == 0)
+        return std::tanh(sum * inputGain);
+      float shaped = MixerModel::bus(colored, inputGain / .34f);
+      if (blend == 1)
+        return shaped;
+      return std::lerp(std::tanh(sum * inputGain), shaped, blend);
     };
     auto pair = [&]() noexcept {
       float a = source();
@@ -555,8 +591,13 @@ struct Engine {
     for (auto &v : oscTap)
       v *= amplitude;
     float gainOut = smooth(master, volume);
-    for (auto &sample : out)
-      sample *= gainOut;
+    for (int ch = 0; ch < 2; ch++) {
+      // Keep the raw DC-coupled Mixer tap available for measurements.
+      outputDC[ch] += tau * 7 * dt * (out[ch] - outputDC[ch]);
+      if (blend != 0)
+        out[ch] -= blend * outputDC[ch];
+      out[ch] *= gainOut;
+    }
     first = false;
     return out;
   }

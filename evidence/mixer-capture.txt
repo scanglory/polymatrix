@@ -1,0 +1,3 @@
+44100 Hz synthetic slope and extrema, silence, overload, latency, polarity, gain movement and unrelated tone PASS
+48000 Hz synthetic slope and extrema, silence, overload, latency, polarity, gain movement and unrelated tone PASS
+96000 Hz synthetic slope and extrema, silence, overload, latency, polarity, gain movement and unrelated tone PASS

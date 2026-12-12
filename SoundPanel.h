@@ -7,7 +7,29 @@ struct SoundPanel final : Component {
   std::array<std::unique_ptr<State::ButtonAttachment>, 4> syncBindings;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> menus;
   std::vector<std::unique_ptr<State::SliderAttachment>> dials;
-  SoundPanel(State &state, std::atomic<float> *extended) {
+  State &params;
+  std::array<int, 4> lastSpan{-1, -1, -1, -1};
+  int span(int i) const {
+    if (!i)
+      return 12;
+    auto enabled = [&](String id) {
+      return params.getRawParameterValue(id)->load() > .5f;
+    };
+    if (enabled("syncExpand") && enabled(syncIds[0]) && enabled(syncIds[i]))
+      return 24;
+    return int(params.getRawParameterValue("tuneSpan")->load());
+  }
+  void refreshTunes() {
+    for (int i = 1; i < 4; i++) {
+      int s = span(i);
+      if (s != lastSpan[i]) {
+        lastSpan[i] = s;
+        knobs[i * 2].setEnabled(s != 0);
+        knobs[i * 2].updateText();
+      }
+    }
+  }
+  SoundPanel(State &state, std::atomic<float> *extended) : params(state) {
     for (int i = 0; i < 4; i++) {
       auto &button = syncButtons[i];
       addAndMakeVisible(button);
@@ -31,12 +53,18 @@ struct SoundPanel final : Component {
       dials.push_back(std::make_unique<State::SliderAttachment>(state, id, k));
       auto scale = unit == "%" ? 100. : 1.;
       double limit = unit == " ms" ? details[index - 8].hi : 0;
-      k.textFromValueFunction = [scale, unit, extended, limit](double x) {
+      k.textFromValueFunction = [this, index, scale, unit, extended,
+                                 limit](double x) {
+        if (index < 8 && index % 2 == 0)
+          x = MixerModel::tune(float(x), span(index / 2), false, false);
         if (limit)
           x = envelopeMs(x, limit, extended->load() > .5f);
         return String(x * scale, unit == " oct" ? 2 : 0) + unit;
       };
-      k.valueFromTextFunction = [scale, extended, limit](const String &s) {
+      k.valueFromTextFunction = [this, index, scale, extended,
+                                 limit](const String &s) {
+        if (index < 8 && index % 2 == 0)
+          return s.getDoubleValue() * 12. / std::max(1, span(index / 2));
         if (limit)
           return envelopeMs(s.getDoubleValue(), limit, extended->load() > .5f,
                             true);

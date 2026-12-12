@@ -1,0 +1,29 @@
+# Bentriarch 0.17 mixer and tuning
+
+## Listening
+
+[Listen to the matched comparison](../build/Mixer-and-tuning.wav). The 808 repeats at 3.75 seconds with the asymmetric mixer. The chords begin at 7.5 seconds and repeat at 15 seconds with 12 cents of random pitch variance and 4 cents of drift. The FX rack stays off throughout. The chord comparison keeps the symmetric mixer in both takes. [Measurements](../evidence/mix-demo.txt) include integrated loudness and true peak. The [mixer](../build/Mixer-ABX.html) and [tuning](../build/Tuning-ABX.html) blind sessions use only software.
+
+## What the controls change
+
+The [Matriarch manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) describes the mixer and level dependence on pp. 17–20, the wider frequency control when synchronized on pp. 14–15 and global settings on pp. 62–63.
+
+- **Symmetric** preserves the original linear channel levels and tanh curve. **Asymmetric** uses a cubic taper on the four oscillator and noise levels before applying gain CV. It sums those signals before saturation. The Mix graph shows the static bus transfer at the displayed Drive setting. Channel levels and modulation act separately.
+- **Instrument** sums the host input to mono at half the sum of left and right. It adds this signal to the mixer without consuming an oscillator channel. At zero, earlier routing is preserved. Bringing up both Instrument and a replacement input can double the same signal.
+- **Noise HP** removes low frequencies from the internal noise before the mixer. Off preserves the original signal. The filter is a one-pole design with an estimated upper limit of 12 kHz. Replacing the Noise input bypasses it.
+- **Variance** chooses a pitch offset at each note onset. Oscillators playing that note share its offset. A restored key retains its original offset. The generator starts from a fixed seed when the processor is prepared. Values above zero affect new notes. **Drift** adds slow independent pitch movement to each oscillator, in addition to any Ember drift.
+- **Tune span** scales oscillators 2–4 over 0–24 semitones either side of unison. At zero, the tuning knobs are disabled unless sync expansion applies. Set it to 7 st for the documented hardware default. The plugin retains 12 st by default to preserve old projects. **Expand synced range** applies 24 st to active followers only. This endpoint is a design choice. The Sound panel displays effective cents. Host automation retains its original nominal ±1200 cent scale.
+
+## Model and uncertainty
+
+A [single owner's observation at the mixer jack](https://forum.moogmusic.com/t/matriarch-mixer-output-range-and-overdrive/22038) describes a sawtooth with substantially more clipping below zero. It also distinguishes single-channel clipping from the effect of raising several channels. This is useful evidence of direction. There is no complete measured transfer curve or calibrated recording available here.
+
+At unit Drive the new curve scales the tapered sum by 0.8. Its negative and positive limits are −0.40 and +0.90 in internal units. The curve remains linear up to 72% of each limit and joins a scaled tanh with continuous slope. These constants and the cubic taper are working estimates. The output tap preserves DC. The asymmetric main stereo path removes DC with a 7 Hz high pass. The switch crossfades between models. The two models have different gain, so check levels when changing modes.
+
+[Bench results](../evidence/mixer.txt) use unity Drive and a 220 Hz sine at a replacement input, then add 331 Hz at equal level. These measurements use the mixer tap before filter, VCA and delay. The new curve creates a second harmonic and a 111 Hz difference product. Raw tap extrema and component levels are measured independently at 44.1, 48 and 96 kHz. The software sweep compares RMS against the linear response **after** the cubic taper. It cannot determine the physical knob law.
+
+## Hardware measurement protocol
+
+Use one 8-foot triangle oscillator playing A3, with all other mixer sources down. Record simultaneous oscillator wave output on the left and mixer output on the right. Use matched input gains and polarity, no normalization, no effects and no automatic gain. Keep gain constant across 9, 11, 1, 3 and 5 o'clock positions. Record separate stereo WAVs of at least two seconds each, with a steady center second. Retain photos, firmware, converter settings and original files. This tap comparison is separate from the main-output MIDI kit. Document AC coupling. An AC-coupled recording cannot establish absolute DC.
+
+Run `.venv/bin/python mixer_capture.py --out build/capture.csv capture/*.wav`. The analyzer checks stability, polarity, alignment, headroom and consistent reference level. It estimates small-signal gain near the zero crossing and measures upper and lower extrema against the same reference amplitude, subtracting the fitted intercept. The loss column compares total AC RMS to the linear prediction from that gain. It records file hashes to keep results traceable. Validate the same settings with independent held-out captures before changing the default. Use separate two-tone captures to measure intermodulation. [Analyzer tests](../evidence/mixer-capture.txt) use synthetic fixtures only.

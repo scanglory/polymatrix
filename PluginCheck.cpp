@@ -36,6 +36,7 @@ int main(int argc, char **argv) try {
         }
       check(false, "missing panel");
     };
+    toggle("Mix");
     toggle("CV");
     toggle("FX");
     toggle("I/O");
@@ -91,9 +92,11 @@ int main(int argc, char **argv) try {
   std::cout << "Found " << list[0]->name << " " << list[0]->version
             << std::endl;
   if (argc == 3 && (String(argv[2]) == "trap" || String(argv[2]) == "atlanta" ||
-                    String(argv[2]) == "rack" || String(argv[2]) == "cv")) {
+                    String(argv[2]) == "rack" || String(argv[2]) == "cv" ||
+                    String(argv[2]) == "mix")) {
     renderTrap(manager, *list[0], String(argv[2]) != "trap",
-               String(argv[2]) == "rack", String(argv[2]) == "cv");
+               String(argv[2]) == "rack", String(argv[2]) == "cv",
+               String(argv[2]) == "mix");
     return 0;
   }
   for (int rate : {44100, 48000, 96000}) {
@@ -247,6 +250,27 @@ int main(int argc, char **argv) try {
       std::cout << rate << " Hz 0.11.0 state to " << list[0]->version
                 << " sample-identical PASS" << std::endl;
     }
+    custom = create();
+    adjust("Mixer curve", 1);
+    auto colored = play(*custom);
+    check(colored != normal, "mixer model inactive");
+    custom = create();
+    adjust("Pitch variance", .4f);
+    adjust("Oscillator drift", .35f);
+    adjust("Tune span", 7.f / 24);
+    adjust("Osc 2 tune", .62f);
+    adjust("Noise", .09f);
+    adjust("Noise high pass", .46f);
+    adjust("Mixer curve", 1);
+    MemoryBlock mixState;
+    custom->getStateInformation(mixState);
+    auto varied = play(*custom);
+    check(varied != colored, "mix settings");
+    custom = create();
+    custom->setStateInformation(mixState.getData(), int(mixState.getSize()));
+    check(play(*custom) == varied, "mixer + tuning state recall");
+    std::cout << rate << " Hz asymmetric onset and tuning recall PASS"
+              << std::endl;
     custom = create();
     adjust("Filter trigger", .2f);
     adjust("Attenuator 1 input", 3.f / 18);

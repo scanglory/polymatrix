@@ -1,0 +1,19 @@
+44100 Hz measured A4 offsets (ct) neutral -0.0001 varied -2.2837 drifting 6.8172 PASS
+44100 symmetric single peak [-0.3275, 0.3275] H2 -159.7661 H3 -40.5742 dBc, dual peak [-0.5914, 0.5914] 111 Hz -160.0000 dBc
+44100 asymmetric single peak [-0.4000, 0.7839] H2 -15.5593 H3 -21.2502 dBc, dual peak [-0.4000, 0.8997] 111 Hz -13.9177 dBc
+44100 Hz pitch span, variation, restored tuning, noise HP and DC isolation PASS
+48000 Hz measured A4 offsets (ct) neutral -0.0001 varied -2.2836 drifting 6.8273 PASS
+48000 symmetric single peak [-0.3275, 0.3275] H2 -160.0000 H3 -40.5738 dBc, dual peak [-0.5915, 0.5915] 111 Hz -160.0000 dBc
+48000 asymmetric single peak [-0.4000, 0.7839] H2 -15.5591 H3 -21.2498 dBc, dual peak [-0.4000, 0.8997] 111 Hz -13.9177 dBc
+48000 Hz pitch span, variation, restored tuning, noise HP and DC isolation PASS
+96000 Hz measured A4 offsets (ct) neutral -0.0001 varied -2.2836 drifting 6.8294 PASS
+96000 symmetric single peak [-0.3275, 0.3275] H2 -160.0000 H3 -40.5721 dBc, dual peak [-0.5915, 0.5915] 111 Hz -160.0000 dBc
+96000 asymmetric single peak [-0.4000, 0.7839] H2 -15.5584 H3 -21.2481 dBc, dual peak [-0.4000, 0.8997] 111 Hz -13.9179 dBc
+96000 Hz pitch span, variation, restored tuning, noise HP and DC isolation PASS
+level 0.2000 RMS 0.0045 loss vs linear bus after taper -0.0003 dB
+level 0.4000 RMS 0.0362 loss vs linear bus after taper -0.0003 dB
+level 0.5000 RMS 0.0707 loss vs linear bus after taper -0.0003 dB
+level 0.6000 RMS 0.1222 loss vs linear bus after taper -0.0003 dB
+level 0.8000 RMS 0.2844 loss vs linear bus after taper -0.1592 dB
+level 0.9000 RMS 0.3726 loss vs linear bus after taper -0.8809 dB
+level 1.0000 RMS 0.4683 loss vs linear bus after taper -1.6403 dB

@@ -4,18 +4,19 @@
 // translate musician-facing units to the normalized values used by the host.
 inline void renderTrap(AudioPluginFormatManager &manager,
                        const PluginDescription &desc, bool atlanta = false,
-                       bool rack = false, bool cv = false) {
+                       bool rack = false, bool cv = false, bool mix = false) {
   const int rate = 48000, step = atlanta ? 5625 : 5000,
             length = atlanta ? 256 * step : 128 * step + 2 * rate;
   auto folder = File::getCurrentWorkingDirectory().getChildFile(
-      cv        ? "build/cv"
+      mix       ? "build/mix"
+      : cv      ? "build/cv"
       : rack    ? "build/rack"
       : atlanta ? "build/atlanta"
                 : "build/trap");
   check(folder.createDirectory().wasOk(), "trap directory");
   std::unique_ptr<AudioProcessor> reference(createPluginFilter());
   for (int part = 0; part < (atlanta ? 4 : 3); part++) {
-    if (cv && part != 2)
+    if ((cv && part != 2) || (mix && part != 0 && part != 2))
       continue;
     String name = part == 0   ? "808"
                   : part == 1 ? "Glass"
@@ -53,6 +54,15 @@ inline void renderTrap(AudioPluginFormatManager &manager,
     };
     if (atlanta) {
       atlantaPart(part, set, note);
+      if (mix) {
+        // Isolate mixer changes on bass, oscillator movement on chords.
+        if (part == 0)
+          set("mixerCurve", 1);
+        else {
+          set("pitchVar", 12.f);
+          set("pitchWander", 4.f);
+        }
+      }
       if (cv) {
         // Four filter pulses per bar with a slower counter-motion on the right.
         set("utility0", 2);

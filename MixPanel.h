@@ -1,0 +1,111 @@
+#pragma once
+constexpr Detail mixDials[] = {
+    {"pitchVar", "Pitch variance", 0, 40, 0, 1},
+    {"pitchWander", "Oscillator drift", 0, 12, 0, 1},
+    {"tuneSpan", "Tune span", 0, 24, 12, 1},
+    {"noiseHP", "Noise high pass", 0, 12000, 0, .28f},
+    {"instrument", "Instrument level", 0, 1, 0, 1}};
+struct MixPanel final : Component {
+  ComboBox model;
+  ToggleButton expand{"Expand synced range to 24 st"};
+  State::ComboBoxAttachment modelLink;
+  State::ButtonAttachment expandLink;
+  std::array<Slider, 5> dials;
+  std::vector<std::unique_ptr<State::SliderAttachment>> links;
+  std::atomic<float> *drive;
+  float shown = 1;
+  static ComboBox &fill(ComboBox &box) {
+    box.addItemList({"Symmetric", "Asymmetric"}, 1);
+    box.setTitle("Mixer curve");
+    return box;
+  }
+  MixPanel(State &s)
+      : modelLink(s, "mixerCurve", fill(model)),
+        expandLink(s, "syncExpand", expand),
+        drive(s.getRawParameterValue("drive")) {
+    addAndMakeVisible(model);
+    addAndMakeVisible(expand);
+    model.onChange = [this] { repaint(); };
+    shown = drive->load();
+    for (int i = 0; i < 5; i++) {
+      auto &k = dials[i];
+      auto d = mixDials[i];
+      addAndMakeVisible(k);
+      k.setTitle(d.label);
+      k.setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
+      k.setColour(Slider::textBoxOutlineColourId, Colours::transparentBlack);
+      k.setColour(Slider::textBoxBackgroundColourId, base);
+      k.setColour(Slider::rotarySliderFillColourId, i < 3    ? violet
+                                                    : i == 3 ? coral
+                                                             : mint);
+      k.setTextBoxStyle(Slider::TextBoxBelow, false, 92, 22);
+      links.push_back(std::make_unique<State::SliderAttachment>(s, d.id, k));
+      k.setDoubleClickReturnValue(true, d.initial);
+      k.textFromValueFunction = [i](double v) {
+        if (i == 3 && v < .5)
+          return String("Off");
+        return String(v * (i == 4 ? 100 : 1), i <= 1 ? 1 : 0) +
+               (i < 2    ? " ct"
+                : i == 2 ? " st"
+                : i == 3 ? " Hz"
+                         : "%");
+      };
+      k.valueFromTextFunction = [i](const String &t) {
+        return t.getDoubleValue() / (i == 4 ? 100. : 1.);
+      };
+      k.updateText();
+    }
+  }
+  void refresh() {
+    if (shown != drive->load()) {
+      shown = drive->load();
+      repaint(0, 0, 270, 286);
+    }
+  }
+  void resized() override {
+    model.setBounds(27, 40, 210, 34);
+    for (int i = 0; i < 5; i++)
+      dials[i].setBounds((i < 3 ? 279 + 125 * i : 670 + 130 * (i - 3)), 79, 124,
+                         126);
+    expand.setBounds(334, 225, 282, 34);
+  }
+  void paint(Graphics &g) override {
+    faceplate(g, {0, 0, 264, 286});
+    faceplate(g, {272, 0, 384, 286});
+    faceplate(g, {664, 0, 276, 286});
+    auto text = [&](String t, int x, int y, int w, Colour c) {
+      g.setColour(c);
+      g.setFont(FontOptions(14, Font::bold));
+      g.drawText(t, x, y, w, 24, Justification::centred);
+    };
+    text("MIXER CURVE", 0, 7, 264, gold);
+    text("OSCILLATOR TUNING", 272, 7, 384, violet);
+    text("ADDITIONAL INPUTS", 664, 7, 276, mint);
+    const char *names[] = {"Variance", "Drift", "Tune span", "Noise HP",
+                           "Instrument"};
+    for (int i = 0; i < 5; i++)
+      text(names[i], dials[i].getX(), 52, 124, ink);
+    text("Noise source", 670, 222, 124, coral);
+    text("External L + R", 800, 222, 124, mint);
+    g.setColour(base);
+    g.fillRoundedRectangle(18, 90, 228, 145, 6);
+    g.setColour(ink.withAlpha(.16f));
+    for (int i = -2; i <= 2; i++) {
+      g.drawHorizontalLine(162 + i * 30, 23, 241);
+      g.drawVerticalLine(132 + i * 49, 96, 229);
+    }
+    Path path;
+    for (int i = -108; i <= 108; i++) {
+      float v = i / 54.f;
+      float y = model.getSelectedId() == 2 ? MixerModel::bus(v, shown)
+                                           : std::tanh(.34f * v * shown);
+      if (i == -108)
+        path.startNewSubPath(132 + i, 162 - 64 * y);
+      else
+        path.lineTo(132 + i, 162 - 64 * y);
+    }
+    g.setColour(gold);
+    g.strokePath(path, PathStrokeType(2.2f));
+    text("Bus response at " + String(shown, 2) + "x", 0, 244, 264, ink);
+  }
+};

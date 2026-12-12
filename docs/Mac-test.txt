@@ -1,4 +1,6 @@
-Bentriarch 0.16.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.17.0 | Apple Silicon Mac | Private development test
+
+Mixer-and-tuning.wav compares two separate changes using the same MIDI with FX off. The 808 starts with Symmetric and repeats with Asymmetric at 3.75 s. The Dusk chords begin at 7.5 s and repeat at 15 s with 12 cents of note variance and 4 cents of drift. Mixer-ABX and Tuning-ABX are the two blind versions. All audio is software.
 
 Dusk-CV.wav plays four bars of the same chords twice, first with keyboard gating and then at 7.5 s with a looping filter envelope and three attenuator routes. The rack stays off. Dusk.mid and Dusk.txt contain the MIDI and patched settings.
 
@@ -30,6 +32,8 @@ The instrument is a stereo VST3. Run FL Studio natively on an M-series Mac. The 
 10. In FX, turn Rack on and raise Weight for bass or Bloom for a bell. Double-click a knob to reset it. Compare against bypass at matched playback levels. In I/O, set both VCF inputs to Silent in a fresh patch with delay and effects off. Check for silence. Restore Normal and confirm sound returns. Separate filter and mixer outputs require host routing.
 
 11. In CV, choose Filter end for Filter trigger. Set row 1 to Filter env, Gain CV Off, Amount +63%, Output Cutoff 1. In Sound set filter attack to 52 ms and release to 416.75 ms. Hold a chord. Listen for repeated sweeps and compare with Keyboard. Amp end on Amp trigger can run continuously after releasing a key. Restore Keyboard to stop it.
+
+12. In Mix, compare Symmetric and Asymmetric at a low monitoring volume. Start with one oscillator at 100% and Drive at 1. Add other sources slowly. Try Tune span at 7 st, then go to Sound to detune oscillator 2. With Expand synced range enabled, engage both Enable and 1 to 2 in Sound and check that the tune readout scales. Instrument adds the average of the host stereo input before the filter.
 
 Report macOS and FL Studio versions, sample rate, buffer size, plugin scan result, saved-state result and any errors. Juno model and connection are useful if testing MIDI.
 
