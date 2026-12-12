@@ -1,4 +1,4 @@
-# PolyMatrix Sound Lab · PM0.4 · 2026-12-12
+# PolyMatrix Sound Lab · PM0.5 · 2026-12-12
 
 Standalone ARM64 command-line instrument test bench. Run from this folder. The preview plays a quiet two-note phrase on the default output for two seconds. No microphone input. Live MIDI is available separately below.
 
@@ -27,9 +27,9 @@ All three use original four-pole trapezoidal low-pass stages. Model 0 saturates 
 
 | Model | Nonharmonic residual | ns/sample | One core | Listen |
 |---|---:|---:|---:|---|
-| 0 | −73.92 dBc | 86.7 | 0.42% | [sweep](evidence/48000_0_4.wav) |
-| 1 | −70.77 dBc | 120.4 | 0.58% | [sweep](evidence/48000_1_4.wav) |
-| 2 | −70.46 dBc | 282.2 | 1.36% | [sweep](evidence/48000_2_4.wav) |
+| 0 | −73.92 dBc | 74.3 | 0.36% | [sweep](evidence/48000_0_4.wav) |
+| 1 | −70.77 dBc | 97.5 | 0.47% | [sweep](evidence/48000_1_4.wav) |
+| 2 | −70.46 dBc | 238.4 | 1.14% | [sweep](evidence/48000_2_4.wav) |
 
 **Provisional choice is model 1 at 4×.** It permits drive-dependent feedback compression at less than half model 2's cost. Model 0 wins on speed and measured residual at 48 kHz. Retain it as the baseline. Model 1 measured −22.34 and −39.17 dBc at 1× and 2× respectively.
 
@@ -88,4 +88,14 @@ The tool pairs native rates, checks timing and returns three sets of metrics for
 
 ## PM0.4 · Hardware access unavailable
 
-[Secondary oscillator measurements and limitations](docs/REFERENCE.md#pm04--secondary-shape-comparison). Compare [standard pulse](build/capture/pulse-48000.wav) and [experimental narrow pulse](build/capture/narrow-48000.wav). The software generates both mathematically. The narrow variant remains offline because it failed the high-drive aliasing target. All 69 standard WAV hashes remained unchanged.
+[Secondary oscillator measurements and limitations](docs/REFERENCE.md#pm04--secondary-shape-comparison). Compare [standard pulse](build/capture/pulse-48000.wav) and [experimental narrow pulse](build/capture/narrow-48000.wav). The software generates both mathematically. The original narrow variant failed the high-drive aliasing target. See PM0.5 below for the revised version. All 69 standard WAV hashes remained unchanged.
+
+## PM0.5 · Narrow pulse audition
+
+    ./build/SoundLab_artefacts/Release/SoundLab --narrow
+
+Use the same virtual MIDI destination or append an input index as for --live. This opt-in patch uses 15.5% duty. The standard preview and live saw are unchanged. [Listen to A3](build/capture/narrow-48000.wav).
+
+With the linear source the largest stray tones were below −100 dBc at 48 kHz. After tanh mixing the seventh harmonic of 3520 Hz folded to 23360 Hz at about −20.5 dBc before the filters. A 95-tap Blackman-windowed sinc at the final 2:1 source decimator sets a corner of 0.39 times the output sample rate. It trades some top octave bandwidth and latency for suppression of mixer products. Narrow duties below 20% also crossfade to the harmonic generator from 1.25% to 1.75% of output sample rate to cover the 96 kHz low end of the sweep. This is a software anti-aliasing choice with no hardware equivalence implied.
+
+[54 stress checks](evidence/narrow.txt) use the PM0.3 residual measurement with drive 1 and 7 at nine pitches and three rates. All passed −55 and −43 dBc respectively. At 48 kHz and drive 7 the A7 result improved from −36.73 to −48.46 dBc. [CoreMIDI test](evidence/narrow-midi.txt) uses the same seven events as the normal loopback. This sweep tests one oscillator. Intermodulation in chords and subjective brightness remain open.

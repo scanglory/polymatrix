@@ -7,14 +7,16 @@ struct Preview final : juce::AudioIODeviceCallback {
   int rate = 0;
   uint64_t frame = 0;
   MidiBridge midi;
-  bool live = false;
+  bool live = false, narrow = false;
   std::atomic<int> quietFrames{0};
   std::atomic<int> active{0};
   static_assert(std::atomic<int>::is_always_lock_free);
   void audioDeviceAboutToStart(juce::AudioIODevice *device) override {
     rate = int(device->getCurrentSampleRate());
     frame = 0;
-    synth = std::make_unique<Engine>(rate);
+    synth = std::make_unique<Engine>(rate, narrow ? 0.155f : 0.25f);
+    if (narrow)
+      synth->wave = 4;
     synth->candidate = 1;
     synth->factor = 4;
   }
@@ -87,7 +89,7 @@ int main(int argc, char **argv) {
   std::string mode = argc > 1 ? argv[1] : "";
   if (mode == "--render")
     return render();
-  bool test = mode == "--midi-test";
+  bool test = mode == "--midi-test" || mode == "--narrow-test";
   juce::ScopedJuceInitialiser_GUI init;
   if (mode == "--test-sender" && argc == 3) {
     juce::String name(argv[2]);
@@ -120,9 +122,11 @@ int main(int argc, char **argv) {
     }
     return 0;
   }
-  if (mode != "--preview" && !test && mode != "--live" && mode != "--inputs") {
-    std::cout << "SoundLab --render | --preview | --inputs | --live [input "
-                 "index] | --midi-test\n";
+  if (mode != "--preview" && !test && mode != "--live" && mode != "--narrow" &&
+      mode != "--inputs") {
+    std::cout
+        << "SoundLab --render | --preview | --inputs | --live [input "
+           "index] | --narrow [input index] | --midi-test | --narrow-test\n";
     return mode.empty() ? 0 : 1;
   }
   if (test) {
@@ -141,6 +145,7 @@ int main(int argc, char **argv) {
     return 0;
   }
   Preview preview;
+  preview.narrow = mode == "--narrow" || mode == "--narrow-test";
   preview.live = mode != "--preview";
   const juce::String name = test ? "PolyMatrix Test " + juce::Uuid().toString()
                                  : "PolyMatrix Sound Lab";

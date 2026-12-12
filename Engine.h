@@ -56,7 +56,7 @@ struct Engine {
         : rate(static_cast<float>(sampleRate)), dt(1/rate),
           alpha(1-std::exp(-dt/0.004f)), line(static_cast<int>(rate*0.5f)+4) {
         pulseWidth=std::clamp(duty,0.05f,0.95f);
-        for(int k=1;k<=20;++k){
+        for(int k=1;k<=40;++k){
             pulseSin[k]=std::sin(tau*k*pulseWidth);
             pulseCos[k]=std::cos(tau*k*pulseWidth);
         }
@@ -113,11 +113,12 @@ struct Engine {
             float pulse=2*((p<pulseWidth?1.f:0.f)-pulseWidth)+edge-blep(late,inc);
             float signal=weights[0]*saw+weights[1]*square+weights[2]*tri
                          +weights[3]*std::sin(tau*p)+weights[4]*pulse;
-            // Crossfade to a finite Fourier series above 1/40 sample rate.
+            // Crossfade to a finite Fourier series with a lower crossover for narrow pulses.
             // Taper partials before Nyquist to avoid steps during pitch bends.
             float step=inc*os;
-            if(harmonicTop && step>0.025f && level[i]!=0){
-                float blend=std::min(1.f,(step-0.025f)*100);
+            float start=pulseWidth<0.2f?0.0125f:0.025f;
+            if(harmonicTop && step>start && level[i]!=0){
+                float blend=std::min(1.f,(step-start)*(2.5f/start));
                 signal=std::lerp(signal,partialSum(p,step,tri),blend);
             }
             sum+=signal*level[i];
@@ -133,7 +134,7 @@ struct Engine {
         float x;
         if(os==4){
             float a=pair();
-            x=sourceOuter.down(a,pair());
+            x=pulseWidth<0.2f?guard.down(a,pair()):sourceOuter.down(a,pair());
         } else if(os==2)x=pair();
         else x=source();
         float f=smooth(freq,cutoff)*std::exp2(shape*smooth(amount,envAmount));
@@ -162,7 +163,7 @@ private:
     static constexpr float tau=2*std::numbers::pi_v<float>;
     const float rate,dt,alpha;
     float pulseWidth;
-    std::array<float,21> pulseSin{},pulseCos{};
+    std::array<float,41> pulseSin{},pulseCos{};
     bool first=true;
     float smooth(float& state,float target) const noexcept {
         return state=first?target:state+alpha*(target-state);
@@ -170,7 +171,7 @@ private:
     float partialSum(float phase01,float step,float tri) const noexcept {
         float s=std::sin(tau*phase01), c=std::cos(tau*phase01);
         float sn=s, cn=c, y=weights[3]*s+weights[2]*tri;
-        for(int k=1;k<=20 && k*step<0.49f;++k){
+        for(int k=1;k<=40 && k*step<0.49f;++k){
             float a=2/(tau*k);
             float term=-2*a*weights[0]*sn;
             if(k%2)term+=4*a*weights[1]*sn;
@@ -215,6 +216,32 @@ private:
     std::array<double,4> phase{};
     std::uint32_t seed=0x217ac45u;
     float freq=0, peak=0, pre=0, amount=0, space=0, det=0, driftAmount=0, hiss=0;
+    // Final 2:1 low-pass for the narrow-duty experiment. A guard band
+    // keeps mixer products away from Nyquist before nonlinear filtering.
+    struct Guard {
+        static constexpr int size=95;
+        float history[size]{},coeff[size]{};
+        int pos=0;
+        Guard(){
+            double total=0;
+            for(int i=0;i<size;++i){
+                int d=i-size/2;
+                double w=0.42-0.5*std::cos(2*std::numbers::pi*i/(size-1))+0.08*std::cos(4*std::numbers::pi*i/(size-1));
+                coeff[i]=d?float(w*std::sin(0.39*std::numbers::pi*d)/(std::numbers::pi*d)):0.39f;
+                total+=coeff[i];
+            }
+            for(auto& v:coeff)v/=total;
+        }
+        float down(float a,float b) noexcept {
+            history[pos]=a;
+            pos=(pos+1)%size;
+            history[pos]=b;
+            pos=(pos+1)%size;
+            float y=0;
+            for(int i=0;i<size;++i)y+=coeff[i]*history[(pos+i)%size];
+            return y;
+        }
+    } guard;
     Decimator sourceInner,sourceOuter;
     Filter left{},right{};
     int cursor=0;
