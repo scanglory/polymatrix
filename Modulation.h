@@ -17,12 +17,17 @@ struct Modulation {
     std::array<float, 4> cents{};
     float octaves = 0, width = 0, sine = 0, triangle = 0;
   };
-  Output next(float dt, float alpha) noexcept {
+  Output next(float dt, float alpha, float mainCV = 0,
+              float auxCV = 0) noexcept {
     auto glide = [&](float &v, float target) {
       return v = first ? target : v + alpha * (target - v);
     };
     float speed = glide(speed1, std::clamp(rateHz, .07f, 1300.f));
     float slow = glide(speed2, std::clamp(auxHz, .07f, 520.f));
+    if (mainCV)
+      speed = std::clamp(speed * std::exp2(5 * mainCV), .07f, 1300.f);
+    if (auxCV)
+      slow = std::clamp(slow * std::exp2(5 * auxCV), .07f, 520.f);
     float sine = std::sin(2 * std::numbers::pi * phase);
     float triangle = 1 - 4 * std::abs(auxPhase - .5);
     if (auxShape)

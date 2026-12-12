@@ -1,5 +1,6 @@
 #pragma once
 #include "Arpeggiator.h"
+#include "ControlVoltage.h"
 #include "Filter.h"
 #include "Matrix.h"
 #include "Modulation.h"
@@ -16,6 +17,12 @@
 struct Engine {
   Arpeggiator arp;
   Modulation mod;
+  using CV = ControlVoltage;
+  CV cv;
+  std::array<int, 2> previousTrigger{};
+  std::array<bool, 2> gateHigh{};
+  std::array<float, 2> droneCV{};
+  float separateFeedback = 0;
   Matrix matrix;
   std::array<int, 4> mixerSource{}, fmSource{}, gainSource{};
   std::array<float, 4> fmHz{}, pulseDepth{}, gainDepth{}, oscTap{};
@@ -167,8 +174,10 @@ struct Engine {
     if (!held || multiTrigger) {
       if (resetPhase && amp.stage == ADSR::idle)
         phase = {};
-      amp.start(dt);
-      contour.start(dt);
+      if (cv.trigger[1] == CV::keys)
+        amp.start(dt);
+      if (cv.trigger[0] == CV::keys)
+        contour.start(dt);
     }
     erase(midi);
     if (allocation && voicesMode > 1) {
@@ -202,14 +211,64 @@ struct Engine {
           }
       assign();
     } else {
-      amp.stop(dt);
-      contour.stop(dt);
+      if (cv.trigger[1] == CV::keys)
+        amp.stop(dt);
+      if (cv.trigger[0] == CV::keys)
+        contour.stop(dt);
     }
   }
 
   std::array<float, 2> tick() noexcept {
     arp.tick(*this, rate);
-    auto motion = mod.next(dt, alpha);
+    auto &volts = cv.values;
+    auto motion = mod.next(dt, alpha, volts[CV::mainRate], volts[CV::auxRate]);
+    CV::Inputs signals{1,
+                       motion.sine,
+                       motion.triangle,
+                       contour.value,
+                       amp.value,
+                       float(contour.stage == ADSR::idle),
+                       float(amp.stage == ADSR::idle),
+                       float(held > 0),
+                       mod.wheel,
+                       velocity,
+                       pressure,
+                       external[0],
+                       external[1],
+                       previousOsc[0],
+                       previousOsc[1],
+                       previousOsc[2],
+                       previousOsc[3],
+                       float(seed >> 8) / 8388608.f - 1,
+                       std::clamp((trackingNote - 60.f) / 60.f, -1.f, 1.f)};
+    cv.process(signals, first ? 1.f : alpha);
+    for (int i = 0; i < 2; i++) {
+      auto &eg = i == 0 ? contour : amp;
+      int gate = cv.trigger[i];
+      bool changed = previousTrigger[i] != gate;
+      previousTrigger[i] = gate;
+      if (gate == CV::keys) {
+        if (changed) {
+          if (held)
+            eg.start(dt);
+          else if (eg.stage != ADSR::idle && eg.stage != ADSR::tail)
+            eg.stop(dt);
+        }
+        gateHigh[i] = false;
+        continue;
+      }
+      bool high = cv.high(gate, signals);
+      // An end-to-own-trigger patch goes low on the very next sample.
+      // Latch that pulse through attack, then release from the peak.
+      if (gate == CV::fromFilterEnd + i && eg.stage == ADSR::rise && !changed)
+        high = true;
+      if (high && (changed || !gateHigh[i]))
+        eg.start(dt);
+      if (!high && (changed || gateHigh[i]) && eg.stage != ADSR::idle &&
+          eg.stage != ADSR::tail)
+        eg.stop(dt);
+      gateHigh[i] = high;
+    }
     float amplitude = amp.next(dt), shape = contour.next(dt);
     Matrix::Values expression{};
     expression[velocityTarget] += velocity * velocityDepth;
@@ -219,7 +278,7 @@ struct Engine {
                         mod.depth(), bendCents / 200.f},
                        alpha, expression);
     for (int i = 0; i < 4; ++i)
-      motion.cents[i] += 200 * patch[i];
+      motion.cents[i] += 200 * patch[i] + 6000 * volts[CV::pitch1 + i];
     motion.width = std::clamp(motion.width + .09f * patch[4], -.09f, .09f);
     motion.octaves += 4 * patch[6];
     // Keep the decimation path fixed even when the moving edge crosses 20%.
@@ -406,13 +465,19 @@ struct Engine {
       x = pair();
     else
       x = source();
-    float f = smooth(freq, cutoff) *
-              std::exp2(shape * smooth(amount, envAmount) + motion.octaves);
+    float f =
+        smooth(freq, cutoff) * std::exp2(shape * (smooth(amount, envAmount) +
+                                                  6 * volts[CV::envAmount]) +
+                                         motion.octaves);
     f *= std::exp2(
         smooth(trackOctaves,
                (trackingNote - 57) * std::clamp(tracking, 0.f, 1.f) / 12));
     float g = f;
     f *= std::exp2(smooth(space, spacing) + 3 * patch[7]);
+    if (volts[CV::cut1])
+      f *= std::exp2(5 * volts[CV::cut1]);
+    if (volts[CV::cut2])
+      g *= std::exp2(5 * volts[CV::cut2]);
     float r = std::clamp(smooth(peak, res) + patch[8], 0.f, 1.f);
     float r2 =
         std::clamp(smooth(peak2, res2 < 0 ? res : res2) + patch[9], 0.f, 1.f);
@@ -468,10 +533,24 @@ struct Engine {
     std::array<float, 2> out{
         a * std::lerp(std::lerp(amplitude, shape, split), 1.f, drone),
         b * std::lerp(amplitude, 1.f, drone)};
+    for (int i = 0; i < 2; i++) {
+      int t = CV::vca1 + i;
+      float atten = smooth(droneCV[i], cv.patched[t] ? 1.f : 0.f);
+      float ctrl = volts[t];
+      float normal = std::clamp(1.f + ctrl, 0.f, 2.f);
+      float standalone = std::clamp(1.f - atten + ctrl, 0.f, 1.f);
+      out[i] *= std::lerp(normal, standalone, drone);
+    }
     std::array<float, 2> send{select(5, out[0], vcfTap[0], vcfTap[1]),
                               select(6, out[1], vcfTap[0], vcfTap[1])};
-    delayLine.process(out, delay + patch[10], feedback + patch[11], depthMs,
-                      timeMs, spacingMs, pingPong, &send);
+    float linked = patch[11] + volts[CV::feedback];
+    float independent =
+        smooth(separateFeedback, cv.patched[CV::feedback2] ? 1.f : 0.f);
+    delayLine.process(out, delay + patch[10] + volts[CV::mix],
+                      feedback + linked, depthMs, timeMs, spacingMs, pingPong,
+                      &send, {300 * volts[CV::time1], 300 * volts[CV::time2]},
+                      feedback + linked * (1 - independent) +
+                          volts[CV::feedback2]);
     delayTap = delayLine.taps();
     for (auto &v : oscTap)
       v *= amplitude;

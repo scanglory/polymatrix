@@ -4,16 +4,19 @@
 // translate musician-facing units to the normalized values used by the host.
 inline void renderTrap(AudioPluginFormatManager &manager,
                        const PluginDescription &desc, bool atlanta = false,
-                       bool rack = false) {
+                       bool rack = false, bool cv = false) {
   const int rate = 48000, step = atlanta ? 5625 : 5000,
             length = atlanta ? 256 * step : 128 * step + 2 * rate;
   auto folder = File::getCurrentWorkingDirectory().getChildFile(
-      rack      ? "build/rack"
+      cv        ? "build/cv"
+      : rack    ? "build/rack"
       : atlanta ? "build/atlanta"
                 : "build/trap");
   check(folder.createDirectory().wasOk(), "trap directory");
   std::unique_ptr<AudioProcessor> reference(createPluginFilter());
   for (int part = 0; part < (atlanta ? 4 : 3); part++) {
+    if (cv && part != 2)
+      continue;
     String name = part == 0   ? "808"
                   : part == 1 ? "Glass"
                   : part == 2 ? "Dusk"
@@ -50,6 +53,22 @@ inline void renderTrap(AudioPluginFormatManager &manager,
     };
     if (atlanta) {
       atlantaPart(part, set, note);
+      if (cv) {
+        // Four filter pulses per bar with a slower counter-motion on the right.
+        set("utility0", 2);
+        set("filterAttack", 52);
+        set("filterRelease", 416.75f);
+        set("utility2", 3);
+        set("utility4", 1);
+        set("utility5", .63f);
+        set("utility6", 2);
+        set("utility8", 2);
+        set("utility9", -.27f);
+        set("auxRate", .5333333f);
+        set("utility10", 3);
+        set("utility12", 5);
+        set("utility13", -.72f);
+      }
       if (rack) {
         set("fxOn", 1);
         if (part == 0) {

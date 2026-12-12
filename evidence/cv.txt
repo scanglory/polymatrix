@@ -1,0 +1,4 @@
+Bipolar DC, gain CV, cascade, trigger tap, pitch normalization and cutoff isolation PASS
+44100 Hz independent triggers, two loops, end gates, external thresholds, delay time and feedback isolation PASS
+48000 Hz independent triggers, two loops, end gates, external thresholds, delay time and feedback isolation PASS
+96000 Hz independent triggers, two loops, end gates, external thresholds, delay time and feedback isolation PASS

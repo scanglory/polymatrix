@@ -54,3 +54,5 @@ cmake --build build --config Release --target BentriarchSynth_VST3 PluginCheck -
 build/PluginCheck_artefacts/Release/PluginCheck build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3 > evidence/plugin.txt
 clang++ -std=c++20 -O3 performance_test.cpp -o build/performance
 build/performance > evidence/performance.txt
+clang++ -std=c++20 -O3 cv_test.cpp -o build/cv_test
+build/cv_test > evidence/cv.txt

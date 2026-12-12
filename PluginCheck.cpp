@@ -36,6 +36,7 @@ int main(int argc, char **argv) try {
         }
       check(false, "missing panel");
     };
+    toggle("CV");
     toggle("FX");
     toggle("I/O");
     toggle("Audio");
@@ -90,9 +91,9 @@ int main(int argc, char **argv) try {
   std::cout << "Found " << list[0]->name << " " << list[0]->version
             << std::endl;
   if (argc == 3 && (String(argv[2]) == "trap" || String(argv[2]) == "atlanta" ||
-                    String(argv[2]) == "rack")) {
+                    String(argv[2]) == "rack" || String(argv[2]) == "cv")) {
     renderTrap(manager, *list[0], String(argv[2]) != "trap",
-               String(argv[2]) == "rack");
+               String(argv[2]) == "rack", String(argv[2]) == "cv");
     return 0;
   }
   for (int rate : {44100, 48000, 96000}) {
@@ -246,6 +247,35 @@ int main(int argc, char **argv) try {
       std::cout << rate << " Hz 0.11.0 state to " << list[0]->version
                 << " sample-identical PASS" << std::endl;
     }
+    custom = create();
+    adjust("Filter trigger", .2f);
+    adjust("Attenuator 1 input", 3.f / 18);
+    adjust("Attenuator 1 destination", 1.f / 16);
+    adjust("Attenuator 1 amount", .25f);
+    MemoryBlock cvState;
+    custom->getStateInformation(cvState);
+    auto swept = play(*custom);
+    check(swept != normal, "silent utility");
+    custom = create();
+    custom->setStateInformation(cvState.getData(), int(cvState.getSize()));
+    check(play(*custom) == swept, "CV state recall");
+    custom = create();
+    adjust("Amp trigger", .1f);
+    AudioBuffer<float> disconnected(2, 512);
+    MidiBuffer cvKey;
+    cvKey.addEvent(MidiMessage::noteOn(1, 55, .8f), 0);
+    for (int i = 0; i < 8; i++) {
+      disconnected.clear();
+      custom->processBlock(disconnected, cvKey);
+      cvKey.clear();
+      check(disconnected.getMagnitude(0, 512) < 1e-7, "gate override");
+    }
+    adjust("Amp trigger", 0);
+    custom->processBlock(disconnected, cvKey);
+    check(disconnected.getMagnitude(0, 512) > .001f, "held keyboard reconnect");
+    std::cout << rate
+              << " Hz CV loop, attenuator recall and amp gate override PASS"
+              << std::endl;
     if (rate == 48000) {
       custom = create();
       adjust("Weight", .6f);

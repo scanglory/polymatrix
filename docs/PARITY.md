@@ -1,8 +1,14 @@
-# Matriarch functionality audit · Bentriarch VST3 0.15.0
+# Matriarch functionality audit · Bentriarch VST3 0.16.0
 
 **99% goal unmet.** The [task inventory](matriarch-controls.csv) has 66 available and two partial tasks. Strict coverage is 66/68 (97.1%). These figures describe this checklist only. Each row has equal weight. For example, four independent level controls count as one task, as does recording a polyphonic sequence.
 
 I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) with the [verified reference hash](REFERENCE.md), and inspected the VST3 parameters, editor, MIDI path and DSP. Page numbers refer to printed pages. Available means a player can perform the stated task. Partial means limited range, coupled controls, a workaround, or unresolved behavior. Missing includes engine-only controls, even when the command-line instrument supports them. FL Studio features earn no credit. This first inventory groups related actions and excludes physical connectors as hardware, servicing and global setup. It does not certify the complete instrument or measure how closely it sounds like a Matriarch.
+
+## What changed in 0.16
+
+The CV panel implements independent envelope triggers and end gates (manual pp. 27–28), three attenuators with a DC normal and summed output (pp. 40–44), pitch propagation (p. 16), separate filter and VCA control, and individual delay time and feedback routing. [Engine checks](../evidence/cv.txt) test signal paths at three rates. [Dusk](../evidence/cv-demo.txt) uses the packaged VST3 with the rack bypassed. These changes improve patching within the original 68 tasks. The two hardware comparisons remain open.
+
+Control scaling, trigger thresholds, the attack latch in self-loop mode, smoothing and the delay time bend are software approximations. The envelope end gate is high when idle, including at initialization. CV uses internal sample values. No physical voltage or DC-coupled interface behavior has been verified. Attenuator outputs have a single selected modulation destination plus optional trigger connections. General audio mixing through attenuators, clock-division stepping by delay CV and arbitrary feedback loops remain outside this implementation.
 
 ## What changed in 0.15
 
@@ -26,7 +32,7 @@ Sixteen more tasks are accessible in Flow. This counts host tempo divisions for 
 
 - [Packaged VST3](../evidence/package-check.txt) passed discovery, audio recall and buffer sweeps at 44.1, 48 and 96 kHz. At 48 kHz, changing each of 26 Sound controls individually changed the render. That checks responsiveness. It does not verify the hardware range, taper or timbre.
 - [Shared patch panel](../evidence/play.txt) passed cable editing in the standalone. The native editor test checks 72 empty routes. The host test checks one signed route and sample-identical recall. A six-by-twelve control matrix cannot substitute for the instrument's 90 inputs, outputs and mult points.
-- [Migration tests](../evidence/plugin.txt) restored an edited 0.11 VST3 state into 0.15 after setting Drone. The audio matched sample for sample at all three test rates. This was a JUCE host test using the old binary. No FLP was opened.
+- [Migration tests](../evidence/plugin.txt) restored an edited 0.11 VST3 state into 0.16 after setting Drone. The audio matched sample for sample at all three test rates. This was a JUCE host test using the old binary. No FLP was opened.
 - FL Studio on the target Mac, a physical MIDI controller and controlled hardware audio comparison remain untested.
 
 ## Remaining evidence for the 99% target

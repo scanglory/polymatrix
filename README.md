@@ -1,8 +1,16 @@
-# Bentriarch Sound Lab · PM0.15 · 2026-12-12
+# Bentriarch Sound Lab · PM0.16 · 2026-12-12
 
-## Bentriarch 0.15 · Apple Silicon
+## Bentriarch 0.16 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.15.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.16.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+
+[Dusk CV comparison](build/Dusk-CV.wav) · [CV panel](build/CV.png) · [Routing checks](evidence/cv.txt)
+
+CV routes three bipolar attenuators. Select DC for a constant offset, choose an optional signal to add to Amount, then select Output. Unpatched attenuator 1 sums into 2 until its output is used by a destination or a trigger. A later Pitch connection interrupts the cascade from lower-numbered oscillators. Feedback 2 separates the right side from the front-panel modulation. Time 1 and Time 2 bend independently by up to 300 ms within the delay range.
+
+Choose Filter end under Filter trigger for an attack/release loop. Amp end under Amp trigger can sustain a repeating sound without holding a key. Choose Keyboard to return to normal playing. Silent releases that envelope. External L/R take normalized host signals above 0.2875 as high. These are software control inputs.
+
+The Dusk comparison repeats four bars at 7.5 seconds. The second pass loops the filter envelope and routes it to Cutoff 1 and VCA 2, with inverted Aux LFO on Cutoff 2. Both use the same MIDI and leave the FX rack off. Rebuild with PluginCheck modes `atlanta` and `cv`, then `.venv/bin/python cv_compare.py`.
 
 [Blind 808 test](build/Bentriarch-808-ABX.html) · [Blind bell test](build/Bentriarch-Glass-ABX.html)
 

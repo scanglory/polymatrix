@@ -1,4 +1,6 @@
-Bentriarch 0.15.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.16.0 | Apple Silicon Mac | Private development test
+
+Dusk-CV.wav plays four bars of the same chords twice, first with keyboard gating and then at 7.5 s with a looping filter envelope and three attenuator routes. The rack stays off. Dusk.mid and Dusk.txt contain the MIDI and patched settings.
 
 Start with the 808 or Glass ABX HTML file in a browser for 12 blind trials. Both clips come from Bentriarch with the new rack off or on. The test runs locally.
 
@@ -26,6 +28,8 @@ The instrument is a stereo VST3. Run FL Studio natively on an M-series Mac. The 
 9. In Audio, select Osc 2 as oscillator 1's mod source, then increase Linear FM from zero. External inputs and additional outputs require host routing. Keep the standard stereo configuration for the initial scan.
 
 10. In FX, turn Rack on and raise Weight for bass or Bloom for a bell. Double-click a knob to reset it. Compare against bypass at matched playback levels. In I/O, set both VCF inputs to Silent in a fresh patch with delay and effects off. Check for silence. Restore Normal and confirm sound returns. Separate filter and mixer outputs require host routing.
+
+11. In CV, choose Filter end for Filter trigger. Set row 1 to Filter env, Gain CV Off, Amount +63%, Output Cutoff 1. In Sound set filter attack to 52 ms and release to 416.75 ms. Hold a chord. Listen for repeated sweeps and compare with Keyboard. Amp end on Amp trigger can run continuously after releasing a key. Restore Keyboard to stop it.
 
 Report macOS and FL Studio versions, sample rate, buffer size, plugin scan result, saved-state result and any errors. Juno model and connection are useful if testing MIDI.
 

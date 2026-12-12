@@ -41,6 +41,7 @@ struct Mode {
 };
 #include "ArpPanel.h"
 #include "AudioPanel.h"
+#include "CVPanel.h"
 #include "FlowPanel.h"
 #include "ModPanel.h"
 #include "Rack.h"
@@ -155,6 +156,15 @@ State::ParameterLayout parameters() {
   for (int i = 0; i < 7; i++)
     result.add(std::make_unique<AudioParameterChoice>(
         ParameterID{jackId(i), 9}, jackNames[i], jackOptions(i), 0));
+  for (int i = 0; i < 14; i++) {
+    auto id = ParameterID{cvId(i), 10};
+    if (i >= 2 && (i - 2) % 4 == 3)
+      result.add(
+          std::make_unique<AudioParameterFloat>(id, cvName(i), -1.f, 1.f, 0.f));
+    else
+      result.add(std::make_unique<AudioParameterChoice>(id, cvName(i),
+                                                        cvOptions(i), 0));
+  }
   return result;
 }
 class Instrument final : public AudioProcessor {
@@ -184,6 +194,7 @@ public:
   std::unique_ptr<Rack> rack;
   std::array<std::atomic<float> *, 16> fx{};
   std::array<std::atomic<float> *, 7> jacks{};
+  std::array<std::atomic<float> *, 14> utilities{};
   std::atomic<float> *fxOn = nullptr;
   MidiBridge bridge;
   std::atomic<int> meter{0};
@@ -201,6 +212,8 @@ public:
       fx[i] = state.getRawParameterValue(fxDials[i].id);
     for (int i = 0; i < 7; i++)
       jacks[i] = state.getRawParameterValue(jackId(i));
+    for (int i = 0; i < 14; i++)
+      utilities[i] = state.getRawParameterValue(cvId(i));
     fxOn = state.getRawParameterValue("fxOn");
     for (int i = 0; i < 9; i++)
       dial[i] = state.getRawParameterValue(flowDials[i].id);
@@ -328,6 +341,14 @@ public:
       target[i] = fx[i]->load();
     for (int i = 0; i < 7; i++)
       e.jack[i] = int(jacks[i]->load());
+    for (int i = 0; i < 2; i++)
+      e.cv.trigger[i] = int(utilities[i]->load());
+    for (int i = 0; i < 3; i++) {
+      int j = 2 + i * 4;
+      e.cv.atten[i] = {int(utilities[j]->load()), int(utilities[j + 1]->load()),
+                       int(utilities[j + 2]->load()),
+                       std::round(utilities[j + 3]->load() * 1000.f) / 1000.f};
+    }
     bool powered = fxOn->load() > .5f;
     auto val = [&](int i) { return p[i]->load(std::memory_order_relaxed); };
     for (int k = 0; k < 72; ++k)
@@ -495,7 +516,9 @@ struct Editor final : AudioProcessorEditor,
   Skin skin;
   PatchPanel bay;
   TextButton studio{"Patch"}, sound{"Sound"}, flow{"Flow"}, modButton{"Mod"},
-      arpButton{"Arp"}, audioButton{"Audio"}, fxButton{"FX"}, jackButton{"I/O"};
+      arpButton{"Arp"}, audioButton{"Audio"}, fxButton{"FX"}, jackButton{"I/O"},
+      cvButton{"CV"};
+  CVPanel cvPanel;
   RackPanel fxPanel;
   JackPanel jackPanel;
   AudioPanel audioPanel;
@@ -514,9 +537,9 @@ struct Editor final : AudioProcessorEditor,
   bool longTimes = false, wideShown = false;
   float peak = 0;
   Editor(Instrument &s)
-      : AudioProcessorEditor(s), synth(s), fxPanel(s.state), jackPanel(s.state),
-        audioPanel(s.state), arpPanel(s.state, s.sequences), modPanel(s.state),
-        routing(s.state), controls(s.state, s.extended) {
+      : AudioProcessorEditor(s), synth(s), cvPanel(s.state), fxPanel(s.state),
+        jackPanel(s.state), audioPanel(s.state), arpPanel(s.state, s.sequences),
+        modPanel(s.state), routing(s.state), controls(s.state, s.extended) {
     setLookAndFeel(&skin);
     state.addListener(this);
     addAndMakeVisible(keys);
@@ -524,6 +547,8 @@ struct Editor final : AudioProcessorEditor,
     addAndMakeVisible(studio);
     addChildComponent(controls);
     addAndMakeVisible(sound);
+    addChildComponent(cvPanel);
+    addAndMakeVisible(cvButton);
     addChildComponent(fxPanel);
     addChildComponent(jackPanel);
     addAndMakeVisible(fxButton);
@@ -537,15 +562,16 @@ struct Editor final : AudioProcessorEditor,
     addChildComponent(routing);
     addAndMakeVisible(flow);
     for (auto *button : {&studio, &sound, &flow, &modButton, &arpButton,
-                         &audioButton, &fxButton, &jackButton}) {
+                         &audioButton, &fxButton, &jackButton, &cvButton}) {
       button->setClickingTogglesState(true);
       button->onClick = [this, button] {
         for (auto *other : {&studio, &sound, &flow, &modButton, &arpButton,
-                            &audioButton, &fxButton, &jackButton})
+                            &audioButton, &fxButton, &jackButton, &cvButton})
           if (other != button)
             other->setToggleState(false, dontSendNotification);
         if (!arpButton.getToggleState())
           synth.sequences.recording.store(-1);
+        cvPanel.setVisible(cvButton.getToggleState());
         fxPanel.setVisible(fxButton.getToggleState());
         jackPanel.setVisible(jackButton.getToggleState());
         audioPanel.setVisible(audioButton.getToggleState());
@@ -656,17 +682,20 @@ struct Editor final : AudioProcessorEditor,
     audioPanel.setBounds(bay.getBounds());
     fxPanel.setBounds(bay.getBounds());
     jackPanel.setBounds(bay.getBounds());
-    int tabX = 476;
+    cvPanel.setBounds(bay.getBounds());
+    int tabX = 471;
     for (auto *button : {&sound, &flow, &modButton, &arpButton, &studio,
-                         &audioButton, &jackButton, &fxButton}) {
+                         &audioButton, &jackButton, &cvButton, &fxButton}) {
       int width =
           button == &sound || button == &studio || button == &audioButton ? 56
-          : button == &flow                                               ? 48
-                                                                          : 44;
+          : button == &flow                                               ? 44
+          : button == &fxButton || button == &cvButton || button == &jackButton
+              ? 36
+              : 40;
       button->setBounds(tabX, 16, width, 34);
-      tabX += width + 3;
+      tabX += width + 2;
     }
-    ember.setBounds(394, 16, 82, 34);
+    ember.setBounds(394, 16, 76, 34);
     wave.setBounds(180, 16, 95, 34);
     voices.setBounds(279, 16, 112, 34);
     for (int i = 0; i < 8; ++i)
@@ -701,6 +730,6 @@ AudioProcessorEditor *Instrument::createEditor() { return new Editor(*this); }
 AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new Instrument(); }
 
 #if JUCE_PLUGINHOST_VST3
-#include "SequenceCheck.h"
 #include "RackCheck.h"
+#include "SequenceCheck.h"
 #endif
