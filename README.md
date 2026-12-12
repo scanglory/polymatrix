@@ -1,6 +1,6 @@
 # PolyMatrix Sound Lab · PM0.1 · 2026-12-12
 
-Standalone ARM64 command-line instrument test bench. Run from this folder. The preview plays a quiet two-note phrase on the default output for two seconds. No microphone or live MIDI input.
+Standalone ARM64 command-line instrument test bench. Run from this folder. The preview plays a quiet two-note phrase on the default output for two seconds. No microphone input. Live MIDI is available separately below.
 
     ./build/SoundLab_artefacts/Release/SoundLab --preview
     ./build/SoundLab_artefacts/Release/SoundLab --render
@@ -41,4 +41,23 @@ All three use original four-pole trapezoidal low-pass stages. Model 0 saturates 
 
 Model 1 at 4×, MIDI 57 held one second, one second release window. [Saw](evidence/48000_saw.wav), square, pulse, triangle and sine use one oscillator, 16 kHz cutoff. [Beating](evidence/48000_beat.wav) spreads four saws over ±3 cents. Drive raises mixer gain to 7. Noise adds seeded hiss and pitch wander. [Envelope](evidence/48000_envelope.wav) sweeps from 400 Hz with four octaves of contour. [Chord](evidence/48000_chord.wav) adds 60, 63 and 66 at 200 ms intervals. Series and parallel use a provisional two-pole high-pass. Stereo uses offset low-passes. [Delay](evidence/48000_delay.wav) uses 235/312 ms modulated fractional taps, 45% feedback and 55% mix. Stereo correlation measured 0.838. No validated BBD clock, bandwidth, companding or noise model.
 
-The render thread owns the fixed note stack and DSP state. Delay storage is allocated before processing. Gain, pitch, waveform weights and filter controls slew. Change model, routing and oversampling only between runs. Device output and deterministic generation passed. Live MIDI, subjective click checks, host integration and hardware comparison remain open. Obtain isolated direct captures and repeat blinded comparisons before accepting fidelity. No VST3 or production UI in this phase.
+The render thread owns the fixed note stack and DSP state. Delay storage is allocated before processing. Gain, pitch, waveform weights and filter controls slew. Change model, routing and oversampling only between runs. Device output and deterministic generation passed. Physical keyboard testing, subjective click checks, host integration and hardware comparison remain open. Obtain isolated direct captures and repeat blinded comparisons before accepting fidelity. No VST3 or production UI in this phase.
+
+## PM0.2 · Play the lab from MIDI
+
+    bin=build/SoundLab_artefacts/Release/SoundLab
+    "$bin" --inputs
+    "$bin" --live
+
+Choose **PolyMatrix Sound Lab** as a MIDI destination in a local sequencer, then press Return in Terminal to close the input. For a connected keyboard use `"$bin" --live 0` with the index from --inputs. Start at a low monitoring level. The instrument uses the default stereo output and combines channels into one paraphonic keyboard. Velocity zero releases the note. Other velocities use the same gain. Bend spans ±2 semitones. CC74 controls cutoff, CC71 resonance and CC91 delay mix. CC120 and CC123 release held notes with the envelope. Timing is block-boundary, with no sustain pedal or sample-offset scheduling yet.
+
+Run `"$bin" --midi-test` to exercise CC and bend mapping, forced queue overflow, note recovery and a separate sender process addressing a unique virtual CoreMIDI destination. [Latest run](evidence/midi.txt). The 256-event queue drops on contention or overflow and schedules all notes for release. The device test checks event count, audio activity and silence after release. No physical input was listed on this Mac.
+
+## Reference intake · isolated A3
+
+Follow the [capture protocol](docs/REFERENCE.md). Use a one-second MIDI 57 gate, at least 500 ms of release, no other sounds, stereo PCM16 or PCM24 at the same rate as the candidate. Choose a matching waveform. Record any control mismatches, including filter cutoff, sustain and gain. The existing waveform patches are starting points.
+
+    .venv/bin/python compare.py /path/to/capture.wav evidence/96000_saw.wav > build/comparison.json
+    .venv/bin/python test_compare.py
+
+The report identifies inputs by SHA-256, finds the first 5% peak crossing in either channel, keeps interchannel alignment, and normalizes 1.5 seconds by shared stereo RMS. It reports the candidate gain adjustment, 10 ms envelope bins, L/R correlation and 16 harmonic bands from the middle half-second. The fundamental search assumes A3 (160–280 Hz, 2 Hz bins). Check for leading noise or transient spikes before interpreting. No automatic resampling, perceptual score or hardware verdict. [Synthetic regression](evidence/comparison-test.txt) uses a known offset and half-gain PCM24 copy of the rendered saw.

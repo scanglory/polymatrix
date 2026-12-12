@@ -1,0 +1,70 @@
+#pragma once
+#include "Engine.h"
+#include <juce_audio_devices/juce_audio_devices.h>
+
+// Producers never wait. If delivery fails, discard pending events and release
+// every note on the next audio block rather than risking a stuck gate.
+struct MidiBridge final : juce::MidiInputCallback {
+  struct Event {
+    int status, key, value;
+  };
+  std::array<Event, 256> ring{};
+  std::atomic<unsigned> head{}, tail{}, drops{}, processed{};
+  std::atomic_flag writing = ATOMIC_FLAG_INIT;
+  static_assert(std::atomic<unsigned>::is_always_lock_free);
+  unsigned recovered = 0;
+
+  void handleIncomingMidiMessage(juce::MidiInput *,
+                                 const juce::MidiMessage &m) override {
+    if (m.getRawDataSize() != 3)
+      return;
+    auto data = m.getRawData();
+    int status = data[0] & 240;
+    if (status != 128 && status != 144 && status != 176 && status != 224)
+      return;
+    if (writing.test_and_set()) {
+      ++drops;
+      return;
+    }
+    unsigned h = head.load();
+    if (h - tail.load() >= ring.size())
+      ++drops;
+    else {
+      ring[h % ring.size()] = {status, data[1], data[2]};
+      head.store(h + 1);
+    }
+    writing.clear();
+  }
+  static void release(Engine &engine) noexcept {
+    for (int n = 0; n < 128; n++)
+      engine.off(n);
+  }
+  void drain(Engine &engine) noexcept {
+    unsigned t = tail.load(), end = head.load(), lost = drops.load();
+    if (lost != recovered) {
+      recovered = lost;
+      tail.store(end);
+      release(engine);
+      return;
+    }
+    while (t != end) {
+      auto [status, key, value] = ring[t++ % ring.size()];
+      if (status == 144 && value)
+        engine.on(key);
+      else if (status == 128 || status == 144)
+        engine.off(key);
+      else if (status == 224)
+        engine.cents.fill(((value << 7) + key - 8192) * 200.f / 8192);
+      else if (key == 120 || key == 123)
+        release(engine);
+      else if (key == 74)
+        engine.cutoff = 40 * std::exp2(value * 8.5f / 127);
+      else if (key == 71)
+        engine.res = value / 127.f;
+      else if (key == 91)
+        engine.delay = value / 127.f;
+      ++processed;
+    }
+    tail.store(t);
+  }
+};

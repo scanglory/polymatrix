@@ -1,0 +1,3 @@
+44100 PASS 24-bit synthetic reference, 1234 frames offset, -6.0206 dB, A3
+48000 PASS 24-bit synthetic reference, 1234 frames offset, -6.0206 dB, A3
+96000 PASS 24-bit synthetic reference, 1234 frames offset, -6.0206 dB, A3
