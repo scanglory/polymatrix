@@ -47,7 +47,7 @@ for ax,title,x,y in zip(axes.flat,["Small-signal response","Driven tone at 7013 
     if ax!=axes[0,1]: ax.legend()
 axes[0,1].set_ylim(-115,5)
 axes[1,1].set_ylim(-85,0)
-fig.suptitle("PolyMatrix   /   48 kHz   ·   4× ladder oversampling   ·   synthetic tests")
+fig.suptitle("Bentriarch   /   48 kHz   ·   4× ladder oversampling   ·   synthetic tests")
 fig.savefig(p/"report.png",dpi=140)
 for row in rows:
     if row["os"]=="4":

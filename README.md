@@ -1,4 +1,4 @@
-# PolyMatrix Sound Lab · PM0.5 · 2026-12-12
+# Bentriarch Sound Lab · PM0.5 · 2026-12-12
 
 Standalone ARM64 command-line instrument test bench. Run from this folder. The preview plays a quiet two-note phrase on the default output for two seconds. No microphone input. Live MIDI is available separately below.
 
@@ -17,7 +17,7 @@ Tested on Apple M5, macOS 27.3 (26C60), Xcode 27.2 (27B52), CMake 4.4.5, Python 
     cmake -S . -B build -G Xcode
     bash run.sh
 
-Open build/PolyMatrix.xcodeproj for debugging. run.sh rebuilds Release, replaces generated evidence, renders twice, checks WAV hashes, plays the device test and runs analysis. WAVs and raw probes stay local. Repeat hashes test the same binary and machine. CPU timings vary. See [build](evidence/build.log), [device](evidence/device.log), [repeat](evidence/repeat.log), [results](evidence/results.csv), [plots](evidence/report.png), [transients](evidence/transients.txt) and [sources and recording protocol](docs/REFERENCE.md).
+Open build/Bentriarch.xcodeproj for debugging. run.sh rebuilds Release, replaces generated evidence, renders twice, checks WAV hashes, plays the device test and runs analysis. WAVs and raw probes stay local. Repeat hashes test the same binary and machine. CPU timings vary. See [build](evidence/build.log), [device](evidence/device.log), [repeat](evidence/repeat.log), [results](evidence/results.csv), [plots](evidence/report.png), [transients](evidence/transients.txt) and [sources and recording protocol](docs/REFERENCE.md).
 
 ## Experiment 01 · filter selection
 
@@ -49,7 +49,7 @@ The render thread owns the fixed note stack and DSP state. Delay storage is allo
     "$bin" --inputs
     "$bin" --live
 
-Choose **PolyMatrix Sound Lab** as a MIDI destination in a local sequencer, then press Return in Terminal to close the input. For a connected keyboard use `"$bin" --live 0` with the index from --inputs. Start at a low monitoring level. The instrument uses the default stereo output and combines channels into one paraphonic keyboard. Velocity zero releases the note. Other velocities use the same gain. Bend spans ±2 semitones. CC74 controls cutoff, CC71 resonance and CC91 delay mix. CC120 and CC123 release held notes with the envelope. Timing is block-boundary, with no sustain pedal or sample-offset scheduling yet.
+Choose **Bentriarch Sound Lab** as a MIDI destination in a local sequencer, then press Return in Terminal to close the input. For a connected keyboard use `"$bin" --live 0` with the index from --inputs. Start at a low monitoring level. The instrument uses the default stereo output and combines channels into one paraphonic keyboard. Velocity zero releases the note. Other velocities use the same gain. Bend spans ±2 semitones. CC74 controls cutoff, CC71 resonance and CC91 delay mix. CC120 and CC123 release held notes with the envelope. Timing is block-boundary, with no sustain pedal or sample-offset scheduling yet.
 
 Run `"$bin" --midi-test` to exercise CC and bend mapping, forced queue overflow, note recovery and a separate sender process addressing a unique virtual CoreMIDI destination. [Latest run](evidence/midi.txt). The 256-event queue drops on contention or overflow and schedules all notes for release. The device test checks event count, audio activity and silence after release. No physical input was listed on this Mac.
 
@@ -99,3 +99,5 @@ Use the same virtual MIDI destination or append an input index as for --live. Th
 With the linear source the largest stray tones were below −100 dBc at 48 kHz. After tanh mixing the seventh harmonic of 3520 Hz folded to 23360 Hz at about −20.5 dBc before the filters. A 95-tap Blackman-windowed sinc at the final 2:1 source decimator sets a corner of 0.39 times the output sample rate. It trades some top octave bandwidth and latency for suppression of mixer products. Narrow duties below 20% also crossfade to the harmonic generator from 1.25% to 1.75% of output sample rate to cover the 96 kHz low end of the sweep. This is a software anti-aliasing choice with no hardware equivalence implied.
 
 [54 stress checks](evidence/narrow.txt) use the PM0.3 residual measurement with drive 1 and 7 at nine pitches and three rates. All passed −55 and −43 dBc respectively. At 48 kHz and drive 7 the A7 result improved from −36.73 to −48.46 dBc. [CoreMIDI test](evidence/narrow-midi.txt) uses the same seven events as the normal loopback. This sweep tests one oscillator. Intermodulation in chords and subjective brightness remain open.
+
+[UI library research and Apple Silicon compile checks](docs/UI-LIBRARIES.md). Bentriarch retains the original PolyMatrix folder and cache locations for compatibility.

@@ -93,7 +93,7 @@ int main(int argc, char **argv) {
   juce::ScopedJuceInitialiser_GUI init;
   if (mode == "--test-sender" && argc == 3) {
     juce::String name(argv[2]);
-    if (!name.startsWith("PolyMatrix Test "))
+    if (!name.startsWith("Bentriarch Test "))
       return 1;
     std::unique_ptr<juce::MidiOutput> output;
     for (int tries = 0; tries < 30 && !output; ++tries) {
@@ -147,8 +147,8 @@ int main(int argc, char **argv) {
   Preview preview;
   preview.narrow = mode == "--narrow" || mode == "--narrow-test";
   preview.live = mode != "--preview";
-  const juce::String name = test ? "PolyMatrix Test " + juce::Uuid().toString()
-                                 : "PolyMatrix Sound Lab";
+  const juce::String name = test ? "Bentriarch Test " + juce::Uuid().toString()
+                                 : "Bentriarch Sound Lab";
   std::unique_ptr<juce::MidiInput> port;
   if (preview.live) {
     if (!test && argc > 2) {
