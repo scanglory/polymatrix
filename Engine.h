@@ -1,5 +1,6 @@
 #pragma once
 #include "Filter.h"
+#include "StereoDelay.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -20,21 +21,51 @@ struct Engine {
     float tracking=0; // octaves per octave, pivot A3, newest held note
     float spacing=0.35f; // first cutoff offset in octaves
     float feedback=0.45f, depthMs=2.0f;
+    float timeMs=312, spacingMs=-77;
+    bool pingPong=false,multiTrigger=false;
     bool resetPhase=false; // first note after complete release only
 
     struct ADSR {
-        float attack, decay, sustain, release; // linear segments in seconds
+        float attack, decay, sustain, release; // times in seconds, sustain normalized
+        bool curved=false;
         float value=0, step=0;
+        int remaining=0;
+        double multiplier=0, accumulator=0, destination=0;
+        // Normalized exponential reaches its exact endpoint at the stage time.
+        void segment(float seconds,float dt,float end,double curvature) noexcept {
+            remaining=std::max(1,int(std::lround(seconds/dt)));
+            multiplier=std::exp(-curvature/remaining);
+            destination=value+(end-value)/(1-std::exp(-curvature));
+            accumulator=value;
+        }
         enum Stage { idle, rise, fall, hold, tail } stage=idle;
         void start(float dt) noexcept {
             stage=rise;
+            if(curved)segment(attack,dt,1,2);
             step=(1-value)*dt/std::max(dt,attack);
         }
         void stop(float dt) noexcept {
             stage=tail;
+            if(curved)segment(release,dt,0,5);
             step=value*dt/std::max(dt,release);
         }
         float next(float dt) noexcept {
+            if(curved) {
+                if(stage==idle || stage==hold)return value;
+                accumulator=destination+(accumulator-destination)*multiplier;
+                value=float(accumulator);
+                if(--remaining==0){
+                    if(stage==rise){
+                        value=1; stage=fall;
+                        segment(decay,dt,sustain,4);
+                    }else if(stage==fall){
+                        value=sustain; stage=hold;
+                    }else{
+                        value=0; stage=idle;
+                    }
+                }
+                return value;
+            }
             switch(stage) {
                 case rise:
                     if ((value+=step)>=1) { value=1; stage=fall; }
@@ -56,7 +87,7 @@ struct Engine {
 
     explicit Engine(double sampleRate,float duty=0.25f)
         : rate(static_cast<float>(sampleRate)), dt(1/rate),
-          alpha(1-std::exp(-dt/0.004f)), line(static_cast<int>(rate*0.5f)+4) {
+          alpha(1-std::exp(-dt/0.004f)), delayLine(rate) {
         pulseWidth=std::clamp(duty,0.05f,0.95f);
         for(int k=1;k<=40;++k){
             pulseSin[k]=std::sin(tau*k*pulseWidth);
@@ -66,7 +97,7 @@ struct Engine {
 
     void on(int midi) noexcept {
         if (midi<0 || midi>127) return;
-        if (!held) {
+        if (!held || multiTrigger) {
             if (resetPhase && amp.stage==ADSR::idle) phase={};
             amp.start(dt);
             contour.start(dt);
@@ -158,7 +189,7 @@ struct Engine {
         // Identical oversampling on both branches gives matched FIR delay.
         if(route==1)a=b=(a+b)*0.5f;
         std::array<float,2> out{a*amplitude,b*amplitude};
-        echo(out);
+        delayLine.process(out,delay,feedback,depthMs,timeMs,spacingMs,pingPong);
         first=false;
         return out;
     }
@@ -251,27 +282,5 @@ private:
     Filter left{},right{};
     int trackingNote=57;
     float trackOctaves=0,peak2=0;
-    std::vector<std::array<float,2>> line;
-    int write=0;
-    float mod=0,wet=0,regen=0,depth=0;
-    std::array<float,2> color{};
-    // Fractional taps and one-pole darkening only. No BBD clock or compander model.
-    void echo(std::array<float,2>& out) noexcept {
-        mod+=dt*0.37f;
-        if(mod>=1) mod-=1;
-        float swing=std::sin(tau*mod)*smooth(depth,std::clamp(depthMs,0.f,10.f))*0.001f;
-        smooth(wet,std::clamp(delay,0.f,1.f));
-        smooth(regen,std::clamp(feedback,-0.92f,0.92f));
-        int size=static_cast<int>(line.size());
-        for(int i=0;i<2;++i) {
-            float pos=write-rate*(i?0.312f-swing:0.235f+swing);
-            if(pos<0) pos+=size;
-            int j=static_cast<int>(pos);
-            float tap=std::lerp(line[j][i],line[j+1==size?0:j+1][i],pos-j);
-            color[i]+=(1-std::exp(-tau*4500*dt))*(tap-color[i]);
-            line[write][i]=std::tanh(out[i]+regen*color[i]);
-            out[i]+=wet*color[i];
-        }
-        if(++write==size) write=0;
-    }
+    StereoDelay delayLine;
 };

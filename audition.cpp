@@ -1,0 +1,63 @@
+#include "Engine.h"
+#include <fstream>
+#include <iostream>
+#include <vector>
+
+// Same note schedule and output gain on both passes.
+int main() {
+  constexpr int rate = 48000;
+  std::vector<float> audio;
+  float peak = 0;
+  for (bool colored : {false, true}) {
+    Engine e(rate);
+    e.candidate = 1;
+    e.factor = 4;
+    e.amp = {.045f, .17f, .57f, .38f, colored};
+    e.contour = {.018f, .31f, .20f, .2f, colored};
+    e.cutoff = 360;
+    e.envAmount = 3.5;
+    e.multiTrigger = true;
+    e.delay = colored ? .46f : 0.f;
+    e.timeMs = 375;
+    e.spacingMs = -125;
+    e.feedback = .48f;
+    e.pingPong = true;
+    constexpr int notes[]{45, 52, 60, 64, 48, 55, 62, 67};
+    for (int n = 0; n < 8 * rate; ++n) {
+      for (int j = 0; j < 8; ++j) {
+        int start = (j / 4) * 2 * rate + (j % 4) * rate * 3 / 8;
+        if (n == start)
+          e.on(notes[j]);
+        if (n == start + rate * 5 / 8)
+          e.off(notes[j]);
+      }
+      for (float x : e.tick()) {
+        if (!std::isfinite(x))
+          return 1;
+        peak = std::max(peak, std::abs(x));
+        audio.push_back(x);
+      }
+    }
+  }
+  if (peak < .01f)
+    return 2;
+  std::ofstream out("build/Bentriarch-07.wav", std::ios::binary);
+  auto put = [&](uint32_t n, int count = 4) {
+    out.write(reinterpret_cast<char *>(&n), count);
+  };
+  out << "RIFF";
+  put(36 + audio.size() * 2);
+  out << "WAVEfmt ";
+  put(16);
+  put(1, 2);
+  put(2, 2);
+  put(rate);
+  put(rate * 4);
+  put(4, 2);
+  put(16, 2);
+  out << "data";
+  put(audio.size() * 2);
+  for (float x : audio)
+    put(int(std::lround(x * 24000 / peak)), 2);
+  return out.good() ? 0 : 3;
+}

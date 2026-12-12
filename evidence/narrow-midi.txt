@@ -1,2 +1,2 @@
 PASS controller mapping, forced overflow release and retrigger
-48000 Hz, non-silent frames 38299, trailing silent frames 17920, MIDI events 7, dropped 0
+48000 Hz, non-silent frames 37988, trailing silent frames 18432, MIDI events 7, dropped 0

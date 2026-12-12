@@ -31,3 +31,7 @@ build/filter_test > evidence/highpass.csv
 "$bin" --parallel-test > evidence/parallel-midi.txt
 clang++ -std=c++20 -O3 routing_test.cpp -o build/routing_test
 build/routing_test > evidence/routing.txt
+clang++ -std=c++20 -O3 articulation_test.cpp -o build/articulation_test
+build/articulation_test > evidence/articulation.txt
+clang++ -std=c++20 -O3 audition.cpp -o build/audition
+build/audition

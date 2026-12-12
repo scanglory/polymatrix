@@ -67,6 +67,22 @@ struct MidiBridge final : juce::MidiInputCallback {
         engine.res2 = value == 0 ? -1.f : (value - 1) / 126.f;
       else if (key == 18)
         engine.tracking = value / 127.f;
+      else if (key == 19)
+        engine.timeMs = 35 + 745.f * value / 127;
+      else if (key == 20)
+        engine.spacingMs = (value - 64) * 5.f;
+      else if (key == 21)
+        engine.feedback = .92f * value / 127;
+      else if (key == 22)
+        engine.pingPong = value >= 64;
+      else if (key == 23)
+        engine.multiTrigger = value >= 64;
+      else if (key == 73)
+        engine.amp.attack = .002f * std::pow(5000.f, value / 127.f);
+      else if (key == 72)
+        engine.amp.release = .002f * std::pow(5000.f, value / 127.f);
+      else if (key == 24)
+        engine.envAmount = (value - 64) / 16.f;
       else if (key == 91)
         engine.delay = value / 127.f;
       ++processed;

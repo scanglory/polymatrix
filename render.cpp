@@ -121,6 +121,7 @@ int render() {
       if (name == "envelope") {
         e.cutoff = 400;
         e.envAmount = 4;
+        e.amp.curved = e.contour.curved = true;
       }
       if (name == "series")
         e.route = 0;

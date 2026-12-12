@@ -18,6 +18,7 @@ struct Preview final : juce::AudioIODeviceCallback {
     synth = std::make_unique<Engine>(rate, narrow ? 0.155f : 0.25f);
     if (narrow)
       synth->wave = 4;
+    synth->amp.curved = synth->contour.curved = true;
     synth->route = route;
     synth->candidate = 1;
     synth->factor = 4;
@@ -68,13 +69,24 @@ static bool testQueue() {
   push(M::controllerEvent(1, 16, 0));
   push(M::controllerEvent(1, 17, 1));
   push(M::controllerEvent(1, 18, 127));
+  push(M::controllerEvent(1, 19, 127));
+  push(M::controllerEvent(1, 20, 64));
+  push(M::controllerEvent(1, 21, 0));
+  push(M::controllerEvent(1, 22, 127));
+  push(M::controllerEvent(1, 23, 127));
+  push(M::controllerEvent(1, 24, 96));
+  push(M::controllerEvent(1, 73, 0));
+  push(M::controllerEvent(1, 72, 0));
   bridge.drain(engine);
   for (int i = 0; i < 1000; ++i)
     engine.tick();
   if (engine.amp.value < .5f || engine.bendCents != 100 ||
       engine.cents[0] != -17 || engine.cutoff != 40 || engine.res != 1 ||
       engine.delay != 1 || engine.res2 != 0 || engine.tracking != 1 ||
-      engine.spacing != -3)
+      engine.spacing != -3 || engine.timeMs != 780 || engine.spacingMs != 0 ||
+      engine.feedback != 0 || !engine.pingPong || !engine.multiTrigger ||
+      engine.envAmount != 2 || engine.amp.attack != .002f ||
+      engine.amp.release != .002f)
     return false;
   for (int i = 0; i < 256; ++i)
     push(M::noteOn(1, 60, 1.f));

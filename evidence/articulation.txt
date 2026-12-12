@@ -1,0 +1,12 @@
+44100 Hz ADSR midpoint 0.731059 retrigger 0.568252 PASS
+35 ms onset 1543 samples, 8 kHz relative to DC (dB) -4.93294 -9.86589 -14.7988 PASS
+312 ms onset 13759 samples, 8 kHz relative to DC (dB) -11.4918 -22.9835 -34.4753 PASS
+780 ms onset 34398 samples, 8 kHz relative to DC (dB) -24.3046 -48.6093 -72.9137 PASS
+48000 Hz ADSR midpoint 0.731059 retrigger 0.568252 PASS
+35 ms onset 1680 samples, 8 kHz relative to DC (dB) -3.56202 -7.12405 -10.6861 PASS
+312 ms onset 14976 samples, 8 kHz relative to DC (dB) -10.7393 -21.4786 -32.2179 PASS
+780 ms onset 37440 samples, 8 kHz relative to DC (dB) -24.4532 -48.9063 -73.3593 PASS
+96000 Hz ADSR midpoint 0.731059 retrigger 0.568252 PASS
+35 ms onset 3360 samples, 8 kHz relative to DC (dB) -4.1022 -8.20441 -12.3066 PASS
+312 ms onset 29952 samples, 8 kHz relative to DC (dB) -11.3264 -22.6527 -33.9791 PASS
+780 ms onset 74880 samples, 8 kHz relative to DC (dB) -25.0529 -50.1058 -75.1588 PASS

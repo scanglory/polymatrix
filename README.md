@@ -1,4 +1,4 @@
-# Bentriarch Sound Lab · PM0.6 · 2026-12-12
+# Bentriarch Sound Lab · PM0.7 · 2026-12-12
 
 Standalone ARM64 command-line instrument test bench. Run from this folder. The preview plays a quiet two-note phrase on the default output for two seconds. No microphone input. Live MIDI is available separately below.
 
@@ -27,19 +27,19 @@ All three use original four-pole trapezoidal low-pass stages. Model 0 saturates 
 
 | Model | Nonharmonic residual | ns/sample | One core | Listen |
 |---|---:|---:|---:|---|
-| 0 | −73.92 dBc | 83.2 | 0.40% | [sweep](evidence/48000_0_4.wav) |
-| 1 | −70.77 dBc | 100.5 | 0.48% | [sweep](evidence/48000_1_4.wav) |
-| 2 | −70.46 dBc | 242.6 | 1.17% | [sweep](evidence/48000_2_4.wav) |
+| 0 | −73.92 dBc | 76.1 | 0.37% | [sweep](evidence/48000_0_4.wav) |
+| 1 | −70.77 dBc | 99.1 | 0.48% | [sweep](evidence/48000_1_4.wav) |
+| 2 | −70.46 dBc | 331.6 | 1.59% | [sweep](evidence/48000_2_4.wav) |
 
 **Provisional choice is model 1 at 4×.** It permits drive-dependent feedback compression at less than half model 2's cost. Model 0 wins on speed and measured residual at 48 kHz. Retain it as the baseline. Model 1 measured −22.34 and −39.17 dBc at 1× and 2× respectively.
 
 - All 27 combinations of rate (44.1/48/96 kHz), model and factor (1/2/4×) passed finite-output and decay checks. Sweep a 173 Hz sine at 0.25 then 6 peak, each second ramping pole cutoff exponentially from 60 Hz to 18 kHz and resonance from zero to full. Last 100 ms after one second of silence must peak below 0.001. See render.cpp for exact inputs.
 - Aliasing proxy uses one coherent second of 7013 Hz sine at peak 4 after 250 ms warmup, 15 kHz cutoff and 0.2 resonance. Sum FFT power outside DC and exact harmonic bins relative to fundamental. All nine 4× cases beat the internal −60 dBc screening threshold. This includes numerical error and cannot isolate every foldback or characterize oscillator and mixer aliasing. Response probe uses a 0.001 impulse at 2 kHz cutoff and 0.5 resonance.
-- All 69 stereo PCM16 WAVs repeated byte-for-byte and matched 0.080 RMS within 0.0001. RMS matching approximates perceived loudness. 48 kHz device callback produced 56,516 non-silent frames. No acoustic loopback or subjective listening result. blind.py randomizes the three 48 kHz 4× sweeps and records listener notes before revealing model identities.
+- All 69 stereo PCM16 WAVs repeated byte-for-byte and matched 0.080 RMS within 0.0001. RMS matching approximates perceived loudness. 48 kHz device callback produced 55,834 non-silent frames. No acoustic loopback or subjective listening result. blind.py randomizes the three 48 kHz 4× sweeps and records listener notes before revealing model identities.
 
 ## Experiment 02 · shared articulation
 
-Model 1 at 4×, MIDI 57 held one second, one second release window. [Saw](evidence/48000_saw.wav), square, pulse, triangle and sine use one oscillator, 16 kHz cutoff. [Beating](evidence/48000_beat.wav) spreads four saws over ±3 cents. Drive raises mixer gain to 7. Noise adds seeded hiss and pitch wander. [Envelope](evidence/48000_envelope.wav) sweeps from 400 Hz with four octaves of contour. [Chord](evidence/48000_chord.wav) adds 60, 63 and 66 at 200 ms intervals. Series and parallel use the PM0.6 four-pole high-pass. Stereo uses offset low-passes. [Delay](evidence/48000_delay.wav) uses 235/312 ms modulated fractional taps, 45% feedback and 55% mix. Stereo correlation measured 0.825. No validated BBD clock, bandwidth, companding or noise model.
+Model 1 at 4×, MIDI 57 held one second, one second release window. [Saw](evidence/48000_saw.wav), square, pulse, triangle and sine use one oscillator, 16 kHz cutoff. [Beating](evidence/48000_beat.wav) spreads four saws over ±3 cents. Drive raises mixer gain to 7. Noise adds seeded hiss and pitch wander. [Envelope](evidence/48000_envelope.wav) sweeps from 400 Hz with four octaves of contour. [Chord](evidence/48000_chord.wav) adds 60, 63 and 66 at 200 ms intervals. Series and parallel use the PM0.6 four-pole high-pass. Stereo uses offset low-passes. [Delay](evidence/48000_delay.wav) uses 235/312 ms modulated fractional taps, 45% feedback and 55% additive wet level. Stereo correlation measured 0.824. No validated BBD clock, bandwidth, companding or noise model.
 
 The render thread owns the fixed note stack and DSP state. Delay storage is allocated before processing. Gain, pitch, waveform weights and filter controls slew. Change model, routing and oversampling only between runs. Device output and deterministic generation passed. Physical keyboard testing, subjective click checks, host integration and hardware comparison remain open. Obtain isolated direct captures and repeat blinded comparisons before accepting fidelity. No VST3 or production UI in this phase.
 
@@ -125,3 +125,25 @@ CC74 adjusts the common cutoff. CC16 offsets filter 1 by ±3 octaves with center
 The new high-pass reverses the four-pole low-pass spectrum by complementing the pole coefficient and negating each unit delay. Both parallel branches now have equal FIR latency. Series runs through both filters and incurs both delays. This is a DSP experiment. No hardware recording established the actual high-pass topology or transfer curve.
 
 [High-pass data](evidence/highpass.csv) cover three models, three rates and three oversampling factors. At 48 kHz, model 1, 4× and zero resonance, a 2 kHz pole setting measured −49.23 dB at 500 Hz, −12.04 dB at 2 kHz and −1.05 dB at 8 kHz. The stress input was a 1501 Hz sine at 8 peak with a one-second 20 Hz to 18 kHz sweep at full resonance, followed by one second of silence at 2 kHz cutoff. [Routing checks](evidence/routing.txt) exercise tracking, resonance isolation, full-range spacing sweeps, overlapping notes and release. The [series](evidence/series-midi.txt) and [parallel](evidence/parallel-midi.txt) loopbacks use the same seven-event CoreMIDI phrase as stereo. CC16–18 are checked in the separate queue test.
+
+## PM0.7 · Articulation and stereo echo
+
+[Listen to the same phrase twice](build/Bentriarch-07.wav). The first eight seconds use linear envelopes and dry output. The second pass uses curved envelopes and 250/375 ms modulated cross-feedback. Both share a single gain adjustment. This illustrates their combined effect. The individual [envelope](evidence/48000_envelope.wav) and [delay](evidence/48000_delay.wav) renders isolate each change.
+
+Live and preview modes now use normalized exponential curves with exact sample endpoints. The attack, decay and release exponents are 2, 4 and 5. Retrigger starts at the current amplitude. Linear segments remain available for the baseline fixtures. Set curve mode before playing. The changes to the standard WAVs are confined to the envelope and delay fixtures at three rates.
+
+| MIDI CC | Lab control |
+|---|---|
+| 73 / 72 | Amp attack / release, 2 ms to 10 s, applied at next stage start |
+| 23 | Multi-trigger at 64 and above |
+| 24 | Filter envelope depth in octaves, center 64, 16 steps per octave |
+| 91 | Additive wet level |
+| 19 / 20 | Right delay time 35–780 ms and left offset in 5 ms steps around 64 |
+| 21 / 22 | Feedback up to 92% and cross-feedback at 64 and above |
+
+The delay slews both read heads and limits the feedback signal with tanh. Two low-pass stages darken each repeat. Their frequency is 1,500,000 divided by delay in milliseconds, limited to 1.9–10 kHz. This is an experimental voicing rule. Hardware clocking, noise and companding remain unverified.
+
+[Articulation tests](evidence/articulation.txt) include attack interruption, release, legato, retrigger, impulse timing, alternating channels and feedback decay. At 48 kHz and 312 ms the first echo arrived at frame 14,976. Relative to DC, 8 kHz fell by 10.74 dB on each successive repeat. The test also exercises large time changes and feedback limits. Run the memory checks with
+
+    clang++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer articulation_test.cpp -o build/articulation-san
+    build/articulation-san
