@@ -12,7 +12,7 @@ struct MidiBridge final : juce::MidiInputCallback {
   std::atomic<unsigned> head{}, tail{}, drops{}, processed{};
   std::atomic_flag writing = ATOMIC_FLAG_INIT;
   static_assert(std::atomic<unsigned>::is_always_lock_free);
-  unsigned recovered = 0;
+  unsigned recovered = 0, source = 0, destination = 0;
 
   void handleIncomingMidiMessage(juce::MidiInput *,
                                  const juce::MidiMessage &m) override {
@@ -57,6 +57,15 @@ struct MidiBridge final : juce::MidiInputCallback {
         engine.bendCents = ((value << 7) + key - 8192) * 200.f / 8192;
       else if (key == 120 || key == 123)
         release(engine);
+      else if (key == 102)
+        source = value;
+      else if (key == 103)
+        destination = value;
+      else if (key == 104)
+        engine.matrix.set(source, destination,
+                          (value - 64) / (value < 64 ? 64.f : 63.f));
+      else if (key == 105 && value == 127)
+        engine.matrix.depth = {};
       else if (key == 1)
         engine.mod.wheel = value / 127.f;
       else if (key == 25)

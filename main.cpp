@@ -1,4 +1,5 @@
 #include "MidiBridge.h"
+#include "PatchFile.h"
 #include <iostream>
 #include <juce_audio_devices/juce_audio_devices.h>
 int render();
@@ -7,6 +8,7 @@ struct Preview final : juce::AudioIODeviceCallback {
   int rate = 0;
   uint64_t frame = 0;
   MidiBridge midi;
+  Matrix initial;
   int route = 2;
   bool live = false, narrow = false;
   std::atomic<int> quietFrames{0};
@@ -19,6 +21,7 @@ struct Preview final : juce::AudioIODeviceCallback {
     if (narrow)
       synth->wave = 4;
     synth->amp.curved = synth->contour.curved = true;
+    synth->matrix = initial;
     synth->route = route;
     synth->candidate = 1;
     synth->factor = 4;
@@ -140,6 +143,9 @@ int main(int argc, char **argv) {
         output->sendMessageNow(msg);
         juce::Thread::sleep(100);
       };
+      send(M::controllerEvent(1, 102, 1));
+      send(M::controllerEvent(1, 103, 7));
+      send(M::controllerEvent(1, 104, 32));
       send(M::noteOn(1, 45, 0.7f));
       send(M::noteOn(1, 52, 0.7f));
       send(M::controllerEvent(1, 74, 80));
@@ -156,6 +162,7 @@ int main(int argc, char **argv) {
   }
   if (route == 2 && mode != "--preview" && !test && mode != "--live" &&
       mode != "--narrow" && mode != "--inputs") {
+    std::cout << "Append --patch FILE to a live mode or preview.\n";
     std::cout << "SoundLab --render | --preview | --inputs | --live [input "
                  "index] | --series [input index] | --parallel [input index] | "
                  "--narrow [input index] | --midi-test | --narrow-test\n";
@@ -177,6 +184,16 @@ int main(int argc, char **argv) {
     return 0;
   }
   Preview preview;
+  if (argc >= 4 && std::string_view(argv[argc - 2]) == "--patch" && !test) {
+    std::ifstream file(argv[argc - 1]);
+    if (!file || !readPatch(file, preview.initial)) {
+      std::cerr << "Cannot load matrix patch: " << argv[argc - 1] << '\n';
+      return 1;
+    }
+    argc -= 2;
+  }
+  if (!test && argc > 3)
+    return 1;
   preview.route = route;
   preview.narrow = mode == "--narrow" || mode == "--narrow-test";
   preview.live = mode != "--preview";
@@ -219,11 +236,11 @@ int main(int argc, char **argv) {
     if (!ok)
       std::cerr << sender.readAllProcessOutput();
     if (ok) {
-      ok = preview.midi.processed == 10 && !preview.midi.drops &&
+      ok = preview.midi.processed == 13 && !preview.midi.drops &&
            preview.active > 1000 && preview.quietFrames > 5000;
     }
   } else if (port) {
-    std::cout << "Listening on " << port->getName() << ". Press Return to stop."
+    std::cerr << "Listening on " << port->getName() << ". Press Return to stop."
               << std::endl;
     std::cin.get();
   } else
@@ -231,10 +248,16 @@ int main(int argc, char **argv) {
   if (port)
     port->stop();
   devices.removeAudioCallback(&preview);
-  std::cout << preview.rate << " Hz, non-silent frames "
-            << preview.active.load() << ", trailing silent frames "
-            << preview.quietFrames.load() << ", MIDI events "
-            << preview.midi.processed.load() << ", dropped "
-            << preview.midi.drops.load() << '\n';
+  if (test && (!preview.synth || preview.synth->matrix.depth[1][7] != -.5f))
+    ok = false;
+  if (port && !test && preview.synth) {
+    std::cout << "# Current matrix routes\n";
+    printPatch(std::cout, preview.synth->matrix);
+  }
+  (port && !test ? std::cerr : std::cout)
+      << preview.rate << " Hz, non-silent frames " << preview.active.load()
+      << ", trailing silent frames " << preview.quietFrames.load()
+      << ", MIDI events " << preview.midi.processed.load() << ", dropped "
+      << preview.midi.drops.load() << '\n';
   return ok && (preview.live || preview.active > 1000) ? 0 : 1;
 }

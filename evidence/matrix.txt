@@ -1,0 +1,4 @@
+PASS 72 inverted routes, isolation, slew, disconnect, round trip and six rejected patches
+44100 Hz PASS Tidal mean absolute change 0.0916291 stress peak 0.674364
+48000 Hz PASS Tidal mean absolute change 0.091637 stress peak 0.674676
+96000 Hz PASS Tidal mean absolute change 0.0918046 stress peak 0.683099

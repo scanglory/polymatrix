@@ -39,3 +39,8 @@ clang++ -std=c++20 -O3 motion_probe.cpp -o build/motion
 build/motion
 .venv/bin/python motion_test.py > evidence/modulation.txt
 .venv/bin/python check_demo.py > evidence/demo08.txt
+clang++ -std=c++20 -O3 matrix_test.cpp -o build/matrix-test
+build/matrix-test > evidence/matrix.txt
+"$bin" --narrow --patch patches/tidal.matrix </dev/null >build/roundtrip.matrix
+"$bin" --narrow --patch build/roundtrip.matrix </dev/null >build/reloaded.matrix
+cmp build/roundtrip.matrix build/reloaded.matrix

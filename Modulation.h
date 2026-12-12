@@ -12,7 +12,7 @@ struct Modulation {
   int group = 0; // all, odd, even (front-panel oscillator numbers)
   struct Output {
     std::array<float, 4> cents{};
-    float octaves = 0, width = 0;
+    float octaves = 0, width = 0, sine = 0, triangle = 0;
   };
   Output next(float dt, float alpha) noexcept {
     auto glide = [&](float &v, float target) {
@@ -30,6 +30,8 @@ struct Modulation {
       --auxPhase;
     float depth = std::clamp(wheel, 0.f, 1.f);
     Output out;
+    out.sine = sine;
+    out.triangle = triangle;
     for (int i = 0; i < 4; ++i) {
       bool selected = group == 0 || group == 1 + i % 2;
       out.cents[i] =

@@ -2,6 +2,7 @@
 #include "Filter.h"
 #include "StereoDelay.h"
 #include "Modulation.h"
+#include "Matrix.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -13,6 +14,7 @@
 // Controls and MIDI are written by the render thread at sample boundaries.
 struct Engine {
     Modulation mod;
+    Matrix matrix;
     int candidate=0, factor=2, route=2, wave=0, count=4;
     float cutoff=2000, res=0.3f, drive=1, noise=0, drift=0, detune=3, delay=0, envAmount=0;
     std::array<float,4> cents{}, gain{1,1,1,1};
@@ -117,9 +119,14 @@ struct Engine {
 
     std::array<float,2> tick() noexcept {
         auto motion=mod.next(dt,alpha);
+        float amplitude=amp.next(dt), shape=contour.next(dt);
+        const auto& patch=matrix.process({motion.sine,motion.triangle,shape,amplitude,mod.wheel,bendCents/200.f},alpha);
+        for(int i=0;i<4;++i)motion.cents[i]+=200*patch[i];
+        motion.width=std::clamp(motion.width+.09f*patch[4],-.09f,.09f);
+        motion.octaves+=4*patch[6];
         // Keep the decimation path fixed even when the moving edge crosses 20%.
         float duty=std::clamp(pulseWidth+motion.width,.05f,.95f);
-        float amplitude=amp.next(dt), shape=contour.next(dt);
+
         float spread=smooth(det,detune), wander=smooth(driftAmount,drift);
         for(int j=0;j<5;++j) smooth(weights[j],j==wave?1.f:0.f);
         int os=sourceFactor==8?8:sourceFactor==4?4:sourceFactor==2?2:1;
@@ -137,7 +144,7 @@ struct Engine {
         }
         seed=1664525u*seed+1013904223u;
         const float noiseSample=smooth(hiss,noise)*(float(seed>>8)/8388608.f-1);
-        const float inputGain=0.34f*smooth(pre,drive);
+        const float inputGain=0.34f*smooth(pre,drive)*std::exp2(3*patch[5]);
         auto source=[&]() noexcept {
           float sum=noiseSample;
           for(int i=0;i<4;++i){
@@ -185,16 +192,16 @@ struct Engine {
         float f=smooth(freq,cutoff)*std::exp2(shape*smooth(amount,envAmount)+motion.octaves);
         f*=std::exp2(smooth(trackOctaves,(trackingNote-57)*std::clamp(tracking,0.f,1.f)/12));
         float g=f;
-        f*=std::exp2(smooth(space,spacing));
-        float r=std::clamp(smooth(peak,res),0.f,1.f);
-        float r2=std::clamp(smooth(peak2,res2<0?res:res2),0.f,1.f);
+        f*=std::exp2(smooth(space,spacing)+3*patch[7]);
+        float r=std::clamp(smooth(peak,res)+patch[8],0.f,1.f);
+        float r2=std::clamp(smooth(peak2,res2<0?res:res2)+patch[9],0.f,1.f);
         float a=left.tick(x,std::clamp(f,20.f,rate*0.44f),r,rate,candidate,factor,route!=2);
         float b=right.tick(route==0?a:x,std::clamp(g,20.f,rate*0.44f),r2,rate,candidate,factor);
         if(route==0)a=b;
         // Identical oversampling on both branches gives matched FIR delay.
         if(route==1)a=b=(a+b)*0.5f;
         std::array<float,2> out{a*amplitude,b*amplitude};
-        delayLine.process(out,delay,feedback,depthMs,timeMs,spacingMs,pingPong);
+        delayLine.process(out,delay+patch[10],feedback+patch[11],depthMs,timeMs,spacingMs,pingPong);
         first=false;
         return out;
     }

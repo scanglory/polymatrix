@@ -1,4 +1,4 @@
-# Bentriarch Sound Lab · PM0.8 · 2026-12-12
+# Bentriarch Sound Lab · PM0.9 · 2026-12-12
 
 Standalone ARM64 command-line instrument test bench. Run from this folder. The preview plays a quiet two-note phrase on the default output for two seconds. No microphone input. Live MIDI is available separately below.
 
@@ -27,9 +27,9 @@ All three use original four-pole trapezoidal low-pass stages. Model 0 saturates 
 
 | Model | Nonharmonic residual | ns/sample | One core | Listen |
 |---|---:|---:|---:|---|
-| 0 | −73.92 dBc | 69.8 | 0.34% | [sweep](evidence/48000_0_4.wav) |
+| 0 | −73.92 dBc | 77.4 | 0.37% | [sweep](evidence/48000_0_4.wav) |
 | 1 | −70.77 dBc | 94.0 | 0.45% | [sweep](evidence/48000_1_4.wav) |
-| 2 | −70.46 dBc | 228.2 | 1.10% | [sweep](evidence/48000_2_4.wav) |
+| 2 | −70.46 dBc | 232.0 | 1.11% | [sweep](evidence/48000_2_4.wav) |
 
 **Provisional choice is model 1 at 4×.** It permits drive-dependent feedback compression at less than half model 2's cost. Model 0 wins on speed and measured residual at 48 kHz. Retain it as the baseline. Model 1 measured −22.34 and −39.17 dBc at 1× and 2× respectively.
 
@@ -98,7 +98,7 @@ Use the same virtual MIDI destination or append an input index as for --live. Th
 
 With the linear source the largest stray tones were below −100 dBc at 48 kHz. After tanh mixing the seventh harmonic of 3520 Hz folded to 23360 Hz at about −20.5 dBc before the filters. A 95-tap Blackman-windowed sinc at the final 2:1 source decimator sets a corner of 0.39 times the output sample rate. It trades some top octave bandwidth and latency for suppression of mixer products. Narrow duties below 20% also crossfade to the harmonic generator from 1.25% to 1.75% of output sample rate to cover the 96 kHz low end of the sweep. This is a software anti-aliasing choice with no hardware equivalence implied.
 
-[54 stress checks](evidence/narrow.txt) use the PM0.3 residual measurement with drive 1 and 7 at nine pitches and three rates. All passed −55 and −43 dBc respectively. At 48 kHz and drive 7 the A7 result improved from −36.73 to −48.46 dBc. [CoreMIDI test](evidence/narrow-midi.txt) uses the same ten events as the normal loopback. This sweep tests one oscillator. Intermodulation in chords and subjective brightness remain open.
+[54 stress checks](evidence/narrow.txt) use the PM0.3 residual measurement with drive 1 and 7 at nine pitches and three rates. All passed −55 and −43 dBc respectively. At 48 kHz and drive 7 the A7 result improved from −36.73 to −48.46 dBc. [CoreMIDI test](evidence/narrow-midi.txt) uses the same 13 events as the normal loopback. This sweep tests one oscillator. Intermodulation in chords and subjective brightness remain open.
 
 [UI library research and Apple Silicon compile checks](docs/UI-LIBRARIES.md). Bentriarch retains the original PolyMatrix folder and cache locations for compatibility.
 
@@ -124,7 +124,7 @@ CC74 adjusts the common cutoff. CC16 offsets filter 1 by ±3 octaves with center
 
 The new high-pass reverses the four-pole low-pass spectrum by complementing the pole coefficient and negating each unit delay. Both parallel branches now have equal FIR latency. Series runs through both filters and incurs both delays. This is a DSP experiment. No hardware recording established the actual high-pass topology or transfer curve.
 
-[High-pass data](evidence/highpass.csv) cover three models, three rates and three oversampling factors. At 48 kHz, model 1, 4× and zero resonance, a 2 kHz pole setting measured −49.23 dB at 500 Hz, −12.04 dB at 2 kHz and −1.05 dB at 8 kHz. The stress input was a 1501 Hz sine at 8 peak with a one-second 20 Hz to 18 kHz sweep at full resonance, followed by one second of silence at 2 kHz cutoff. [Routing checks](evidence/routing.txt) exercise tracking, resonance isolation, full-range spacing sweeps, overlapping notes and release. The [series](evidence/series-midi.txt) and [parallel](evidence/parallel-midi.txt) loopbacks use the same ten-event CoreMIDI phrase as stereo. CC16–18 are checked in the separate queue test.
+[High-pass data](evidence/highpass.csv) cover three models, three rates and three oversampling factors. At 48 kHz, model 1, 4× and zero resonance, a 2 kHz pole setting measured −49.23 dB at 500 Hz, −12.04 dB at 2 kHz and −1.05 dB at 8 kHz. The stress input was a 1501 Hz sine at 8 peak with a one-second 20 Hz to 18 kHz sweep at full resonance, followed by one second of silence at 2 kHz cutoff. [Routing checks](evidence/routing.txt) exercise tracking, resonance isolation, full-range spacing sweeps, overlapping notes and release. The [series](evidence/series-midi.txt) and [parallel](evidence/parallel-midi.txt) loopbacks use the same 13-event CoreMIDI phrase as stereo. CC16–18 are checked in the separate queue test.
 
 ## PM0.7 · Articulation and stereo echo
 
@@ -163,4 +163,34 @@ Start `./build/SoundLab_artefacts/Release/SoundLab --narrow` for pulse-width con
 | 28 | Pulse-width excursion up to ±9 percentage points |
 | 29 | Pitch targets all (0–42), odd (43–84) or even (85–127) oscillators |
 
-[Modulation measurements](evidence/modulation.txt) use a 3520 Hz pulse at 15.5% nominal duty, 4 Hz modulation, three excursion depths and two drive settings at three sample rates. The FFT excludes ±80 Hz around DC and each harmonic to allow for intended sidebands. This is an off-band residual check. It can miss in-band aliases or count wide sidebands as residuals. The checks require less than −55 dBc at drive 1 or −43 dBc at drive 7 and less than 0.5 dB RMS change from zero excursion. The wheel-off regression compares all 69 baseline WAVs. Audio-rate modulation, a patchable matrix and hardware verification remain open.
+[Modulation measurements](evidence/modulation.txt) use a 3520 Hz pulse at 15.5% nominal duty, 4 Hz modulation, three excursion depths and two drive settings at three sample rates. The FFT excludes ±80 Hz around DC and each harmonic to allow for intended sidebands. This is an off-band residual check. It can miss in-band aliases or count wide sidebands as residuals. The checks require less than −55 dBc at drive 1 or −43 dBc at drive 7 and less than 0.5 dB RMS change from zero excursion. The wheel-off regression compares all 69 baseline WAVs. Audio-rate modulation, graphical patching and hardware verification remain open.
+
+## PM0.9 · Modulation matrix
+
+[Listen to Tidal](build/Bentriarch-09.wav). The same phrase plays for seven seconds with no cables and seven seconds with [nine connections](patches/tidal.matrix). Both passes use the narrow pulse, the same wheel ramp and one common output gain.
+
+    bin=build/SoundLab_artefacts/Release/SoundLab
+    "$bin" --narrow --patch patches/tidal.matrix
+
+Append `--patch FILE` after an optional input index in any live mode. Press Return to print the active routes. To save live edits, redirect standard output to a **new** file, for example `"$bin" --narrow --patch patches/tidal.matrix > build/my-tidal.matrix`. The shell truncates the output before launch, so always choose a different file from the input. Only routing is saved. Use the same launch mode and controller settings when comparing patches.
+
+Each line contains a source, destination and signed depth from −1 to 1. Lines may contain # comments. Negative values invert the source. A depth of zero disconnects the route. Last entry wins for duplicates. An invalid name, value or extra field rejects the file before audio starts.
+
+| Source index | Name and signal |
+|---|---|
+| 0 / 1 | sine / triangle, bipolar free-running LFOs before wheel scaling |
+| 2 / 3 | filter_env / amp_env, unipolar ADSR outputs |
+| 4 / 5 | wheel / bend, unipolar mod wheel and bipolar pitch bend |
+
+| Destination index | Name and full-depth change |
+|---|---|
+| 0–3 | pitch1 through pitch4, 200 cents each |
+| 4 | width, 9 percentage points on pulse |
+| 5 | drive, three octaves of gain |
+| 6 / 7 | cutoff / spacing, four octaves common or three octaves on filter 1 |
+| 8 / 9 | res1 / res2, one normalized unit each |
+| 10 / 11 | wet / feedback, one normalized unit each, feedback limited to ±0.92 |
+
+Send CC102 with the source index, CC103 with the destination index and CC104 with the signed depth (0 inverted, 64 disconnected, 127 full positive). CC105 at 127 clears all routes. The instrument combines channels and uses one shared selection. Existing wheel and pitch-bend behavior remains active. Destination sums are limited to ±1 and smoothed with a 4 ms time constant. The matrix runs on the audio thread with fixed storage. File parsing and printing run outside the callback.
+
+[Tests](evidence/matrix.txt) cover all 72 inverted connections in isolation, smoothing, disconnects, invalid files, serialization and a three-rate stress sweep with all routes at both extremes. The live loopback sets triangle to spacing at −0.5 and verifies the stored depth. This stage provides control routing only. Audio cabling, a graphical patch panel and complete instrument state recall remain open.

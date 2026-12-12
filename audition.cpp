@@ -1,14 +1,47 @@
 #include "Engine.h"
+#include "PatchFile.h"
 #include <fstream>
 #include <iostream>
 #include <vector>
 
 // Same note schedule and output gain on both passes.
-int renderDemo(bool motion) {
+int renderDemo(int version) {
   constexpr int rate = 48000;
   std::vector<float> audio;
   float peak = 0;
-  if (motion) {
+  if (version == 9) {
+    Matrix tidal;
+    std::ifstream input("patches/tidal.matrix");
+    if (!readPatch(input, tidal))
+      return 4;
+    for (bool patched : {false, true}) {
+      Engine e(rate, .155f);
+      e.wave = 4;
+      e.candidate = 1;
+      e.factor = 4;
+      e.amp.curved = e.contour.curved = true;
+      if (patched)
+        e.matrix = tidal;
+      constexpr int notes[] = {45, 52, 57, 60, 43, 50, 55, 59,
+                               41, 48, 53, 57, 40, 47, 52, 56};
+      for (int i = 0; i < 7 * rate; ++i) {
+        for (int j = 0; j < 16; ++j) {
+          int start = j * 3 * rate / 8;
+          if (i == start)
+            e.on(notes[j]);
+          if (i == start + rate / 2)
+            e.off(notes[j]);
+        }
+        e.mod.wheel = std::clamp((float(i) / rate - 3) / 2, 0.f, 1.f);
+        for (float x : e.tick()) {
+          if (!std::isfinite(x))
+            return 1;
+          peak = std::max(peak, std::abs(x));
+          audio.push_back(x);
+        }
+      }
+    }
+  } else if (version == 8) {
     for (int section = 0; section < 4; ++section) {
       Engine e(rate, .155f);
       e.wave = 4;
@@ -71,8 +104,7 @@ int renderDemo(bool motion) {
     }
   if (peak < .01f)
     return 2;
-  std::ofstream out(motion ? "build/Bentriarch-08.wav"
-                           : "build/Bentriarch-07.wav",
+  std::ofstream out("build/Bentriarch-0" + std::to_string(version) + ".wav",
                     std::ios::binary);
   auto put = [&](uint32_t n, int count = 4) {
     out.write(reinterpret_cast<char *>(&n), count);
@@ -94,4 +126,4 @@ int renderDemo(bool motion) {
   return out.good() ? 0 : 3;
 }
 
-int main() { return renderDemo(false) || renderDemo(true); }
+int main() { return renderDemo(7) || renderDemo(8) || renderDemo(9); }

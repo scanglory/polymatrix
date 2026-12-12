@@ -1,0 +1,10 @@
+# Bentriarch — Tidal. Use --narrow for pulse-width motion.
+triangle spacing 0.75
+triangle cutoff -0.27
+sine pitch1 0.065
+sine pitch3 -0.065
+sine width 0.48
+filter_env cutoff 0.5
+amp_env drive 0.24
+amp_env wet 0.34
+wheel feedback 0.25
