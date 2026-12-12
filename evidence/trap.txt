@@ -1,0 +1,17 @@
+Native editor expansion and 72 zero-depth defaults PASS
+Found Bentriarch 0.13.0
+808 127 vs 512 frames sample-identical PASS
+808 MIDI and stereo render PASS
+Glass MIDI and stereo render PASS
+Dusk MIDI and stereo render PASS
+MIDI 29 at step 1: 43.58 Hz, target 43.65 Hz
+MIDI 41 at step 14: 87.34 Hz, target 87.31 Hz
+MIDI 25 at step 17: 34.61 Hz, target 34.65 Hz
+MIDI 24 at step 49: 32.78 Hz, target 32.70 Hz
+Mono sub, octave slide landing and bass/pad release PASS
+808: 15.33s, RMS -10.2 dBFS
+Glass: 15.33s, RMS -18.3 dBFS
+Dusk: 15.33s, RMS -12.7 dBFS
+Drums: 15.33s, RMS -17.4 dBFS
+Night Shift: 15.33s, RMS -11.5 dBFS
+Sync comparison: 6.92s, RMS -11.2 dBFS

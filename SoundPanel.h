@@ -3,9 +3,22 @@
 struct SoundPanel final : Component {
   std::array<ComboBox, 8> choices;
   std::array<Slider, 18> knobs;
+  std::array<TextButton, 4> syncButtons;
+  std::array<std::unique_ptr<State::ButtonAttachment>, 4> syncBindings;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> menus;
   std::vector<std::unique_ptr<State::SliderAttachment>> dials;
   SoundPanel(State &state, std::atomic<float> *extended) {
+    for (int i = 0; i < 4; i++) {
+      auto &button = syncButtons[i];
+      addAndMakeVisible(button);
+      button.setTitle(syncLabels[i]);
+      button.setButtonText(i ? String(i) + String::fromUTF8(" → ") +
+                                   String(i + 1)
+                             : String("Enable"));
+      button.setClickingTogglesState(true);
+      syncBindings[i] =
+          std::make_unique<State::ButtonAttachment>(state, syncIds[i], button);
+    }
     auto bind = [&](int index, String id, Colour tint, String unit) {
       auto &k = knobs[index];
       addAndMakeVisible(k);
@@ -56,10 +69,11 @@ struct SoundPanel final : Component {
   void resized() override {
     for (int i = 0; i < 4; ++i) {
       int y = 30 + i * 63;
-      choices[i * 2].setBounds(54, y + 12, 121, 34);
-      choices[i * 2 + 1].setBounds(182, y + 12, 92, 34);
+      syncButtons[i].setBounds(378, y + 12, 68, 34);
+      choices[i * 2].setBounds(36, y + 12, 102, 34);
+      choices[i * 2 + 1].setBounds(143, y + 12, 83, 34);
       for (int j = 0; j < 2; ++j)
-        knobs[2 * i + j].setBounds(278 + 82 * j, y, 82, 60);
+        knobs[2 * i + j].setBounds(227 + 73 * j, y, 73, 60);
     }
     for (int i = 0; i < 10; ++i)
       knobs[8 + i].setBounds(464 + (i % 5) * 94, 46 + 139 * (i / 5), 94, 94);
@@ -78,13 +92,14 @@ struct SoundPanel final : Component {
       g.setColour(Colours::white.withAlpha(.17f));
       g.drawRoundedRectangle(box.reduced(.5f), 8, 1);
     }
-    label("Osc", ink, 3, 6, 47);
-    label("Waveform", ink, 54, 6, 121);
-    label("Range", ink, 182, 6, 92);
-    label("Tune", violet, 278, 6, 82);
-    label("Level", gold, 360, 6, 82);
+    label("Sync", coral, 373, 6, 78);
+    label("Osc", ink, 2, 6, 33);
+    label("Waveform", ink, 36, 6, 102);
+    label("Range", ink, 143, 6, 83);
+    label("Tune", violet, 227, 6, 73);
+    label("Level", gold, 300, 6, 73);
     for (int i = 0; i < 4; ++i) {
-      label(String(i + 1), ink, 4, 49 + i * 63, 46);
+      label(String(i + 1), ink, 2, 49 + i * 63, 33);
       g.setColour(base);
       g.drawHorizontalLine(28 + i * 63, 9, 445);
     }

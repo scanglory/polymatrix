@@ -6,6 +6,7 @@ void check(bool pass, const char *label) {
   if (!pass)
     throw std::runtime_error(label);
 }
+#include "TrapCheck.h"
 int main(int argc, char **argv) try {
   ScopedJuceInitialiser_GUI init;
   check(argc == 2 || argc == 3, "Pass the VST3 bundle path");
@@ -73,6 +74,10 @@ int main(int argc, char **argv) try {
   manager.addFormat(std::move(format));
   std::cout << "Found " << list[0]->name << " " << list[0]->version
             << std::endl;
+  if (argc == 3 && String(argv[2]) == "trap") {
+    renderTrap(manager, *list[0]);
+    return 0;
+  }
   for (int rate : {44100, 48000, 96000}) {
     String err;
     auto create = [&]() {
@@ -215,8 +220,8 @@ int main(int argc, char **argv) try {
                 std::memcmp(rendered.data(), samples.getData(), audioBytes) ==
                     0,
             "legacy sound changed");
-      std::cout << rate << " Hz 0.11.0 state to 0.12.0 sample-identical PASS"
-                << std::endl;
+      std::cout << rate << " Hz 0.11.0 state to " << list[0]->version
+                << " sample-identical PASS" << std::endl;
     }
     if (rate == 48000) {
       auto renderEdit = [&](String label, float value, bool filter) {
@@ -252,6 +257,37 @@ int main(int argc, char **argv) try {
         adjust(name, v);
         return play(*custom);
       };
+      for (int i = 1; i <= 3; i++) {
+        auto sound = [&](bool active, bool link) {
+          custom = create();
+          adjust("Osc " + String(i + 1) + " tune", .81f);
+          adjust("Hard sync", active ? 1.f : 0.f);
+          adjust("Sync " + String(i) + " to " + String(i + 1),
+                 link ? 1.f : 0.f);
+          return play(*custom);
+        };
+        auto baseline = sound(false, false);
+        check(sound(false, true) == baseline &&
+                  sound(true, false) == baseline &&
+                  sound(true, true) != baseline,
+              "hard sync gating");
+      }
+      custom = create();
+      adjust("Hard sync", 1);
+      for (int i = 1; i <= 3; i++) {
+        adjust("Sync " + String(i) + " to " + String(i + 1), 1);
+        adjust("Osc " + String(i + 1) + " tune", .75f);
+      }
+      MemoryBlock syncState;
+      custom->getStateInformation(syncState);
+      auto chain = play(*custom);
+      custom = create();
+      custom->setStateInformation(syncState.getData(),
+                                  int(syncState.getSize()));
+      check(play(*custom) == chain, "sync chain recall");
+      std::cout << "Hard sync master bypass, three adjacent links and chain "
+                   "recall PASS"
+                << std::endl;
       auto split = flow("VCA mode", .5f);
       bool leftChanged = false;
       for (size_t i = 0; i < normal.size(); i += 2) {

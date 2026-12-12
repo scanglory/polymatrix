@@ -1,4 +1,4 @@
-Section,Manual pages,Player task,Status,0.12 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.13 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets
 Performance,11-13,Bend pitch,Available,MIDI bend with two semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
@@ -13,8 +13,8 @@ Oscillators,13-16,Select waveform individually on all four,Available,Sound wavef
 Oscillators,13-16,Select 16 8 4 or 2 foot range individually,Available,Sound range
 Oscillators,13-16,Detune oscillators 2 through 4 independently,Available,Sound tune in cents
 Oscillators,52-55,Retune whole instrument,Available,Fine tune plus or minus 100 cents
-Oscillators,13-16,Enable oscillator sync globally,Missing,No phase-lock switch
-Oscillators,13-16,Hard sync adjacent pairs independently,Missing,No oscillator edge resets
+Oscillators,13-16,Enable oscillator sync globally,Available,Sound sync master bypass
+Oscillators,13-16,Hard sync adjacent pairs independently,Available,Three independent adjacent oscillator reset links
 Oscillators,13-16,Apply linear FM,Missing,Pitch modulation is exponential
 Oscillators,13-16,Modulate individual pitches,Available,Pitch 1 to 4 destinations
 Oscillators,13-16,Modulate individual pulse widths,Partial,One shared width destination

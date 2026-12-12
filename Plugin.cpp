@@ -35,6 +35,9 @@ constexpr Detail details[] = {
     {"release", "Amp release", 2, 5000, 180, .3f},
     {"noise", "Noise", 0, 1, 0, 1}};
 #include "FlowPanel.h"
+const char *const syncIds[] = {"syncEnable", "sync12", "sync23", "sync34"};
+const char *const syncLabels[] = {"Hard sync", "Sync 1 to 2", "Sync 2 to 3",
+                                  "Sync 3 to 4"};
 State::ParameterLayout parameters() {
   State::ParameterLayout result;
   auto add = [&](int i, float lo, float hi, float v, float skew = 1.f) {
@@ -91,6 +94,9 @@ State::ParameterLayout parameters() {
                                                   "Legato glide", false));
   result.add(std::make_unique<AudioParameterBool>(ParameterID{"extended", 4},
                                                   "10 s envelopes", false));
+  for (int i = 0; i < 4; i++)
+    result.add(std::make_unique<AudioParameterBool>(ParameterID{syncIds[i], 5},
+                                                    syncLabels[i], false));
   return result;
 }
 class Instrument final : public AudioProcessor {
@@ -102,6 +108,7 @@ public:
   std::array<std::atomic<float> *, 10> env{};
   std::array<std::atomic<float> *, 9> dial{};
   std::array<std::atomic<float> *, 6> mode{};
+  std::array<std::atomic<float> *, 4> syncParams{};
   std::atomic<float> *legato = nullptr;
   std::atomic<float> *extended = nullptr;
   std::atomic<int> clockMs{0};
@@ -115,6 +122,8 @@ public:
       dial[i] = state.getRawParameterValue(flowDials[i].id);
     for (int i = 0; i < 6; i++)
       mode[i] = state.getRawParameterValue(flowMenus[i].id);
+    for (int i = 0; i < 4; i++)
+      syncParams[i] = state.getRawParameterValue(syncIds[i]);
     extended = state.getRawParameterValue("extended");
     legato = state.getRawParameterValue("legatoGlide");
     for (int i = 0; i < 4; ++i) {
@@ -195,6 +204,9 @@ public:
         std::clamp(e.matrix.depth[1][7] + spacingOffset, -1.f, 1.f);
     e.matrix.depth[2][5] =
         std::clamp(e.matrix.depth[2][5] + driveOffset, -1.f, 1.f);
+    bool enabled = syncParams[0]->load() > .5f;
+    for (int i = 0; i < 3; i++)
+      e.hardSync[i] = enabled && syncParams[i + 1]->load() > .5f;
     e.route = int(mode[0]->load());
     e.res2 = mode[1]->load() > 0 ? dial[0]->load() : -1;
     e.tracking = dial[1]->load();

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-name=Bentriarch-0.12.0-Apple-Silicon
+name=Bentriarch-0.13.0-Apple-Silicon
 stage=$(mktemp -d build/package.XXXXXX)
 folder="$stage/$name"
 mkdir "$folder"
@@ -14,6 +14,10 @@ if [[ $(lipo -archs "$binary") != arm64 ]]; then
 fi
 codesign --force --sign - "$plugin"
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" demo > "$stage/render.log"
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" trap > "$stage/trap.log"
+.venv/bin/python trap_mix.py >> "$stage/trap.log"
+cp "$stage/trap.log" evidence/trap.txt
+cp "build/trap/Night Shift.wav" "build/trap/Sync comparison.wav" "$folder/"
 cp build/Bentriarch-12.wav "$folder/Flow.wav"
 cp build/Bentriarch-10.wav "$folder/Listen.wav"
 cp docs/Mac-test.txt "$folder/Read me.txt"

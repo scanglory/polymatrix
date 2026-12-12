@@ -21,6 +21,7 @@ struct Engine {
   std::array<float, 4> cents{}, gain{1, 1, 1, 1};
   std::array<int, 4> oscillatorWave{-1, -1, -1,
                                     -1}; // -1 follows the global selector
+  std::array<bool, 3> hardSync{};
   bool harmonicTop = true;
   int sourceFactor = 4; // oscillator and mixer, fixed per run
   float bendCents = 0;
@@ -211,6 +212,9 @@ struct Engine {
         0.34f * smooth(pre, drive) * std::exp2(3 * patch[5]);
     auto source = [&]() noexcept {
       float sum = noiseSample;
+      // Fraction of this oversample remaining after the preceding reset.
+      // A forced restart also supplies an edge to the next linked oscillator.
+      double remainder = -1;
       for (int i = 0; i < 4; ++i) {
         float inc = steps[i];
         float p = static_cast<float>(phase[i]),
@@ -237,10 +241,31 @@ struct Engine {
           signal =
               std::lerp(signal, partialSum(p, step, tri, duty, weights), blend);
         }
+        signal += syncResidual[i];
+        syncResidual[i] = 0;
+        if (i > 0 && hardSync[i - 1] && remainder >= 0) {
+          double before = phase[i] + inc * (1 - remainder);
+          float at = float(before - std::floor(before));
+          // Distribute the fractional discontinuity over the two adjacent
+          // oversamples. The regular oscillator already handles its own edges.
+          float jump = -2 * at * weights[0] +
+                       (at >= .5f ? 2.f : 0.f) * weights[1] -
+                       4 * std::min(at, 1 - at) * weights[2] -
+                       std::sin(tau * at) * weights[3] +
+                       (at >= duty ? 2.f : 0.f) * weights[4];
+          float tail = float(remainder);
+          signal += .5f * jump * tail * tail;
+          syncResidual[i] = -.5f * jump * (1 - tail) * (1 - tail);
+          phase[i] = inc * remainder;
+        } else {
+          remainder = -1;
+          phase[i] += inc;
+          if (phase[i] >= 1) {
+            phase[i] -= 1;
+            remainder = phase[i] / inc;
+          }
+        }
         sum += signal * level[i];
-        phase[i] += inc;
-        if (phase[i] >= 1)
-          phase[i] -= 1;
       }
       return std::tanh(sum * inputGain);
     };
@@ -415,6 +440,7 @@ private:
   std::array<float, 4> pitch{69, 69, 69, 69}, increment{}, lfo{}, level{};
   std::array<std::array<float, 5>, 4> blendWeights{};
   std::array<double, 4> phase{};
+  std::array<float, 4> syncResidual{};
   std::uint32_t seed = 0x217ac45u;
   float freq = 0, peak = 0, pre = 0, amount = 0, space = 0, det = 0,
         driftAmount = 0, hiss = 0;

@@ -1,4 +1,6 @@
-Bentriarch 0.12.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.13.0 | Apple Silicon Mac | Private development test
+
+Night Shift.wav is an eight-bar trap loop at 144 BPM. The bass, pluck and pad are Bentriarch parts with separately synthesized drums. Sync comparison.wav repeats the bass phrase with a detuned second oscillator, free first and synced at 3.58 s. In Sound select 1 to 2 and toggle Enable to compare. Tune oscillator 2 away from unison first.
 
 Flow.wav plays one phrase three times. At 0 s hear the base patch, at 5 s add legato glide, key tracking, Split and independent resonance, and at 10 s add ping pong delay. All three use one output gain.
 

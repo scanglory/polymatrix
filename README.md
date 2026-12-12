@@ -1,8 +1,14 @@
-# Bentriarch Sound Lab · PM0.12 · 2026-12-12
+# Bentriarch Sound Lab · PM0.13 · 2026-12-12
 
-## Bentriarch 0.12 · Sound, Flow and Patch
+## Bentriarch 0.13 · Sound, Flow and Patch
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.12.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.13.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+
+[Night Shift trap mix](build/trap/Night%20Shift.wav) · [Stems, MIDI and settings](build/Bentriarch-Trap.zip) · [Sync comparison](build/trap/Sync%20comparison.wav)
+
+In **Sound**, turn on Sync Enable and select 1 → 2, 2 → 3 or 3 → 4. Each selected oscillator restarts from the preceding oscillator's edge. Bypass retains the link choices. In the comparison the second oscillator runs at 4 ft and +480 cents. The first take runs free and the second starts at 3.58 s with sync enabled. Both use the same phrase and matched RMS.
+
+To regenerate the 144 BPM F minor test, run the PluginCheck command below with the extra argument `trap`, then `.venv/bin/python trap_mix.py`. The loaded VST3 renders the 808, Glass and Dusk parts. Python synthesizes the percussion and mixes the stems. The MIDI and text recipes are for separate VST3 instances. The 808 test compares 127- and 512-frame renders exactly.
 
 [Hear Flow](build/Bentriarch-12.wav) · [VST3 editor](build/Flow.png)
 
@@ -70,7 +76,7 @@ All three use original four-pole trapezoidal low-pass stages. Model 0 saturates 
 
 Model 1 at 4×, MIDI 57 held one second, one second release window. [Saw](evidence/48000_saw.wav), square, pulse, triangle and sine use one oscillator, 16 kHz cutoff. [Beating](evidence/48000_beat.wav) spreads four saws over ±3 cents. Drive raises mixer gain to 7. Noise adds seeded hiss and pitch wander. [Envelope](evidence/48000_envelope.wav) sweeps from 400 Hz with four octaves of contour. [Chord](evidence/48000_chord.wav) adds 60, 63 and 66 at 200 ms intervals. Series and parallel use the PM0.6 four-pole high-pass. Stereo uses offset low-passes. [Delay](evidence/48000_delay.wav) uses 235/312 ms modulated fractional taps, 45% feedback and 55% additive wet level. Stereo correlation measured 0.824. No validated BBD clock, bandwidth, companding or noise model.
 
-The render thread owns the fixed note stack and DSP state. Delay storage is allocated before processing. Gain, pitch, waveform weights and filter controls slew. Change model and oversampling only between runs. Live filter routing uses a 6 ms crossfade. Device output and deterministic generation passed. Physical keyboard testing, subjective click checks, host integration and hardware comparison remain open. Obtain isolated direct captures and repeat blinded comparisons before accepting fidelity. See the 0.12 section above for the current VST3.
+The render thread owns the fixed note stack and DSP state. Delay storage is allocated before processing. Gain, pitch, waveform weights and filter controls slew. Change model and oversampling only between runs. Live filter routing uses a 6 ms crossfade. Device output and deterministic generation passed. Physical keyboard testing, subjective click checks, host integration and hardware comparison remain open. Obtain isolated direct captures and repeat blinded comparisons before accepting fidelity. See the 0.13 section above for the current VST3.
 
 ## PM0.2 · Play the lab from MIDI
 
