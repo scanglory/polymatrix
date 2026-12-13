@@ -339,7 +339,18 @@ struct Engine {
                        arp.lastPitch,
                        float(arp.sounding >= 0),
                        float(arp.clockGate()),
-                       expressionPedal};
+                       expressionPedal,
+                       mixTap,
+                       vcfTap[0],
+                       vcfTap[1],
+                       delayTap[0],
+                       delayTap[1],
+                       preVolume[0],
+                       preVolume[1]};
+    // Taps still contain the preceding frame. Bound only the feedback copy,
+    // leaving host taps and the direct signal path unchanged.
+    for (int i = CV::mixerReturn; i < CV::sourceCount; ++i)
+      signals[i] = std::clamp(signals[i], -1.f, 1.f);
     cv.process(signals, first ? 1.f : alpha);
     audioBus.oversample = utilityOversampling && sourceFactor == 4;
     audioBus.process(cv, signals, alpha, tau * 7 * dt, first);

@@ -1,0 +1,12 @@
+44100 1x input peak step / steady 1.035 127 vs 512 identical PASS
+44100 1x gain peak step / steady 1.035 127 vs 512 identical PASS
+44100 4x input peak step / steady 1.036 127 vs 512 identical PASS
+44100 4x gain peak step / steady 1.036 127 vs 512 identical PASS
+48000 1x input peak step / steady 1.037 127 vs 512 identical PASS
+48000 1x gain peak step / steady 1.037 127 vs 512 identical PASS
+48000 4x input peak step / steady 1.034 127 vs 512 identical PASS
+48000 4x gain peak step / steady 1.034 127 vs 512 identical PASS
+96000 1x input peak step / steady 1.025 127 vs 512 identical PASS
+96000 1x gain peak step / steady 1.025 127 vs 512 identical PASS
+96000 4x input peak step / steady 1.023 127 vs 512 identical PASS
+96000 4x gain peak step / steady 1.023 127 vs 512 identical PASS

@@ -1,8 +1,12 @@
-# Matriarch functionality audit · Bentriarch VST3 0.28.0
+# Matriarch functionality audit · Bentriarch VST3 0.29.0
 
 **99% goal unmet.** The [task inventory](matriarch-controls.csv) has 66 available and two partial tasks. Strict coverage is 66/68 (97.1%). These figures describe this checklist only. Each row has equal weight. For example, four independent level controls count as one task, as does recording a polyphonic sequence.
 
 I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) with the [verified reference hash](REFERENCE.md), and inspected the VST3 parameters, editor, MIDI path and DSP. Page numbers refer to printed pages. Available means a player can perform the stated task. Partial means limited range, coupled controls, a workaround, or unresolved behavior. Missing includes engine-only controls, even when the command-line instrument supports them. FL Studio features earn no credit. This first inventory groups related actions and excludes physical connectors as hardware, servicing and global setup. It does not certify the complete instrument or measure how closely it sounds like a Matriarch.
+
+## What changed in 0.29
+
+All six utility rows can take a signal from the mixer, VCF 1 or 2, either wet delay channel or either pre-volume output. The same seven taps can control gain. VCF 2 can now drive VCF 1 using a utility row. The direct I/O choices remain forward-only. Feedback uses the previous frame and a bounded internal copy. See the [host and loop checks](TESTING.md). These additions extend the existing patching tasks and leave the two partial tasks open.
 
 ## What changed in 0.28
 
@@ -84,7 +88,7 @@ Control scaling, trigger thresholds, the attack latch in self-loop mode, smoothi
 
 ## What changed in 0.15
 
-I/O adds seven replacement inputs plus mixer and filter taps. The [endpoint inventory](matriarch-jacks.csv) records these ten changes. Sources flow forward. For example, the VCF 1 output can feed VCF 2, while VCF 2 cannot feed back into VCF 1. External inputs and output taps depend on the host. The optional effects rack operates after the instrument on the main bus only and earns no hardware credit.
+I/O adds seven replacement inputs plus mixer and filter taps. The [endpoint inventory](matriarch-jacks.csv) records these ten changes. The I/O panel routes forward. Use a CV utility for reverse paths starting in 0.29. External inputs and output taps depend on the host. The optional effects rack operates after the instrument on the main bus only and earns no hardware credit.
 
 ## What changed in 0.14
 
@@ -104,7 +108,7 @@ Sixteen more tasks are accessible in Flow. This counts host tempo divisions for 
 
 - [Packaged VST3](../evidence/package-check.txt) passed discovery, audio recall and buffer sweeps at 44.1, 48 and 96 kHz. At 48 kHz, changing each of 26 Sound controls individually changed the render. That checks responsiveness. It does not verify the hardware range, taper or timbre.
 - [Shared patch panel](../evidence/play.txt) passed cable editing in the standalone. The native editor test checks 72 empty routes. The host test checks one signed route and sample-identical recall. A six-by-twelve control matrix cannot substitute for the instrument's 90 inputs, outputs and mult points.
-- [Migration tests](../evidence/plugin.txt) restored an edited 0.11 VST3 state into 0.28 after setting Drone. The audio matched sample for sample at all three test rates. This was a JUCE host test using the old binary. No FLP was opened.
+- [Migration tests](../evidence/plugin.txt) restored an edited 0.11 VST3 state into 0.29 after setting Drone. The audio matched sample for sample at all three test rates. This was a JUCE host test using the old binary. No FLP was opened.
 - FL Studio on the target Mac, a physical MIDI controller and controlled hardware audio comparison remain untested.
 
 ## Remaining evidence for the 99% target

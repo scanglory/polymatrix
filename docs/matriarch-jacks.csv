@@ -1,4 +1,4 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.28,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.29,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
 Oscillator 1,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
 Oscillator 1,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
@@ -20,9 +20,9 @@ Mixer,Osc 1,In,Audio,Replaces oscillator 1,Audio input selector or utility overr
 Mixer,Osc 2,In,Audio,Replaces oscillator 2,Audio input selector or utility override,19-20
 Mixer,Osc 3,In,Audio,Replaces oscillator 3,Audio input selector or utility override,19-20
 Mixer,Osc 4,In,Audio,Replaces oscillator 4,Audio input selector or utility override,19-20
-Mixer,Output,Out,Audio,Feeds filter section,Mixer bus and internal source,19-20
+Mixer,Output,Out,Audio,Feeds filter section,Mixer bus and internal source including utility return,19-20
 Filter,VCF 1,In,Audio,Replaces mixer,I/O or utility override,23-24
-Filter,VCF 1,Out,Audio,Filtered signal,Paired VCF bus and internal source,23-24
+Filter,VCF 1,Out,Audio,Filtered signal,Paired VCF bus and individual utility return,23-24
 Filter,Cutoff 1,In,CV,Adds to filter frequency,Independent CV cutoff,23-24
 VCA,VCA 1,In,Audio,Replaces filter path,I/O or utility override,30-31
 VCA,VCA 1 CV,In,CV,Channel gain,Bipolar level trim or absolute Drone control,30-31
@@ -33,7 +33,7 @@ Mult 1,Socket 2,Parallel,Audio/CV,Shared passive node,Duplicate source selection
 Mult 1,Socket 3,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
 Mult 1,Socket 4,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
 Filter,VCF 2,In,Audio,Replaces mixer or VCF 1,I/O or utility override,23-24
-Filter,VCF 2,Out,Audio,Filtered signal,Paired VCF bus and internal source,23-24
+Filter,VCF 2,Out,Audio,Filtered signal,Paired VCF bus and individual utility return,23-24
 Filter,Cutoff 2,In,CV,Adds to filter frequency,Independent CV cutoff,23-24
 VCA,VCA 2,In,Audio,Replaces filter path,I/O or utility override,30-31
 VCA,VCA 2 CV,In,CV,Channel gain,Bipolar level trim or absolute Drone control,30-31
@@ -73,10 +73,10 @@ Arp/Seq,Rate / Div,In,CV,Rate or clock division,Arp speed route for internal clo
 Arp/Seq,Velocity,Out,CV,Step velocity,Step source in More routes,48-49
 Arp/Seq,CV,Out,CV,Step pitch,Step source in More routes,48-49
 Arp/Seq,Gate,Out,Gate,Step duration,Step source in More routes,48-49
-Rear audio,Euro L,Out,Audio,Pre-volume left,Optional Pre-volume stereo bus,55
-Rear audio,Euro R,Out,Audio,Pre-volume right,Optional Pre-volume stereo bus,55
-Rear delay,Delay L,Out,Audio,Wet left,Optional delay bus,56
-Rear delay,Delay R,Out,Audio,Wet right,Optional delay bus,56
+Rear audio,Euro L,Out,Audio,Pre-volume left,Pre-volume stereo bus and Euro utility return,55
+Rear audio,Euro R,Out,Audio,Pre-volume right,Pre-volume stereo bus and Euro utility return,55
+Rear delay,Delay L,Out,Audio,Wet left,Delay bus and wet utility return,56
+Rear delay,Delay R,Out,Audio,Wet right,Delay bus and wet utility return,56
 Rear delay,Sync,In,Clock,External timing,Input L or R rising edges at one pulse per quarter,56
 Rear delay,FB 2 CV,In,CV,Breaks shared feedback modulation,Feedback 2 destination breaks link,56
 Rear keyboard,Exp CV,Out,CV,Expression pedal,MIDI CC11 Expression route,57-58

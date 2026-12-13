@@ -1,0 +1,4 @@
+48000 1 oscillators, three pairs, max LU difference 0.0 2e6aa18775f0a3f5a41aa5cdc72fb60137cafa3903cf05d316cbee9805509fc8 PASS
+48000 2 oscillators, three pairs, max LU difference 0.09 33ce28b5ddbb13aada1346221a9d56cdb795a18dd263ec6663aea31de59b2ac3 PASS
+96000 1 oscillators, three pairs, max LU difference 0.0 8c6f3dc02d22ffa752b02582612f35859c4c27411d1d809ec476dbc1da391b8a PASS
+96000 2 oscillators, three pairs, max LU difference 0.12 906d3f4ad27b115b8d9828e82394ba15707260b5cdd133ee6ce2f9ccf7c6fa45 PASS

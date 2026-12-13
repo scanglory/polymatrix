@@ -1,4 +1,4 @@
-Section,Manual pages,Player task,Status,0.28 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.29 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets
 Performance,11-13,Bend pitch,Available,MIDI bend with two semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
@@ -57,7 +57,7 @@ Utilities and patching,36-43,Scale and invert modulation,Available,Per-route sig
 Utilities and patching,36-43,Modulate attenuator gain,Available,Bipolar modulation from an independent source on six utility rows
 Utilities and patching,36-43,Distribute one control to multiple targets,Available,Multiple cables per source
 Utilities and patching,36-43,Distribute audio via mults,Available,Assign the same oscillator to several mixer channels
-Utilities and patching,13-43,Patch audio between modules,Available,Oscillator FM plus six utility outputs to eleven audio inputs
+Utilities and patching,13-43,Patch audio between modules,Available,Oscillator FM plus six utility rows with seven returns and eleven audio inputs
 Utilities and patching,13-43,Override normal connections,Available,Utility audio overrides an input and breaks the first attenuator normal
 Utilities and patching,52-56,Route separate oscillator and delay audio outputs,Available,Optional oscillator pairs and stereo delay return via host buses
 Arp and sequencer,44-49,Arpeggiate held notes,Available,Run with held keys or Hold latch

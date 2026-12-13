@@ -38,7 +38,7 @@ Use the [reference MIDI kit](../build/Bentriarch-Reference.zip) and follow the M
 
 Each row covers one second starting 300 ms into a note. RMS uses both channels after DC removal. Relative level uses the median of the first setting in the same series. Spectral levels are Hann-windowed band powers within five FFT bins of the rounded target frequency, relative to the first oscillator's fundamental. The fifth puts several products near each other. For instance, twice the lower frequency minus the upper frequency is close to the difference frequency. The bands measure their combined energy. The filters and amplifier also affect the result. Use the simultaneous taps above to isolate the mixer.
 
-The [software baseline](../evidence/mixer-sweep.csv) uses the extracted 0.24 VST3 with the asymmetric curve at unity drive, 18 kHz cutoff, zero resonance and zero detune. The two input gains use 20, 40, 60, 80 and 100 percent as reproducible software positions. Their correspondence to panel markings remains unmeasured. The single oscillator gained 39.52 dB from first to last. Two oscillators gained 37.58 dB relative to their own starting level. This is a software prediction awaiting physical recordings.
+The [software baseline](../evidence/mixer-sweep.csv) uses the extracted 0.29 VST3 with the asymmetric curve at unity drive, 18 kHz cutoff, zero resonance and zero detune. The two input gains use 20, 40, 60, 80 and 100 percent as reproducible software positions. Their correspondence to panel markings remains unmeasured. The single oscillator gained 39.53 dB from first to last. Two oscillators gained 37.44 dB relative to their own starting level. This is a software prediction awaiting physical recordings.
 
 Run the following to repeat the software test. It includes known 48 and 96 kHz sine mixtures and checks for silence, overloading, displaced audio, short takes and incorrect oscillator count.
 
@@ -61,3 +61,15 @@ The [estimator](../fit_mixer.py) uses each central second, divides both channels
 Check takes never participate in the fit. For each, the report gives RMS prediction error divided by recorded RMS after centering. It also records file hashes. The analyzer rejects duplicate file hashes, changes in reference level, implausible recordings, non-increasing gain and unresolved parameters. It cannot establish that two different files were genuinely separate performances. Inspect the raw captures, errors and fit conditioning before interpreting any parameters. Confirm the response with separate two-oscillator material before considering a model change.
 
 The [synthetic checks](../evidence/fit-mixer.txt) exercise known gains, limits, a held-out gain mismatch, duplicate data and a linear path without identifiable knees. No hardware coefficients have been inferred or applied.
+
+## Listen for mixer coloration at one setting
+
+For a held-out line recording, run the following after generating the MIDI kit. Choose an unused output directory. Use one or two oscillators as recorded and specify the candidate software channel level between zero (excluded) and one. Decide on that level before examining the held-out take. The example uses full gain as a hypothesis for the maximum hardware marking. The knob mapping remains unverified.
+
+```sh
+build/qa/venv/bin/python mixer_abx.py /path/to/Mixer-2-17.wav /path/to/Bentriarch.vst3 build/mixer-held-out --tones 2 --level 1 --model Asymmetric --origin hardware
+```
+
+Give the listener only listen.html. The [ABX protocol](ABX.md) applies. The analyzer checks the same steady one-second section in each note as the sweep, preserves stereo timing and applies 10 ms edge fades. For playback it resamples 96 kHz takes to 48 kHz and uses one gain per source across all three excerpts. Each pair must be within 0.2 LU and stay at or below −1 dBTP. Keep report.json and plugin.wav with the original file. The report includes the source declaration, file and binary hashes, settings and native measurements. The origin flag records your declaration. It cannot authenticate a recording. Tuning, oscillator shape, filter response and recording noise can also reveal the source.
+
+[Software checks](../evidence/mixer-abx.txt) compare the two mixer curves at full gain on the same plugin. Run `build/qa/venv/bin/python test_mixer_abx.py /path/to/Bentriarch.vst3`. Coverage includes both sample rates, both oscillator counts, measured fundamentals, loudness checks and rejected malformed inputs. The sweep and listening scripts now share one renderer. The earlier host text setter mapped a 700-cent offset to 701 cents. The renderer now writes the normalized value and verifies the readback. It explicitly selects Mono, wide filter and unity drive. Use the 0.29 measurements as a new baseline.

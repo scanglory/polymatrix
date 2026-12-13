@@ -35,6 +35,40 @@ struct UtilityAudio {
   std::array<Port, count> ports{};
   std::array<float, 4> oscillator{};
   std::array<float, 6> gain{};
+  // Fade individual source selectors before multiplication and decimation.
+  // Keep the previous mixture if another switch arrives during the fade.
+  struct Selector {
+    int target = -1;
+    float mix = 1;
+    std::array<float, ControlVoltage::sourceCount> prior{};
+    void set(int id, float alpha) noexcept {
+      if (target < 0) {
+        target = id;
+        mix = 1;
+      } else if (target != id) {
+        for (auto &weight : prior)
+          weight *= 1 - mix;
+        prior[target] += mix;
+        target = id;
+        mix = 0;
+      }
+      mix = std::min(1.f, mix + alpha);
+    }
+    template <typename Fetch>
+    float sample(const Fetch &fetch, bool control) const noexcept {
+      auto value = [&](int id) {
+        return control && id == ControlVoltage::dc ? 0.f : fetch(id);
+      };
+      if (mix == 1)
+        return value(target);
+      float previous = 0;
+      for (int j = 0; j < ControlVoltage::sourceCount; ++j)
+        if (prior[j] != 0)
+          previous += prior[j] * value(j);
+      return std::lerp(previous, value(target), mix);
+    }
+  };
+  std::array<Selector, 6> inputs{}, controls{};
   bool active = false;
 
   void process(const ControlVoltage &cv, const ControlVoltage::Inputs &in,
@@ -60,8 +94,16 @@ struct UtilityAudio {
       int dest = cv.audio[i];
       // Smooth the knob, leaving audio-rate gain modulation intact.
       gain[i] += (first || !active ? 1.f : alpha) * (row.amount - gain[i]);
-      if (!dest && !(i == 0 && cv.audio[1] && !cv.firstUsed()))
+      if (!dest && !(i == 0 && cv.audio[1] && !cv.firstUsed())) {
+        inputs[i].target = controls[i].target = -1;
         continue;
+      }
+      inputs[i].set(row.source, alpha);
+      controls[i].set(row.cv, alpha);
+      auto multiply = [&](const auto &fetch) {
+        return inputs[i].sample(fetch, false) *
+               std::clamp(gain[i] + controls[i].sample(fetch, true), -1.f, 1.f);
+      };
       if (quality > 0) {
         for (int j = 0; j < 4; ++j) {
           auto fetch = [&](int id) {
@@ -71,10 +113,7 @@ struct UtilityAudio {
               return in[id];
             return previous[id] + .25f * (j + 1) * (in[id] - previous[id]);
           };
-          float v =
-              fetch(row.source) *
-              std::clamp(gain[i] + (row.cv == CV::dc ? 0.f : fetch(row.cv)),
-                         -1.f, 1.f);
+          float v = multiply(fetch);
           if (i == 0 && !cv.firstUsed())
             carry[j] = v;
           if (i == 1)
@@ -91,10 +130,7 @@ struct UtilityAudio {
         return id >= CV::osc1 && id <= CV::osc4 ? oscillator[id - CV::osc1]
                                                 : in[id];
       };
-      float value =
-          input(row.source) *
-          std::clamp(gain[i] + (row.cv == CV::dc ? 0.f : input(row.cv)), -1.f,
-                     1.f);
+      float value = multiply(input);
       if (i == 0 && !cv.firstUsed())
         cascade = value;
       if (i == 1)

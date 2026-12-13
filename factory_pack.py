@@ -14,6 +14,7 @@ files = {
     "anchor": ["Wide Body 808"],
     "alloy": [None,"Glass Alloy"],
     "echo": [None,"Glass dark echo"],
+    "returns": [None,"Glass Return"],
     "cv": [None,None,"Dusk pulse"],
     "plain": [None,None,"Steps"],
     "steps": [None,None,"Steps in motion"],
@@ -33,6 +34,6 @@ for category,names in files.items():
             if src.read_bytes()[:4] != (b"VST3" if ext=="vstpreset" else b"MThd"):
                 raise ValueError(src)
             shutil.copyfile(src,target/(name+"."+ext))
-if len(set(passed))!=19 or len(list(target.iterdir()))!=38:
+if len(set(passed))!=20 or len(list(target.iterdir()))!=40:
     raise ValueError("Incomplete factory bank")
 Path("evidence/factory.txt").write_text("\n".join(passed)+"\n")

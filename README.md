@@ -1,14 +1,22 @@
-# Bentriarch Sound Lab · PM0.28 · 2026-12-12
+# Bentriarch Sound Lab · PM0.29 · 2026-12-12
 
-## Bentriarch 0.28 · Apple Silicon
+## Bentriarch 0.29 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.28.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.29.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 
 [Offline blind listening kit](build/Bentriarch-Listening.zip) · [Start the beat test](build/listening/03-Beat.html) · [Hardware capture MIDI](build/Bentriarch-Reference.zip) · [Comparison protocol](docs/ABX.md)
 
-The standalone listening kit adds result export to seven software comparisons. Extract the ZIP and open a single HTML file in a desktop browser. Play each clip to the end and choose the match for X. Save results after the 12th trial.
+The standalone listening kit adds result export to ten software comparisons. Extract the ZIP and open a single HTML file in a desktop browser. Play each clip to the end and choose the match for X. Save results after the 12th trial.
+
+[Glass Return in a beat](build/Return-Beat.wav) · [Solo bells](build/Return-Bell.wav) · [Blind beat test](build/listening/09-Return-Beat.html) · [Host measurements](evidence/returns-host.txt)
+
+Load **Glass Return** and open CV. The left and right delay outputs feed the Noise input at 85% and 65%. The mixer and filters color each return before the next pass through the delay. Pull both Amount knobs to zero to hear Glass dark echo. Both examples switch at 7.5 seconds.
+
+Each Input and Gain CV menu includes a Returns section with the mixer, individual filters, wet delay channels and pre-volume stereo outputs. In the host, the separate Input return and Gain return parameters take precedence over the original selectors. Direct restores the original selector. This keeps existing automation ranges intact. Choosing a normal source in the plugin clears its return.
+
+**Start with Amount at zero and monitoring low.** A closed loop can sustain a tone after a key lifts. Turn down the return amounts and delay feedback to stop it. A utility replaces the selected input. To mix a return with a dry signal, use a spare mixer channel. The feedback copy is limited to ±1 and delayed by one frame. The 4x audio filter adds about 32 frames, which can shift feedback pitch. These limits apply to the internal return path. They do not limit the final output.
 
 [Hear the glide comparison](build/Glide-Beat.wav) · [Play blind](build/listening/07-Glide.html) · [MIDI](build/glide/Slides.mid) · [Flow controls](build/Flow.png)
 
@@ -42,7 +50,7 @@ Tone moves cutoff and rack EQ frequency logarithmically. It blends resonance, sp
 
 [Listen to five matched pairs](build/Factory-Reel.wav) · [Track timings](evidence/factory-reel.txt) · [Sound browser](build/Sound.png) · [Preset tests](evidence/factory.txt) · [Future design priorities](docs/NEXT.md)
 
-Choose one of 19 factory patches or Initial saw. The built-in menu changes parameters without erasing recorded sequences. Switching patches disarms recording. The star marks a modified sound. To compare edits, select a sound on A, copy A to B and switch to B before editing. The host now saves both sides, the selected side, the Tone position and the shared sequences. The switch changes parameters without restarting the engine. Existing notes, delay tails and modulation phases can affect the first moments after a change.
+Choose one of 20 factory patches or Initial saw. The built-in menu changes parameters without erasing recorded sequences. Switching patches disarms recording. The star marks a modified sound. To compare edits, select a sound on A, copy A to B and switch to B before editing. The host now saves both sides, the selected side, the Tone position and the shared sequences. The switch changes parameters without restarting the engine. Existing notes, delay tails and modulation phases can affect the first moments after a change.
 
 The release includes a Factory sounds folder with matching MIDI and .vstpreset files. Try After Hours 808 and Weight 808 with the same bass MIDI. Their first note enters after two bars. Use 128 BPM for After Hours and 144 BPM for Night Shift. Steps and Steps in motion accept a held chord. A host-imported preset recalls full state including empty sequences, so use a fresh instance for those files.
 
@@ -76,7 +84,7 @@ Mix adds optional asymmetric saturation, per-note variance, drift, a tuning span
 
 CV routes three bipolar attenuators. Select DC for a constant offset, choose an optional signal to add to Amount, then select Output. Unpatched attenuator 1 sums into 2 until its output is used by a destination or a trigger. A later Pitch connection interrupts the cascade from lower-numbered oscillators. Feedback 2 separates the right side from the front-panel modulation. Time 1 and Time 2 bend independently by up to 300 ms within the delay range.
 
-Choose Filter end under Filter trigger for an attack/release loop. Amp end under Amp trigger can sustain a repeating sound without holding a key. Choose Keyboard to return to normal playing. Silent releases that envelope. External L/R take normalized host signals above 0.2875 as high. These are software control inputs.
+Choose Filter end under Filter trigger for an attack/release loop. Amp end under Amp trigger can sustain a repeating sound without holding a key. Choose Keyboard to return to normal playing. Silent releases that envelope. External L/R take normalized host signals above 0.2975 as high. These are software control inputs.
 
 The Dusk comparison repeats four bars at 7.5 seconds. The second pass loops the filter envelope and routes it to Cutoff 1 and VCA 2, with inverted Aux LFO on Cutoff 2. Both use the same MIDI and leave the FX rack off. Rebuild with PluginCheck modes `atlanta` and `cv`, then `.venv/bin/python cv_compare.py`.
 

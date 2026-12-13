@@ -1,0 +1,10 @@
+Mixer out attenuator_1 input, DC x gain, isolation and recall PASS
+VCF 1 out attenuator_2 input, DC x gain, isolation and recall PASS
+VCF 2 out attenuator_3 input, DC x gain, isolation and recall PASS
+Delay L route_1 input, DC x gain, isolation and recall PASS
+Delay R route_2 input, DC x gain, isolation and recall PASS
+Euro L route_3 input, DC x gain, isolation and recall PASS
+Euro R attenuator_1 input, DC x gain, isolation and recall PASS
+44100 Hz VCF 2 into VCF 1, opposite return null PASS
+48000 Hz VCF 2 into VCF 1, opposite return null PASS
+96000 Hz VCF 2 into VCF 1, opposite return null PASS

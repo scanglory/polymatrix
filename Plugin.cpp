@@ -231,6 +231,9 @@ State::ParameterLayout parameters() {
       ParameterID{"glideType", 21}, "Glide type", glideModes, 0));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"gatedGlide", 21}, "Gated glide", false));
+  for (int i = 0; i < 12; i++)
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{returnId(i), 22}, returnName(i), returnChoices, 0));
   return result;
 }
 #include "TonePair.h"
@@ -273,6 +276,7 @@ public:
   std::array<std::atomic<float> *, 7> jacks{};
   std::array<std::atomic<float> *, 16> signals{};
   std::array<std::atomic<float> *, 6> utilityAudio{};
+  std::array<std::atomic<float> *, 12> returns{};
   std::array<std::atomic<float> *, 14> utilities{};
   std::array<std::atomic<float> *, 7> mix{};
   std::array<std::atomic<float> *, 5> pulseOptions{};
@@ -292,6 +296,10 @@ public:
                 .withOutput("Mixer", AudioChannelSet::stereo(), false)
                 .withOutput("Pre-volume", AudioChannelSet::stereo(), false)) {
     jassert(utilityAudioChoices.size() == UtilityAudio::count);
+    jassert(returnChoices.size() == ControlVoltage::sourceCount -
+                                        ControlVoltage::mixerReturn + 1);
+    for (int i = 0; i < 12; ++i)
+      returns[i] = state.getRawParameterValue(returnId(i));
     for (int i = 0; i < 6; ++i)
       utilityAudio[i] = state.getRawParameterValue(utilityAudioId(i));
     pulseOptions[0] = state.getRawParameterValue("offsetPulses");
@@ -488,6 +496,13 @@ public:
                            int(signals[j + 2]->load()),
                            std::round(signals[j + 3]->load() * 1000.f) /
                                1000.f};
+    }
+    for (int i = 0; i < 12; ++i) {
+      int tap = int(returns[i]->load());
+      if (tap) {
+        auto &row = e.cv.atten[i / 2];
+        (i % 2 ? row.cv : row.source) = ControlVoltage::mixerReturn + tap - 1;
+      }
     }
     const int bassMode = int(anchor->load());
     float powered = TonePair::interpolate(fxOn->load(), pair.power.load(), t);

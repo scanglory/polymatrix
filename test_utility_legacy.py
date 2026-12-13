@@ -8,7 +8,7 @@ from pedalboard import load_plugin
 
 old, new = (Path(x).resolve() for x in sys.argv[1:])
 presets = sorted((old.parent/"Factory sounds").glob("*.vstpreset"))
-assert len(presets) in (17,18,19)
+assert len(presets) in (17,18,19,20)
 for preset in presets:
     events = []
     t = 0.
@@ -28,7 +28,12 @@ for preset in presets:
         b.bass_anchor = "250 Hz"
     if "mono_priority" in b.parameters:
         b.mono_priority, b.glide_type, b.gated_glide = "High note", "Exponential", True
+    returns = [name for name in b.parameters if name.endswith("_return")]
+    for name in returns:
+        setattr(b, name, "Euro R")
     b.load_preset(str(preset))
+    for name in returns:
+        assert getattr(b, name) == getattr(a, name, "Direct")
     if "bass_anchor" in b.parameters:
         assert b.bass_anchor == getattr(a, "bass_anchor", "Off")
     if "mono_priority" in b.parameters:

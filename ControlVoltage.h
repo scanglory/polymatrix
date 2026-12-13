@@ -33,6 +33,13 @@ struct ControlVoltage {
     stepGate,
     stepClock,
     pedal,
+    mixerReturn,
+    filterReturn1,
+    filterReturn2,
+    delayReturn1,
+    delayReturn2,
+    mainReturnL,
+    mainReturnR,
     sourceCount
   };
   enum Target {

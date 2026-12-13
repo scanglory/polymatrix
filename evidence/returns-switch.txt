@@ -1,0 +1,12 @@
+44100 Hz 1x input normal 0.00919423 switching 0.00979261 PASS
+44100 Hz 1x gain normal 0.0131346 switching 0.0139894 PASS
+44100 Hz 4x input normal 0.00919431 switching 0.009882 PASS
+44100 Hz 4x gain normal 0.0131347 switching 0.0141171 PASS
+48000 Hz 1x input normal 0.00844751 switching 0.00901683 PASS
+48000 Hz 1x gain normal 0.0120679 switching 0.0128812 PASS
+48000 Hz 4x input normal 0.00844763 switching 0.00910357 PASS
+48000 Hz 4x gain normal 0.012068 switching 0.013005 PASS
+96000 Hz 1x input normal 0.0042248 switching 0.00454699 PASS
+96000 Hz 1x gain normal 0.00603542 switching 0.00649571 PASS
+96000 Hz 4x input normal 0.00422477 switching 0.00459549 PASS
+96000 Hz 4x gain normal 0.00603539 switching 0.00656497 PASS

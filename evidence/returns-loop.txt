@@ -1,0 +1,3 @@
+44100 Hz six returns, frame history and polarity, switched loops peak 0.601445 raw tap peak 0.920446 PASS
+48000 Hz six returns, frame history and polarity, switched loops peak 0.505972 raw tap peak 0.940329 PASS
+96000 Hz six returns, frame history and polarity, switched loops peak 0.305178 raw tap peak 0.899997 PASS

@@ -1,9 +1,14 @@
 """Collect standalone blind sessions from the currently rendered software examples."""
+import argparse
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 from blind_test import player, load
 from rack_compare import compare
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--plugin",type=Path,help="Include a fresh two-oscillator mixer test using the QA Python environment")
+args = parser.parse_args()
 folder = Path("build/listening")
 folder.mkdir(exist_ok=True)
 readme = """Bentriarch | Offline listening kit
@@ -17,11 +22,21 @@ Open a single HTML file locally in a desktop browser. Set a comfortable monitori
 05  Wide Body 808 with Bass Anchor off and at 160 Hz
 06  The same two bass settings in a trap beat
 07  Fixed rate and exponential glide with identical keys and accompaniment
+08  Glass dark echo and Glass Return with the same MIDI
+09  The same two delay settings with the two wet returns disconnected and connected in a trap beat
 
 All clips are software. Use one uninterrupted session per comparison. The result estimates how well you can distinguish this pair, not which version you prefer. Keep each result, including scores near chance. Repeated attempts increase the chance of a high score. The audio ID links the result to the matching HTML. The included score_abx.py is optional and runs with Python 3.9 or newer.
 
 To recheck a saved score, run python3 score_abx.py 01-Weight.html Bentriarch-XXXXXXXXXXXX.json with your actual filenames.
 """
+if args.plugin:
+    readme = readme.replace("\n\nAll clips", "\n10  Two triangle oscillators through symmetric and asymmetric mixers\n\nAll clips")
+    from mixer_abx import build
+    with TemporaryDirectory() as tmp:
+        output = Path(tmp)/"control"
+        report = build(Path("build/mixer-sweep/Mixer-2-17.wav"),args.plugin,output,
+                       2,1.,"Symmetric","software")
+        mixer_page = (output/"listen.html").read_text()
 clips = [
     ("01-Weight","rack/808-Bypass","rack/808-Rack"),
     ("02-Tone","Tone-A","Tone-Sweep"),
@@ -30,6 +45,8 @@ clips = [
     ("05-Anchor","anchor/Wide","anchor/Anchor"),
     ("06-Anchor-Beat","anchor/wide-beat","anchor/anchor-beat"),
     ("07-Glide","glide/Rate","glide/Exponential"),
+    ("08-Return","returns/Bell-Dark","returns/Bell-Return"),
+    ("09-Return-Beat","returns/Beat-Dark","returns/Beat-Return"),
 ]
 with ZipFile("build/Bentriarch-Listening.zip","w",ZIP_DEFLATED) as z:
     z.writestr("Read me.txt",readme)
@@ -41,3 +58,8 @@ with ZipFile("build/Bentriarch-Listening.zip","w",ZIP_DEFLATED) as z:
         path.write_text(page)
         z.write(path,path.name)
         print(title,key,"LUFS and dBTP",levels)
+    if args.plugin:
+        path = folder/"10-Mixer.html"
+        path.write_text(mixer_page)
+        z.write(path,path.name)
+        print(path.stem,report["audioID"],"LUFS and dBTP",report["playback_lufs_dbtp"])

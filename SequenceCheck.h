@@ -32,6 +32,21 @@ void checkSequenceEditor() {
   require(processor.anchor->load() == 5 && anchor.getText() == "160 Hz");
   anchor.setSelectedId(1, sendNotificationSync);
   auto &routes = editor.cvPanel;
+  for (int row = 0; row < 6; ++row) {
+    for (int gain = 0; gain < 2; ++gain) {
+      auto &menu = row < 3 ? routes.menus[2 + row * 4 + gain]
+                           : routes.signal[4 + (row - 3) * 4 + gain];
+      int direct = row < 3 ? cvSources.size() : signalOptions(4).size();
+      auto *tap = processor.returns[2 * row + gain];
+      for (int option = 1; option < returnChoices.size(); ++option) {
+        menu.setSelectedId(direct + option, sendNotificationSync);
+        require(tap->load() == option && menu.getText() == returnChoices[option]);
+      }
+      menu.setSelectedId(ControlVoltage::osc2 + 1, sendNotificationSync);
+      require(tap->load() == 0 && menu.getText() == "Osc 2");
+      menu.setSelectedId(1, sendNotificationSync);
+    }
+  }
   require(routes.quality.getToggleState());
   routes.quality.setToggleState(false, sendNotificationSync);
   require(processor.oversampling->load() == 0);

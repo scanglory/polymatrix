@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.28.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.29.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -23,9 +23,9 @@ The [native stress check](../evidence/width-stress.txt) automates extreme input 
 
 ## Factory sound checks
 
-The demo renderer and built-in menu use [one bank](../FactorySounds.h). The native editor check steps through 20 entries, tests A/B recovery after editing, and checks that an existing recorded step survives. During packaging, each demo exports a .vstpreset through the VST3 host interface. The test reads it back from disk into a new instance and renders the same first six seconds at 48 kHz. [Peak and RMS differences](../evidence/factory.txt) must stay below 0.0001 absolute peak and 0.00001 relative RMS. These limits admit small floating-point differences. This is a preset recall test. It does not compare a Matriarch against the software.
+The demo renderer and built-in menu use [one bank](../FactorySounds.h). The native editor check steps through 21 entries, tests A/B recovery after editing, and checks that an existing recorded step survives. During packaging, each demo exports a .vstpreset through the VST3 host interface. The test reads it back from disk into a new instance and renders the same first six seconds at 48 kHz. [Peak and RMS differences](../evidence/factory.txt) must stay below 0.0001 absolute peak and 0.00001 relative RMS. These limits admit small floating-point differences. This is a preset recall test. It does not compare a Matriarch against the software.
 
-After extraction, [Pedalboard](../evidence/factory-host.txt) independently loads all 19 distributed presets and plays the paired MIDI for six seconds at 127 frames per block. The test checks signal level, duration, stereo layout and finite samples. Importing a .vstpreset in FL Studio remains untested.
+After extraction, [Pedalboard](../evidence/factory-host.txt) independently loads all 20 distributed presets and plays the paired MIDI for six seconds at 127 frames per block. The test checks signal level, duration, stereo layout and finite samples. Importing a .vstpreset in FL Studio remains untested.
 
 The [37.5-second reel](../build/Factory-Reel.wav) uses the extracted plugin and MIDI pairs in Pedalboard. Rebuild with `build/qa/venv/bin/python factory_reel.py "/path/to/Bentriarch.vst3"` with the Factory sounds directory beside the plugin. Each pair uses the same MIDI and a constant gain per clip. The bass excerpt skips the initial two bars. [Cue sheet](../evidence/factory-reel.txt) lists integrated loudness and true peaks. The reel is separate from the release ZIP.
 
@@ -120,3 +120,15 @@ Rotation.mid leaves a hole in the oscillator assignments. FirstFree should reuse
 Follow the Glide.mid instructions in the [reference kit](../build/Bentriarch-Reference.zip). Keep at least ten seconds of aligned mono audio at 44.1, 48 or 96 kHz including the one-second lead. For each take, use `build/qa/venv/bin/python glide_capture.py /path/to/take.wav`. The script filters a clean triangle and estimates pitch from the interval between successive positive zero crossings. It checks settled tuning, missing cycles and large pitch reversals, then reports elapsed milliseconds at 10%, 50% and 90% of the measured semitone interval. The times include MIDI and interface delay. Compare the differences between crossings to cancel fixed latency.
 
 [Software controls](../evidence/glide-capture.txt) use the extracted VST3. With Fixed rate the six-semitone slide takes half the 10–90% time of the octave. Fixed time and Exponential take the same time across intervals, but Exponential reaches the midpoint much earlier. Inspect individual upward and downward measurements before averaging. A single panel setting cannot calibrate the full knob range. This analyzer assumes a monophonic, in-tune triangle without vibrato or processing and rejects slides too short to measure or too long to settle. It does not authenticate the source.
+
+## Utility returns
+
+The two selectors on each row map to independent source and return parameters. The original parameter range is unchanged. The [editor test](../SequenceCheck.h) selects all seven taps on each of twelve menus and then restores a direct source. [Migration](../evidence/returns-legacy.txt) starts the newer VST3 with all returns set to Euro R, then loads each 0.28 preset and checks six seconds of audio for exact equality.
+
+[Host tests](../evidence/returns-host.txt) compare a return used directly against the same return modulating a DC source. The source feeds one side and the return feeds the opposite VCA. Muting just the source should silence the destination. A second test routes VCF 2 into VCF 1, then adds a return with opposite polarity and checks the null.
+
+[Loop tests](../evidence/returns-loop.txt) check six rows against preceding-frame values, including polarity, during changing feedback configurations. [Switch tests](../evidence/returns-switch.txt) alternate a sine oscillator and VCF 2 on a held key. [Live automation](../evidence/returns-live.txt) also switches to Euro R and Mixer out in the VST3. It checks the largest sample step relative to steady playback in this specific low sine example, plus exact equality across two buffer sizes. Gain CV and input changes fade independently over about four milliseconds on the utility audio path. Abrupt destination changes, high resonance and other feedback configurations can produce different results. The test peaks are observations and do not bound all patches.
+
+The [matched examples](../evidence/returns.txt) use the same bell MIDI with and without both wet returns connected. The left echo takes a nominal 234.375 ms at 128 BPM. Both renders must be identical for the first 234 ms and differ before 250 ms. The beat uses the same six other stems and one common bell fader before loudness matching.
+
+The 0.29 ZIP was signed before removing a duplicate, unused copy of the Glass Return settings inside the step-sequencer recipe. No preset combines these flags. The [bank comparison](../evidence/returns-bank.txt) checks six seconds of each of the 20 exported presets between the extracted ZIP and the rebuilt source. The release checksum and independent validator results refer to the ZIP.

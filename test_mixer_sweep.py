@@ -2,9 +2,8 @@
 from pathlib import Path
 import sys
 
-import mido
 import numpy as np
-from pedalboard import load_plugin
+from mixer_abx import render
 from scipy.io import wavfile
 
 from mixer_sweep import analyze, marks, measure
@@ -12,27 +11,11 @@ from mixer_sweep import analyze, marks, measure
 plugin = Path(sys.argv[1]).resolve()
 folder = Path("build/mixer-sweep")
 folder.mkdir(exist_ok=True)
-events = []
-t = 0.
-for message in mido.MidiFile("build/Reference/Mixer.mid"):
-    t += message.time
-    if not message.is_meta:
-        events.append((bytes(message.bytes()), t))
-for tones in (1, 2):
-    for mark, level in zip(marks, (.2, .4, .6, .8, 1.)):
-        p = load_plugin(str(plugin))
-        p.wave = "Triangle"
-        p.detune = p.spacing = p.resonance = p.delay = 0.
-        p.amp_sustain = p.drive = 1.
-        p.cutoff = 18000.
-        p.osc_1_level = level
-        p.osc_2_level = level if tones == 2 else 0.
-        p.osc_2_tune = 700.
-        p.osc_3_level = p.osc_4_level = 0.
-        p.mixer_curve = "Asymmetric"
-        samples = p(events, duration=9.5, sample_rate=48000, buffer_size=512).T
-        wavfile.write(folder/f"Mixer-{tones}-{mark}.wav", 48000, samples)
-        del p
+midi = Path("build/Reference/Mixer.mid").read_bytes()
+for tones in (1,2):
+    for mark,level in zip(marks,(.2,.4,.6,.8,1.)):
+        samples,_ = render(plugin,48000,tones,level,"Asymmetric",midi)
+        wavfile.write(folder/f"Mixer-{tones}-{mark}.wav",48000,samples)
 rows = analyze(folder, folder/"software.csv")
 assert len(rows)==30
 for i in (0, 15):

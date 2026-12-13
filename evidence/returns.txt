@@ -1,0 +1,16 @@
+Native editor expansion and 72 zero-depth defaults PASS
+20 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.29.0
+Glass Return VST3 preset, six-second stereo recall, peak error 0, relative RMS 0
+Glass Return preset recall PASS
+Glass MIDI and stereo render PASS
+First difference at 238.02 ms, raw RMS delta 0.00088333164
+Bell Dark -20.0 LUFS -8.51 dBTP
+Bell Return -20.0 LUFS -8.45 dBTP
+Beat Dark -20.0 LUFS -6.33 dBTP
+Beat Return -19.99 LUFS -6.4 dBTP
+ABX integrated LUFS and true peak dBTP [(-20.0, -8.51), (-20.0, -8.45)]
+Audio SHA-256 18a3dd1eb5a62ff56eb9eba58f922b71e7c4fe47fae1879f08570af6aa1b324c

@@ -7,11 +7,12 @@ inline void renderTrap(AudioPluginFormatManager &manager,
                        const PluginDescription &desc, bool atlanta = false,
                        bool rack = false, bool cv = false, bool mix = false,
                        bool echo = false, int steps = 0, bool alloy = false,
-                       bool anchor = false) {
+                       bool anchor = false, bool returns = false) {
   const int rate = 48000, step = atlanta ? 5625 : 5000,
             length = atlanta ? 256 * step : 128 * step + 2 * rate;
   auto folder = File::getCurrentWorkingDirectory().getChildFile(
-      anchor    ? "build/anchor"
+      returns   ? "build/returns"
+      : anchor  ? "build/anchor"
       : alloy   ? "build/alloy"
       : steps   ? (steps == 1 ? "build/plain" : "build/steps")
       : echo    ? "build/echo"
@@ -65,7 +66,8 @@ inline void renderTrap(AudioPluginFormatManager &manager,
         std::begin(Factory::bank), std::end(Factory::bank), [&](const auto &s) {
           return s.part == part && s.atlanta == atlanta && s.rack == rack &&
                  s.cv == cv && s.mix == mix && s.echo == echo &&
-                 s.steps == steps && s.alloy == alloy && s.anchor == anchor;
+                 s.steps == steps && s.alloy == alloy && s.anchor == anchor &&
+                 s.returns == returns;
         });
     check(entry != std::end(Factory::bank), "missing factory recipe");
     Factory::recipe(*entry, set, note);

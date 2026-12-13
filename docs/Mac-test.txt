@@ -1,4 +1,4 @@
-Bentriarch 0.28.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.29.0 | Apple Silicon Mac | Private development test
 
 Choose a factory sound directly above the main knobs. For the trap demo, try Weight 808, Glass dark echo or Steps in motion. Play a chord for Steps. The 808 MIDI starts with two bars of silence in the After Hours versions.
 
@@ -14,7 +14,9 @@ Glass-Alloy.wav starts with Glass and switches to Glass Alloy at 3.75 seconds. T
 
 Each attenuator and each row in More routes can feed CV Out and Audio Out together. Audio Out replaces the selected input, even at zero gain. Selecting the same destination sums the rows. Turn Audio Out off to restore the input. A cable on attenuator 1 breaks its automatic feed into 2. VCA and delay inputs can bypass parts of the normal signal path. Lower the monitor level before patching, particularly in Drone mode or when routing directly to delay.
 
-The Factory sounds folder has 19 standard VST3 presets with matching MIDI files. Use the MIDI in your DAW at 128 BPM, or 144 BPM for Night Shift. If your host can open .vstpreset files, load them on a fresh instance. They recall full plugin state, including empty sequence slots. Host import support varies.
+The Factory sounds folder has 20 standard VST3 presets with matching MIDI files. Use the MIDI in your DAW at 128 BPM, or 144 BPM for Night Shift. If your host can open .vstpreset files, load them on a fresh instance. They recall full plugin state, including empty sequence slots. Host import support varies.
+
+Return-Bell.wav and Return-Beat.wav play Glass dark echo, then Glass Return at 7.5 s. Return-ABX.html compares the solo bells. In Glass Return open CV. The two stereo delay taps feed the Noise mixer input through separate attenuators. Start at low monitoring volume when changing feedback. Lower both amounts to zero to hear the original. To change sources look under Returns in Input or Gain CV. Selecting an ordinary source clears that return. For automation in your host use the separate Input return and Gain return parameters. Direct follows the original source selector.
 
 Bass-Anchor.wav plays the same 808 with rack bypassed at 0 s, centered at 3.75 s, widened at 7.5 s and protected at 11.25 s. At 15 s and 18.75 s hear the wide and protected versions folded to mono with unchanged gain. Try Wide Body 808 and switch Bass Anchor between Off and 160 Hz in FX. Anchor-ABX.html compares the stereo versions. Anchor centers bass from before chorus, reverb and width. It changes phase around the crossover.
 

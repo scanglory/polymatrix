@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-name=Bentriarch-0.28.0-Apple-Silicon
+name=Bentriarch-0.29.0-Apple-Silicon
 stage=$(mktemp -d build/package.XXXXXX)
 folder="$stage/$name"
 mkdir "$folder"
@@ -84,6 +84,11 @@ build/PluginCheck_artefacts/Release/PluginCheck "$plugin" tone > "$stage/tone.lo
 cp "$stage/tone.log" evidence/tone.txt
 cp build/Tone-808.wav build/Tone-ABX.html "$folder/"
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" anchor > "$stage/anchor.log"
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" returns > "$stage/returns.log"
+.venv/bin/python return_compare.py >> "$stage/returns.log"
+.venv/bin/python blind_test.py build/returns/Bell-Dark.wav build/returns/Bell-Return.wav build/Return-ABX.html >> "$stage/returns.log"
+cp "$stage/returns.log" evidence/returns.txt
+cp build/Return-Beat.wav build/Return-Bell.wav build/Return-ABX.html "$folder/"
 python3 factory_pack.py "$folder"
 build/qa/venv/bin/python test_anchor_host.py "$plugin" "$folder/Factory sounds" >> "$stage/anchor.log"
 .venv/bin/python anchor_compare.py >> "$stage/anchor.log"

@@ -8,7 +8,7 @@ struct Sound {
   int part;
   bool atlanta = true, rack = false, cv = false, mix = false, echo = false;
   int steps = 0;
-  bool alloy = false, anchor = false;
+  bool alloy = false, anchor = false, returns = false;
 };
 constexpr Sound bank[]{
     {"Initial saw", "Init", -1},
@@ -22,6 +22,8 @@ constexpr Sound bank[]{
     {"Glass in orbit", "Bell", 1, true, true},
     {"Glass Alloy", "Bell", 1, true, false, false, false, false, 0, true},
     {"Glass dark echo", "Bell", 1, true, false, false, false, true},
+    {"Glass Return", "Bell", 1, true, false, false, false, true, 0, false,
+     false, true},
     {"Night Shift pluck", "Bell", 1, false},
     {"Dusk", "Chords", 2},
     {"Dusk in motion", "Chords", 2, true, true},
@@ -35,7 +37,7 @@ constexpr Sound bank[]{
 template <class Set, class Note>
 void recipe(const Sound &sound, Set set, Note note) {
   auto [name, family, part, atlanta, rack, cv, mix, echo, steps, alloy,
-        anchor] = sound;
+        anchor, returns] = sound;
   if (part < 0)
     return;
   if (atlanta) {
@@ -86,6 +88,17 @@ void recipe(const Sound &sound, Set set, Note note) {
       set("tapBpm", 128);
       set("division", 4);
       set("echoLeft", 3);
+      if (returns) {
+        // The stereo echoes share a mixer channel. Unpatching leaves it silent.
+        set("jackIn0", 1);
+        set("noise", 1);
+        set("utilityReturn0", ControlVoltage::delayReturn1 - ControlVoltage::mixerReturn + 1);
+        set("utilityReturn2", ControlVoltage::delayReturn2 - ControlVoltage::mixerReturn + 1);
+        set("utility5", .85f);
+        set("utility9", .65f);
+        set("utilityAudio1", UtilityAudio::noise);
+        set("utilityAudio2", UtilityAudio::noise);
+      }
     }
     if (mix) {
       // Isolate mixer changes on bass, oscillator movement on chords.

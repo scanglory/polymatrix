@@ -84,3 +84,10 @@ cp "$scratch/glide-host.log" evidence/glide-host.txt
 clang++ -std=c++20 -O2 -fsanitize=address,undefined glide_test.cpp -o "$scratch/glide_test"
 "$scratch/glide_test" | tee evidence/glide-engine.txt
 "$python" test_glide_capture.py "$plugin" | tee evidence/glide-capture.txt
+"$python" test_returns_host.py "$plugin" | tee evidence/returns-host.txt
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined return_test.cpp -o "$scratch/return_test"
+"$scratch/return_test" | tee evidence/returns-loop.txt
+clang++ -std=c++20 -O3 -Wall -Wextra -Werror return_switch_test.cpp -o "$scratch/return_switch_test"
+"$scratch/return_switch_test" | tee evidence/returns-switch.txt
+"$python" test_return_live.py "$plugin" | tee evidence/returns-live.txt
+"$python" test_mixer_abx.py "$plugin" | tee evidence/mixer-abx.txt

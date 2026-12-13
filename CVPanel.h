@@ -67,6 +67,51 @@ String utilityAudioName(int i) {
   return String(i < 3 ? "Attenuator " : "Route ") + String(i % 3 + 1) +
          " audio out";
 }
+const StringArray returnChoices{"Direct", "Mixer out", "VCF 1 out", "VCF 2 out",
+                                "Delay L", "Delay R", "Euro L", "Euro R"};
+String returnId(int i) { return "utilityReturn" + String(i); }
+String returnName(int i) {
+  return String(i < 6 ? "Attenuator " : "Route ") + String(i / 2 % 3 + 1) +
+         (i % 2 ? " gain return" : " input return");
+}
+
+// One menu, two parameters. The original normalized choice range stays intact
+// for DAW automation. A return takes precedence until Direct is restored.
+struct SourceMenu {
+  ComboBox &box;
+  int size, input = 0, tap = 0;
+  ParameterAttachment direct, feedback;
+  void refresh() {
+    box.setSelectedId(tap ? size + tap : input + 1, dontSendNotification);
+  }
+  SourceMenu(ComboBox &menu, State &state, const String &id, int index)
+      : box(menu), size(menu.getNumItems()),
+        direct(*state.getParameter(id), [this](float v) {
+          input = int(v);
+          refresh();
+        }),
+        feedback(*state.getParameter(returnId(index)), [this](float v) {
+          tap = int(v);
+          refresh();
+        }) {
+    box.addSectionHeading("Returns");
+    for (int i = 1; i < returnChoices.size(); ++i)
+      box.addItem(returnChoices[i], size + i);
+    direct.sendInitialUpdate();
+    feedback.sendInitialUpdate();
+    box.onChange = [this] {
+      const int choice = box.getSelectedId();
+      if (choice > size)
+        feedback.setValueAsCompleteGesture(float(choice - size));
+      else if (choice > 0) {
+        direct.setValueAsCompleteGesture(float(choice - 1));
+        feedback.setValueAsCompleteGesture(0.f);
+      }
+    };
+  }
+  ~SourceMenu() { box.onChange = nullptr; }
+};
+
 struct CVPanel final : Component {
   std::array<ComboBox, 6> audio;
   std::array<ComboBox, 14> menus;
@@ -88,6 +133,7 @@ struct CVPanel final : Component {
   }
   std::vector<std::unique_ptr<State::SliderAttachment>> sliders;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
+  std::vector<std::unique_ptr<SourceMenu>> sources;
   CVPanel(State &s) {
     addAndMakeVisible(quality);
     quality.setClickingTogglesState(true);
@@ -125,8 +171,14 @@ struct CVPanel final : Component {
         m.setTitle(name);
         m.addItemList(more ? signalOptions(i) : cvOptions(i), 1);
         addAndMakeVisible(m);
-        combos.push_back(std::make_unique<State::ComboBoxAttachment>(s, id, m));
-        m.onChange = [this] { repaint(); };
+        int field = i - (more ? 4 : 2);
+        if (field >= 0 && field % 4 < 2) {
+          int index = (more ? 6 : 0) + 2 * (field / 4) + field % 4;
+          sources.push_back(std::make_unique<SourceMenu>(m, s, id, index));
+        } else {
+          combos.push_back(std::make_unique<State::ComboBoxAttachment>(s, id, m));
+          m.onChange = [this] { repaint(); };
+        }
       }
     }
     for (int i = 0; i < 6; ++i) {

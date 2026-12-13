@@ -1,6 +1,6 @@
 # Blind listening and dry oscillator references
 
-**No physical Matriarch pass has been verified.** The [listening kit](../build/Bentriarch-Listening.zip) contains seven comparisons between software sounds. It is separate from the plugin archive. Rebuild it after the package renders with `.venv/bin/python anchor_beat.py`, `build/qa/venv/bin/python glide_beat.py /path/to/extracted/Bentriarch.vst3` and `.venv/bin/python listening_kit.py`. The [levels and audio IDs](../evidence/listening-kit.txt) identify each comparison.
+**No physical Matriarch pass has been verified.** The [listening kit](../build/Bentriarch-Listening.zip) contains ten comparisons between software sounds. It is separate from the plugin archive. Rebuild it after the package renders with `.venv/bin/python anchor_beat.py`, `build/qa/venv/bin/python glide_beat.py /path/to/extracted/Bentriarch.vst3` and `build/qa/venv/bin/python listening_kit.py --plugin /path/to/extracted/Bentriarch.vst3` after running the mixer sweep in QA. Without the plugin argument the kit omits the last comparison. The [levels and audio IDs](../evidence/listening-kit.txt) identify each comparison.
 
 ## Listening
 
@@ -36,7 +36,7 @@ Supported waveforms are Saw, Square, Triangle and Pulse. The plugin Pulse uses 1
 
 ## Software verification
 
-The control reference uses the project's native C++ preview renderer. The other side uses the released VST3. No hardware comparison is implied. Generate the preview WAVs with the capture steps in run.sh, then run the following against the extracted 0.26 package.
+The control reference uses the project's native C++ preview renderer. The other side uses the released VST3. No hardware comparison is implied. Generate the preview WAVs with the capture steps in run.sh, then run the following against the extracted 0.29 package.
 
 ```sh
 build/qa/venv/bin/python test_reference_abx.py /path/to/Bentriarch.vst3
