@@ -1,0 +1,6 @@
+Software reference {'mixer_negative_limit': np.float64(0.292), 'mixer_positive_limit': np.float64(0.614), 'mixer_knee': np.float64(0.58), 'mixer_taper': 1.12}
+After Hours 808 RMS change 0.023937 127/512 identical PASS
+Dusk RMS change 0.016061 127/512 identical PASS
+Glass RMS change 0.007172 127/512 identical PASS
+Night Shift pluck RMS change 0.005791 127/512 identical PASS
+20 reversible transfers, sequence, tuning, comparison state and morph guard PASS

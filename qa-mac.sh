@@ -165,4 +165,5 @@ clang++ -std=c++20 -O3 -Wall -Wextra -Werror return_switch_test.cpp -o "$scratch
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined taper_test.cpp -o "$scratch/taper-test"
 "$scratch/taper-test" | tee "$scratch/taper-bench.log"
 bash qa-mixer-taps.sh "$plugin"
+"$python" test_apply_mixer.py "$plugin" | tee evidence/fitted.txt
 bash qa-independent.sh "$plugin"

@@ -30,7 +30,7 @@ In Mix, choose Asymmetric. Open the Taper menu beneath the graph. Neg limit and 
 
 [Kiln](../build/Kiln-Beat.wav) plays the same two bars twice. Listen to the [isolated 808](../build/Kiln-Bass.wav) around the switch at 3.75 seconds. The second take uses 0.290, 0.610 and 0.580. Both use Taper 1.12 and unity Drive. The audio is loudness matched. The two presets retain their natural levels.
 
-Use the 24 simultaneous recordings described below for Fit, Check, Between, Pair and Cross. Use an empty destination path. The profile tool creates a new preset based on an initialized instrument. Load it in a fresh instance because a preset also loads the sequence bank. Copy the four reported controls by hand to keep an existing patch intact.
+Use the 24 simultaneous recordings described below for Fit, Check, Between, Pair and Cross. Use an empty destination path. The profile tool creates a new preset based on an initialized instrument. Load it in a fresh instance because a preset also loads the sequence bank. Use the transfer tool below for copies of existing sounds.
 
 ```sh
 python=build/qa/venv/bin/python
@@ -42,6 +42,18 @@ plugin=build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3
 The first command divides both fitted limits by full-level gain and multiplies by 0.8 to express them in Bentriarch units. The fraction and exponent are dimensionless. This preserves the estimated onset relative to a unit-peak input. Absolute voltage and oscillator amplitude remain uncertain. The tool checks 19 held-out recordings using the rounded controls. It declines to export a preset if any relative RMS error exceeds 5% or a control falls outside its range. This threshold is a diagnostic choice. The second command checks a separate stereo line recording with three notes, applies only the four mixer settings, and produces a blind listening page. Use --origin software for software fixtures.
 
 [Software tests](../evidence/mixer-profile.txt) exercise a deliberately changed curve at 48 and 96 kHz. The worst relative RMS prediction error was 0.074% or less across the held-out taps. This measures prediction from captured inputs. It does not measure similarity to a physical instrument. Repeat with bash qa-mixer-taps.sh followed by the path to the VST3.
+
+## Apply a fit to existing sounds
+
+[Download Fitted](../build/Bentriarch-Fitted.zip) for [20 alternate factory presets](FITTED.md). This example uses software recordings. The [checks](../evidence/fitted.txt) include four rendered sounds and separate sequence, tuning and comparison state tests.
+
+Pass the same recording folder as above and a single Bentriarch preset or a folder of presets. Choose a new output folder. Include --stacks to require all 30 recordings. Use --origin software for software captures.
+
+```sh
+"$python" apply_mixer.py /path/to/taps "$plugin" "/path/to/Factory sounds" build/new-bank --origin hardware --stacks
+```
+
+The [tool](../apply_mixer.py) fits once and checks every copy before writing. It switches to Asymmetric, sets the four fitted controls, reloads each copy and reverses the edits in memory to verify the original preset byte for byte. Drive stays at the patch setting. External MIDI and audio files stay in place. Active mixer morphs with a second scene require disabling Morph mixer in a separate copy first. Older or host-specific files may need resaving with the current plug-in.
 
 ## Test three and four oscillators
 
