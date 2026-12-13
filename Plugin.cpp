@@ -240,6 +240,8 @@ State::ParameterLayout parameters() {
       ParameterID{"seqKeys", 24}, "Sequence keyboard", keyModes, 0));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"arpCVOnly", 24}, "Pattern CV only", false));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"linkCutoff", 25}, "Link cutoff CV", true));
   return result;
 }
 #include "TonePair.h"
@@ -250,6 +252,7 @@ public:
   TonePair pair;
   std::atomic<float> *seqKeys = state.getRawParameterValue("seqKeys");
   std::atomic<float> *arpCVOnly = state.getRawParameterValue("arpCVOnly");
+  std::atomic<float> *linkCutoff = state.getRawParameterValue("linkCutoff");
   std::atomic<float> *clockPPQN = state.getRawParameterValue("clockPPQN");
   std::atomic<float> *oversampling =
       state.getRawParameterValue("utilityOversampling");
@@ -426,6 +429,12 @@ public:
         // Only 0.25 patches with connected audio branches need the old
         // multiplier.
         auto other = tree.getChildWithName("Comparison");
+        // Through 0.32 the two cutoff inputs were always independent.
+        if (!tree.getChildWithProperty("id", "linkCutoff").isValid())
+          tree.appendChild(ValueTree("PARAM", {{"id", "linkCutoff"},
+                                               {"value", 0.f}}), nullptr);
+        if (other.isValid() && !other.hasProperty("linkCutoff"))
+          other.setProperty("linkCutoff", 0.f, nullptr);
         for (int i = 0; i < 6; ++i) {
           auto id = utilityAudioId(i);
           if (!tree.getChildWithProperty("id", "utilityOversampling")
@@ -497,6 +506,7 @@ public:
                        std::round(utilities[j + 3]->load() * 1000.f) / 1000.f};
     }
     e.modSync = int(signals[0]->load());
+    e.cv.linkCutoff = linkCutoff->load() > .5f;
     e.clockPPQN = PulseClock::resolutions[int(clockPPQN->load())];
     e.stepInput = int(signals[1]->load());
     e.resetInput = int(signals[2]->load());

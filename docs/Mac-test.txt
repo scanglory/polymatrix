@@ -1,4 +1,6 @@
-Bentriarch 0.32.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.33.0 | Apple Silicon Mac | Pre-beta development test
+
+In CV, Link cutoff CV sends Cutoff 1 modulation to both filters. Select Cutoff 2 on another row to interrupt the link even with Amount at zero. The link defaults on for new sounds and off for older projects.
 
 In Arp, select a sequence and press Record. Play a note or chord and release all keys to write one step. Press Stop to finish recording. Choose Independent under Keyboard and turn on Run to loop at the original pitch while you play over it. The keyboard and sequence share voices, filters and envelopes. Use Run to stop the loop. After All Notes Off, cycle Run to resume.
 

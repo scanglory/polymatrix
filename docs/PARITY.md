@@ -1,6 +1,24 @@
-# Matriarch functionality audit · Bentriarch VST3 0.32.0
+# Bentriarch vs Matriarch · 0.33.0 · Pre-beta
 
-**Pre-beta. Beta requires at least 99% functional coverage.** With 68 equally weighted tasks, 67 passes would be 98.5%, so both remaining tasks must pass. The [task inventory](matriarch-controls.csv) has 66 available and two partial tasks. Strict coverage is 66/68 (97.1%). These figures describe this checklist only. Each row has equal weight. For example, four independent level controls count as one task, as does recording a polyphonic sequence.
+**Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
+
+| Scope | Findings | Limits |
+|---|---|---|
+| [Playing tasks](matriarch-controls.csv) | 66 available, two partial | 97.1% on this list alone. A single row covers all four oscillator levels. Pitch bend counts even with its range fixed. |
+| [Global settings](matriarch-globals.csv) | 17 available, 11 partial, 13 missing, 14 specific to hardware | Manual pp. 62–70. Of 41 applicable settings, 24 still have gaps. Some overlap with the playing tasks. |
+| [Patch points](matriarch-jacks.csv) | 49 inputs, 33 outputs and eight mult sockets inventoried | Multiple selections substitute for mults. Six utility rows limit simultaneous connections. Physical voltage ranges are outside the plugin. |
+| Layout | Eight primary knobs, keyboard, ten pages in the expanded editor | The hardware presents modules and local sockets together. Recreating a cable path spans several pages here. |
+| Sound | Software controls and blind comparison tools | No matched physical reference. No sonic percentage. |
+| Host | [Mac validation](../evidence/cutoff-link.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
+
+Run python3 audit_inventory.py to verify row counts and identifiers. Classifications are a manual review. Avoid adding overlapping tables together. For a broader percentage, map each distinct behavior once and verify range, default, disconnect and recall cases. Keep sound and usability evidence separate.
+
+## Findings and fixes
+
+- **Cutoff CV, manual p. 24.** Before 0.33 Cutoff 1 failed to drive an empty Cutoff 2. Link cutoff CV now defaults on for new sounds. A silent cable into Cutoff 2 interrupts the feed. Old projects keep independent inputs. [Host tests](../test_cutoff_link.py) cover both channels and state recall.
+- **Modulation and performance.** The auxiliary rate knob reaches 520 Hz, but positive CV should extend it to approximately 620 Hz (p. 43). Pitch bend needs a 0–12 semitone range, square modulation needs both polarities, and Noise HP currently misses the utility output.
+- **Sequencing.** Missing or limited settings include keyed resume, keyed clock reset, deferred sequence changes, adjacent random repeats, output PPQN and MIDI note output. Clock, transpose, glide and tuning defaults differ.
+- **DSP.** The plugin selects model 1 at 4× in Plugin.cpp. Filter.h solves resonance with saturation at the summing node. Interstage compression is an experimental alternative. StereoDelay.h uses a filtered fractional delay with time-dependent bandwidth. Bucket-brigade clock and compander behavior remain unverified.
 
 I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) with the [verified reference hash](REFERENCE.md), and inspected the VST3 parameters, editor, MIDI path and DSP. Page numbers refer to printed pages. Available means a player can perform the stated task. Partial means limited range, coupled controls, a workaround, or unresolved behavior. Missing includes engine-only controls, even when the command-line instrument supports them. FL Studio features earn no credit. This first inventory groups related actions and excludes physical connectors as hardware, servicing and global setup. It does not certify the complete instrument or measure how closely it sounds like a Matriarch.
 

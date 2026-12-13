@@ -80,6 +80,7 @@ struct ControlVoltage {
     int source = dc, cv = dc, target = open;
     float amount = 0;
   };
+  bool linkCutoff = true;
   std::array<Utility, 6> atten{};
   std::array<int, 6> audio{};
   std::array<int, 2> trigger{};
@@ -107,6 +108,10 @@ struct ControlVoltage {
         patched[u.target] = true;
       }
     }
+    // Cutoff 2 inherits the combined first input until even a silent
+    // cable occupies it. Apply before smoothing to avoid a second lag.
+    if (linkCutoff && !patched[cut2])
+      sum[cut2] = sum[cut1];
     // A patch on a later pitch input interrupts the preceding normalization.
     for (int t = pitch2; t <= pitch4; t++)
       if (!patched[t])

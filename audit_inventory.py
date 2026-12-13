@@ -1,0 +1,24 @@
+"""Check inventory integrity and count classifications, not hardware equivalence."""
+from pathlib import Path
+from collections import Counter
+import csv
+
+def read(kind,n):
+    with Path(f"docs/matriarch-{kind}.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    assert len(rows)==n and all(None not in row and all(row.values()) for row in rows)
+    return rows
+
+tasks=read("controls",68)
+assert len({r["Player task"] for r in tasks})==68
+print("Playing tasks",dict(Counter(row["Status"] for row in tasks)))
+jacks=read("jacks",90)
+assert len({(r["Module"],r["Jack"],r["Direction"]) for r in jacks})==90
+counts=Counter(row["Direction"] for row in jacks)
+assert counts==dict(In=49,Out=33,Parallel=8)
+print("Mapped endpoint roles",dict(counts))
+settings=read("globals",55)
+assert [r["Setting"] for r in settings]==[f"{g}.{i}" for g,n in
+        [(0,10),(1,10),(2,10),(3,10),(4,10),(5,3),(10,2)] for i in range(1,n+1)]
+assert all(Path(r["Source"]).is_file() for r in settings)
+print("Global settings",dict(Counter(row["Status"] for row in settings)))

@@ -1,10 +1,12 @@
-# Bentriarch Sound Lab · PM0.32 · 2026-12-12
+# Bentriarch Sound Lab · PM0.33 · 2026-12-12
 
-## Bentriarch 0.32 · Apple Silicon · Pre-beta
+## Bentriarch 0.33 · Apple Silicon · Pre-beta
 
-Beta requires at least 99% on the [functional checklist](docs/PARITY.md). Both open tasks need physical reference evidence. Sound similarity is assessed separately.
+Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.32.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
+
+[Apple Silicon VST3 development package](build/Bentriarch-0.33.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

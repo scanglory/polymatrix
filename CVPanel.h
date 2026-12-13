@@ -126,9 +126,11 @@ struct CVPanel final : Component {
   std::array<Slider, 6> amount;
   std::array<ComboBox, 16> signal;
   TextButton page{"More routes"}, quality{"4x audio"};
-  std::unique_ptr<State::ButtonAttachment> qualityLink;
+  TextButton cutoffLink{"Link cutoff CV"};
+  std::unique_ptr<State::ButtonAttachment> qualityLink, cutoffAttachment;
   void showRoutes(bool more) {
     pulseMode.setVisible(more);
+    cutoffLink.setVisible(!more);
     page.setButtonText(more ? "Attenuators" : "More routes");
     for (int i = 0; i < 14; i++)
       menus[i].setVisible(!more && (i < 2 || (i - 2) % 4 != 3));
@@ -149,6 +151,12 @@ struct CVPanel final : Component {
     pulseMode.addItemList(pulseOptionsList(), 1);
     combos.push_back(std::make_unique<State::ComboBoxAttachment>(
         s, "clockPPQN", pulseMode));
+    addAndMakeVisible(cutoffLink);
+    cutoffLink.setClickingTogglesState(true);
+    cutoffLink.setTitle("Feed Cutoff 1 to unpatched Cutoff 2");
+    cutoffLink.setTooltip("Cutoff 1 controls both filters until Cutoff 2 is patched.");
+    cutoffAttachment = std::make_unique<State::ButtonAttachment>(
+        s, "linkCutoff", cutoffLink);
     addAndMakeVisible(quality);
     quality.setClickingTogglesState(true);
     quality.setTitle("Utility audio oversampling");
@@ -208,6 +216,7 @@ struct CVPanel final : Component {
   }
   void resized() override {
     pulseMode.setBounds(461, 242, 139, 32);
+    cutoffLink.setBounds(486, 242, 116, 32);
     quality.setBounds(613, 242, 127, 32);
     page.setBounds(751, 242, 168, 32);
     for (int i = 0; i < 4; i++)

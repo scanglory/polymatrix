@@ -25,6 +25,19 @@ int main() {
   c.trigger[0] = CV::keys;
   c.atten[0].target = CV::cut1;
   c.process(signals, 1);
+  require(c.values[CV::cut2] == -.25f && !c.patched[CV::cut2], "cutoff normal");
+  c.atten[3].target = CV::cut2;
+  c.process(signals, 1);
+  require(c.values[CV::cut2] == 0 && c.patched[CV::cut2], "silent cable");
+  c.atten[3].amount = .5f;
+  c.process(signals, 1);
+  require(c.values[CV::cut2] == .5f && c.values[CV::cut1] == -.25f, "override");
+  c.atten[3].target = CV::cut1;
+  c.process(signals, .5f);
+  require(c.values[CV::cut2] == .375f && c.values[CV::cut1] == 0, "smooth relink");
+  c.atten[3] = {};
+  c.linkCutoff = false;
+  c.process(signals, 1);
   require(c.output[1] == .375f && c.values[CV::cut1] == -.25f &&
               c.values[CV::cut2] == 0,
           "independent output");
