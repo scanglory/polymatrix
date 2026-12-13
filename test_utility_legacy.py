@@ -44,7 +44,12 @@ for preset in presets:
         b.send_program_changes, b.receive_program_changes = True, False
     if "tuning_table" in b.parameters:
         b.tuning_table = "Table 32"
+    if "panel_cc_output" in b.parameters:
+        b.panel_cc_output, b.panel_cc_input = "Send 14 bit", "Read 14 bit"
     b.load_preset(str(preset))
+    if "panel_cc_output" in b.parameters:
+        assert b.panel_cc_output == getattr(a, "panel_cc_output", "Send off")
+        assert b.panel_cc_input == getattr(a, "panel_cc_input", "Read off")
     if "tuning_table" in b.parameters:
         assert b.tuning_table == getattr(a, "tuning_table", "0  Equal temperament")
     if "send_program_changes" in b.parameters:

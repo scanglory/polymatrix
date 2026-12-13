@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.41 · 2026-12-12
+# Bentriarch Sound Lab · PM0.42 · 2026-12-12
 
-## Bentriarch 0.41 · Apple Silicon · Pre-beta
+## Bentriarch 0.42 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[Fine beat](build/Fine-Beat.wav) · [Bells only](build/Fine-Bells.wav) · [Blind listening](build/Fine-Beat-ABX.html) · [Glass preset, controller captures and audio](build/Bentriarch-Fine.zip)
+
+In **I/O → Panel CC**, set a source to Send 14 bit and a receiver to Read 14 bit. Route MIDI one way. Try Osc 2 tune or Delay time. Fine plays the same Glass phrase with a +1 cent target, first at 7 bits, then at 14 bits after 3.75 seconds. [Controller map](docs/TESTING.md#panel-controller-messages) · [Verification](evidence/panel-cc.txt)
 
 [Neutral beat](build/Neutral-Beat.wav) · [Bells only](build/Neutral-Bells.wav) · [Blind listening](build/Neutral-Beat-ABX.html) · [Tuning file, preset, MIDI and audio](build/Bentriarch-Neutral.zip)
 
@@ -42,7 +46,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.41.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.42.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

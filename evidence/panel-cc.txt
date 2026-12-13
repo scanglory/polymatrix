@@ -1,0 +1,90 @@
+4bce4af7b129df9b321108f8c448b0f27ae0dd25851174d4f38ae58d5abac28b  build/Bentriarch-0.42.0-Apple-Silicon.zip
+0a95d3736005e428790e8ba27699a02c57a33e0936a8545c643f43a83403327a  build/Bentriarch-Fine.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.42.0
+SUCCESS
+Native editor expansion and 72 zero-depth defaults PASS
+21 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+Native MIDI PC 1-12, offset 67, channel, out-of-range, recording lock and panel send PASS
+Panel UI, split 14-bit pairs by channel, reverse order, input disable PASS
+CV mirroring, all channels and MIDI 1 to 16 PASS
+Clock menu, 14 PPQN choices, external rate and return to internal PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.42.0
+127 frames panel CC map, silent enable/recall, filters and 14-bit travel PASS
+127 frames 7 bit linked instances, channel filter, no echo and direct automation null PASS
+127 frames 14 bit linked instances, channel filter, no echo and direct automation null PASS
+512 frames panel CC map, silent enable/recall, filters and 14-bit travel PASS
+512 frames 7 bit linked instances, channel filter, no echo and direct automation null PASS
+512 frames 14 bit linked instances, channel filter, no echo and direct automation null PASS
+7 bit input channel 1 all 11 knob positions, off and channel isolation PASS
+7 bit input channel 16 all 11 knob positions, off and channel isolation PASS
+14 bit input channel 1 all 11 knob positions, off and channel isolation PASS
+14 bit input channel 16 all 11 knob positions, off and channel isolation PASS
+44100 / 127 A4 held retune 452.889 Hz, table 0, recall and RPN 3 PASS
+44100 / 512 A4 held retune 452.889 Hz, table 0, recall and RPN 3 PASS
+48000 / 127 A4 held retune 452.889 Hz, table 0, recall and RPN 3 PASS
+48000 / 512 A4 held retune 452.889 Hz, table 0, recall and RPN 3 PASS
+96000 / 127 A4 held retune 452.884 Hz, table 0, recall and RPN 3 PASS
+96000 / 512 A4 held retune 452.884 Hz, table 0, recall and RPN 3 PASS
+127 frames VST3 raw program at sample 43 and state recall PASS
+127 frames host programs, receive/send filters, no echo, queued PC before note PASS
+512 frames VST3 raw program at sample 43 and state recall PASS
+512 frames host programs, receive/send filters, no echo, queued PC before note PASS
+44100 / 127 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+44100 / 127 key overlap, reroute, shared pitch, arp, receiver audio PASS
+44100 / 512 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+44100 / 512 key overlap, reroute, shared pitch, arp, receiver audio PASS
+48000 / 127 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+48000 / 127 key overlap, reroute, shared pitch, arp, receiver audio PASS
+48000 / 512 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+48000 / 512 key overlap, reroute, shared pitch, arp, receiver audio PASS
+96000 / 127 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+96000 / 127 key overlap, reroute, shared pitch, arp, receiver audio PASS
+96000 / 512 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+96000 / 512 key overlap, reroute, shared pitch, arp, receiver audio PASS
+Underpass / 127 8 balanced notes PASS
+Underpass / 512 8 balanced notes PASS
+Afterglow / 127 17 balanced notes PASS
+Afterglow / 512 17 balanced notes PASS
+44100 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+48000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+96000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+44100 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+48000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+96000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored
+7 bit received 9 cents. Captured CC matches direct dial setting PASS
+14 bit received 1 cent. Captured CC matches direct dial setting PASS
+7 bit Bells -20.01 LUFS -9.36 dBTP
+14 bit Bells -20.0 LUFS -9.78 dBTP
+Blind test audio SHA-256 214e54f012c3eb9b34c4beeb2667f31a6c972351c6199abd100acd49647a601c
+7 bit Beat -20.01 LUFS -7.25 dBTP
+14 bit Beat -20.01 LUFS -7.21 dBTP
+Blind test audio SHA-256 f39efa0420423611a388d395ff9a916234d37d034017537118409a5baf5fa81a
+Beat PCM16 blind file and loudness PASS [(-20.01, -7.25), (-20.01, -7.21)]
+Bells PCM16 blind file and loudness PASS [(-20.01, -9.36), (-20.0, -9.78)]
+Archive preset and CC MIDI replay at 256 frames within PCM16 rounding PASS

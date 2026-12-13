@@ -46,7 +46,7 @@ Setting,Manual control,Status,Source,Scope or difference
 4.5,Restore Stolen Voices on Note-Off,Available,MixPanel.h,Recall options. Physical steal comparison open
 4.6,Tuning Scale Select,Available,Tuning.h,Protected 0 plus 32 user scales. MTS import and RPN 3. Shared tuning saved with project
 4.7,Sequence Random Repeat,Available,Arpeggiator.h,Random can avoid adjacent duplicate pitches and equivalent chords
-4.8,MIDI OUT Filter - Panel Knobs,Missing,Plugin.cpp,No outgoing knob data or output filter
+4.8,MIDI OUT Filter - Panel Knobs,Available,PanelCC.h,Off or 7-bit or 14-bit. Eleven continuous controls plus mapped switches. Off versus On by default
 4.9,MIDI OUT Filter - Pitch/Mod Wheels,Available,MidiNoteOut.h,Send wheels forwards pitch bend and CC1 as VST3 events. Opt in versus default on
 4.10,MIDI OUT Filter – Keys,Available,MidiNoteOut.h,Send keys filters live note output. Opt in versus default on
 5.1,ARP/SEQ CV OUT Mirrors KB CV,Available,Engine.h,Keys to steps or Follow active mirrors pitch gate and velocity at idle

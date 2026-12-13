@@ -284,13 +284,19 @@ State::ParameterLayout parameters() {
       ParameterID{"sendProgram", 32}, "Send program changes", false));
   result.add(std::make_unique<AudioParameterChoice>(
       ParameterID{"tuningTable", 33}, "Tuning table", tuningNames(), 0));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"sendPanel", 34}, "Panel CC output", sendPanelModes, 0));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"readPanel", 34}, "Panel CC input", readPanelModes, 0));
   return result;
 }
+#include "PanelCC.h"
 #include "TonePair.h"
 class Instrument final : public AudioProcessor {
 public:
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
+  PanelCC panelCC{state};
   TonePair pair;
   std::atomic<float> *outputPPQN = state.getRawParameterValue("outputPPQN");
   std::atomic<float> *clockAlways = state.getRawParameterValue("clockAlways");
@@ -497,6 +503,7 @@ public:
     seenState = stateGeneration.load();
     waitingProgram = -1;
     incomingSlot.store(-1);
+    panelCC.reset();
     tunings.reset();
     output.restarting = true;
     output.events.ensureSize(2048 * 9);
@@ -547,7 +554,8 @@ public:
         // Loading a pre-0.38 preset must also close both MIDI sends.
         for (String id : {"linkCutoff", "filterNoiseOut", "extendAux", "cvMirror",
                           "sendChannel", "sendKeys", "sendPattern", "velocityCurve",
-                          "sendWheels", "sendProgram", "tuningTable"}) {
+                          "sendWheels", "sendProgram", "tuningTable",
+                          "sendPanel", "readPanel"}) {
           if (!tree.getChildWithProperty("id", id).isValid())
             tree.appendChild(ValueTree("PARAM", {{"id", id}, {"value", 0.f}}),
                              nullptr);
@@ -628,6 +636,8 @@ public:
       return;
     }
     auto &e = *engine;
+    const unsigned panelInput = panelCC.ingest(
+        midi, int(inputChannel->load()), stateGeneration.load());
     tunings.sync(e, selectedTable());
     e.utilityOversampling = oversampling->load() > .5f;
     for (int i = 0; i < 6; ++i)
@@ -825,6 +835,7 @@ public:
     output.begin(1 + int(sendChannel->load()), sendKeys->load() > .5f,
                  sendPattern->load() > .5f, sendWheels->load() > .5f,
                  listening != channel);
+    panelCC.send(*this, panelInput, incomingSlot.load() >= 0);
     if (listening != channel) {
       // A note-off on the old channel will no longer arrive. Release key
       // ownership without a panic that would suspend independent patterns.
@@ -907,6 +918,8 @@ public:
             (!listening || (event.data[0] & 15) + 1 == listening)) {
           render(std::clamp(event.samplePosition, 0, buffer.getNumSamples()));
           setCurrentProgram(event.data[1]);
+          if (incomingSlot.load() >= 0)
+            panelCC.acceptProgram(int(pattern->load()));
           selectPattern();
         }
         continue;

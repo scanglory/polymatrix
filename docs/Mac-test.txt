@@ -1,4 +1,8 @@
-Bentriarch 0.41.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.42.0 | Apple Silicon Mac | Pre-beta development test
+
+In I/O select Send 7 bit or Send 14 bit under Panel CC on a source. On a second instance select the matching Read setting and route MIDI one way from the source. Set the receiving MIDI IN (CV page) to All or the source output channel. Play the second instrument and move Osc 2 tune or Delay time on the source. Both settings start off. Enabling a send captures the current positions silently. Turn a knob to send its next position. In 14-bit mode the host needs to deliver both parts.
+
+Read follows the 11 continuous controls on the Matriarch MIDI chart. Send also transmits supported panel switches. The main filter cutoff has no knob CC on that chart. CC positions update once per host block. Input is opt-in because other instruments can use the same controller numbers for different functions.
 
 In Mix, choose a user table from 1 to 32 before pressing Load .syx. Select a single MIDI Tuning Standard dump to replace that table. A single-note file changes only the listed keys. Slot 0 always stores equal temperament. Reset clears the chosen table and live octave offsets. Save a copy of the project before replacing a custom tuning. Loading a project or full preset restores its own tuning bank.
 

@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.41.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.42.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -292,3 +292,26 @@ build/qa/venv/bin/python scale_beat.py "$plugin" --replay
 ```
 
 [Engine tests](../tuning_test.cpp) cover the formats, protected slots, masks, malformed data, four voices and glide. [Editor tests](../SequenceCheck.h) load the octave file through the same import function as the button and save a Glass preset. [Host tests](../TuningCheck.h) measure A4 before and during a live retune and after restoring state at three rates and two buffer sizes. In the local Pedalboard test a live SysEx attempt left the pitch at 440 Hz. The JUCE host passed it. [Neutral](../scale_beat.py) independently verifies stored tuning through Pedalboard and checks both blind files plus archive playback. [Evidence](../evidence/scales.txt)
+
+## Panel controller messages
+
+In I/O, select Send 7 bit or Send 14 bit on the source. Match it with Read on a receiver. Both start off. Choose the output channel in I/O and the listening channel in CV. Route MIDI in one direction. The send takes a silent baseline on enable, channel change, resolution change and project recall. Movement on the editor or automation transmits changed positions. Host support for VST3 controller events varies.
+
+The [Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) lists the filter in section 4.8, controller numbers on pp. 74–75 and output precision in the global parameter list. The [mapping](../PanelCC.h) encodes normalized panel travel. Knob tapers and endpoints are Bentriarch's own. Control position is sampled once per host block, with the final received value applied to the whole block. Received positions are excluded from that block's send. In 14-bit mode send the coarse controller first, then the fine controller. Read keeps the most recent halves per channel and waits for both before applying the first value.
+
+| Continuous knobs in both directions | Coarse CC | Fine CC |
+|---|---|---|
+| Main modulation rate, glide, arp rate, noise high pass | 3, 5, 8, 9 | 35, 37, 40, 41 |
+| Delay time and spacing, swing, arp gate | 12–15 | 44–47 |
+| Oscillator 2, 3 and 4 tuning | 16–18 | 48–50 |
+
+The output also sends glide enabled, Hold and Run (65, 69, 73), oscillator ranges (74–77), master and follower sync (80–83), glide type, gated glide and legato (85–87), ping pong and delay sync (88–89), square polarity (90), arp mode, order and range or bank (91–93), voice mode and multi-trigger (94–95). The extra 32-foot oscillator range is omitted. CC84 note ties and CC105 keyboard octave are outside this mapping. Send wheels still controls CC1 separately. Read only changes the continuous knobs, so incoming switches cannot arm recording.
+
+```sh
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" panel-cc
+build/qa/venv/bin/python test_panel_receive.py "$plugin"
+build/qa/venv/bin/python panel_beat.py "$plugin"
+build/qa/venv/bin/python panel_beat.py "$plugin" --replay
+```
+
+[Host checks](../PanelCheck.h) compare real VST3 messages and two linked instances against direct automation. [Independent reception](../test_panel_receive.py) checks all 11 knob positions on channels 1 and 16. [Fine](../panel_beat.py) records CC16 at 64 for the coarse pass and adds CC48 at 6 for the fine pass. At a ±1200-cent span the two positions round to +9 and +1 cents. Both are checked against direct parameter input and replayed from the archive. [Results](../evidence/panel-cc.txt)

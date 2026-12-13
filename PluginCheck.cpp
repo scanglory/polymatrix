@@ -13,6 +13,7 @@ void check(bool pass, const char *label) {
 #include "MidiOutCheck.h"
 #include "ProgramCheck.h"
 #include "TuningCheck.h"
+#include "PanelCheck.h"
 #include "TrapCheck.h"
 void checkSequenceEditor();
 void tuningSeed(AudioPluginFormatManager &, const PluginDescription &);
@@ -122,6 +123,10 @@ int main(int argc, char **argv) try {
   if (argc == 3 && String(argv[2]) == "velocity-seeds") {
     velocitySeeds(manager, *list[0],
                   File::getCurrentWorkingDirectory().getChildFile(argv[1]));
+    return 0;
+  }
+  if (argc == 3 && String(argv[2]) == "panel-cc") {
+    panelCheck(manager, *list[0]);
     return 0;
   }
   if (argc == 3 && String(argv[2]) == "tuning") {

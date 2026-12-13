@@ -100,7 +100,10 @@ StringArray sendChannels() {
     result.add("Channel "+String(i));
   return result;
 }
+const StringArray sendPanelModes{"Send off", "Send 7 bit", "Send 14 bit"};
+const StringArray readPanelModes{"Read off", "Read 7 bit", "Read 14 bit"};
 struct JackPanel final : Component {
+  ComboBox sendPanel, readPanel;
   ComboBox send;
   ToggleButton receivePC{"Receive programs"}, sendPC{"Send programs"};
   State::ButtonAttachment receiveLink, programLink;
@@ -117,6 +120,14 @@ struct JackPanel final : Component {
         notesLink(s, "sendKeys", notes), stepsLink(s, "sendPattern", steps),
         wheelsLink(s, "sendWheels", wheels),
         alwaysLink(s, "clockAlways", always), lockLink(s, "keyGrid", locked) {
+    addAndMakeVisible(sendPanel);
+    addAndMakeVisible(readPanel);
+    sendPanel.setTitle("Send mapped panel controls as MIDI CC");
+    readPanel.setTitle("Read continuous panel knobs from MIDI CC");
+    sendPanel.addItemList(sendPanelModes, 1);
+    readPanel.addItemList(readPanelModes, 1);
+    links.push_back(std::make_unique<State::ComboBoxAttachment>(s,"sendPanel",sendPanel));
+    links.push_back(std::make_unique<State::ComboBoxAttachment>(s,"readPanel",readPanel));
     addAndMakeVisible(receivePC);
     addAndMakeVisible(sendPC);
     receivePC.setTitle("Select saved sequences from host programs");
@@ -147,8 +158,10 @@ struct JackPanel final : Component {
     }
   }
   void resized() override {
-    receivePC.setBounds(522, 209, 193, 30);
-    sendPC.setBounds(721, 209, 195, 30);
+    sendPanel.setBounds(332, 209, 128, 30);
+    readPanel.setBounds(467, 209, 128, 30);
+    receivePC.setBounds(603, 209, 172, 30);
+    sendPC.setBounds(777, 209, 156, 30);
     send.setBounds(352, 246, 155, 30);
     notes.setBounds(522, 246, 115, 30);
     steps.setBounds(643, 246, 147, 30);
@@ -187,7 +200,7 @@ struct JackPanel final : Component {
     faceplate(g, {237, 201, 701, 85});
     g.setColour(gold);
     g.setFont(FontOptions(14, Font::bold));
-    g.drawText("SEQUENCES   /   PROGRAMS 1-12", 245, 209, 261, 30,
+    g.drawText("PANEL CC", 242, 209, 89, 30,
                Justification::centred);
     g.drawText("MIDI OUT", 245, 246, 102, 30, Justification::centred);
     g.drawText("CLOCK OUT", 0, 151, 235, 23, Justification::centred);

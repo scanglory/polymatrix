@@ -105,6 +105,40 @@ void checkSequenceEditor() {
     require(sent==1);
     std::cout<<"Native MIDI PC 1-12, offset 67, channel, out-of-range, recording lock and panel send PASS"<<std::endl;
   }
+  {
+    Instrument link;
+    link.prepareToPlay(48000,128);
+    Editor ui(link);
+    auto &io=ui.jackPanel;
+    require(io.sendPanel.getSelectedId()==1 && io.readPanel.getSelectedId()==1);
+    for(int i=1;i<=3;i++){
+      io.sendPanel.setSelectedId(i,sendNotificationSync);
+      io.readPanel.setSelectedId(i,sendNotificationSync);
+      require(link.panelCC.transmit->load()==i-1 && link.panelCC.receive->load()==i-1);
+    }
+    AudioBuffer<float> audio(2,128);
+    MidiBuffer midi;
+    auto control=[&](int ch,int cc,int value){
+      audio.clear();
+      midi.addEvent(MidiMessage::controllerEvent(ch,cc,value),0);
+      link.processBlock(audio,midi);
+      require(midi.isEmpty());
+    };
+    auto param=link.state.getParameter("timeMs");
+    float v=param->getValue();
+    control(2,12,90);
+    control(1,44,13);
+    require(param->getValue()==v);
+    control(2,44,30);
+    require(std::abs(param->getValue()-(90*128+30)/16383.f)<1.e-6);
+    control(1,12,11);
+    require(std::abs(param->getValue()-(11*128+13)/16383.f)<1.e-6);
+    io.readPanel.setSelectedId(1,sendNotificationSync);
+    control(2,12,0);
+    control(2,44,0);
+    require(std::abs(param->getValue()-(11*128+13)/16383.f)<1.e-6);
+    std::cout<<"Panel UI, split 14-bit pairs by channel, reverse order, input disable PASS"<<std::endl;
+  }
   Instrument processor;
   processor.prepareToPlay(48000, 512);
   Editor editor(processor);
