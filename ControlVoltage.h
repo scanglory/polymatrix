@@ -74,7 +74,12 @@ struct ControlVoltage {
     float amount = 0;
   };
   std::array<Utility, 6> atten{};
+  std::array<int, 6> audio{};
   std::array<int, 2> trigger{};
+  bool firstUsed() const noexcept {
+    return audio[0] != 0 || atten[0].target != open || trigger[0] == utility1 ||
+           trigger[1] == utility1;
+  }
   std::array<float, 6> output{};
   std::array<float, targetCount> values{};
   std::array<bool, targetCount> patched{};
@@ -82,14 +87,13 @@ struct ControlVoltage {
   void process(const Inputs &in, float alpha) noexcept {
     std::array<float, targetCount> sum{};
     patched.fill(false);
-    bool firstUsed = atten[0].target != open || trigger[0] == utility1 ||
-                     trigger[1] == utility1;
+
     for (int i = 0; i < 6; i++) {
       auto &u = atten[i];
       float amount =
           std::clamp(u.amount + (u.cv == dc ? 0.f : in[u.cv]), -1.f, 1.f);
       output[i] = in[u.source] * amount;
-      if (i == 1 && !firstUsed)
+      if (i == 1 && !firstUsed())
         output[i] += output[0];
       if (u.target != open) {
         sum[u.target] += output[i];

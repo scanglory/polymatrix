@@ -1,8 +1,14 @@
-# Matriarch functionality audit · Bentriarch VST3 0.24.0
+# Matriarch functionality audit · Bentriarch VST3 0.25.0
 
 **99% goal unmet.** The [task inventory](matriarch-controls.csv) has 66 available and two partial tasks. Strict coverage is 66/68 (97.1%). These figures describe this checklist only. Each row has equal weight. For example, four independent level controls count as one task, as does recording a polyphonic sequence.
 
 I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) with the [verified reference hash](REFERENCE.md), and inspected the VST3 parameters, editor, MIDI path and DSP. Page numbers refer to printed pages. Available means a player can perform the stated task. Partial means limited range, coupled controls, a workaround, or unresolved behavior. Missing includes engine-only controls, even when the command-line instrument supports them. FL Studio features earn no credit. This first inventory groups related actions and excludes physical connectors as hardware, servicing and global setup. It does not certify the complete instrument or measure how closely it sounds like a Matriarch.
+
+## What changed in 0.25
+
+Each of three attenuators and three additional utility rows can drive one audio input alongside one CV destination. Selecting any output or trigger on attenuator 1 disconnects its normal feed into 2. Multiple rows sum into a destination. These extend tasks already counted under patching. See the [jack inventory](matriarch-jacks.csv) and [host tests](TESTING.md).
+
+The audio branch uses oscillator samples averaged across the preceding frame, a 7 Hz DC blocker per audio destination, 4 ms gain smoothing and a fade when replacing a normal input. Audio-rate multiplication runs at the host sample rate. High sidebands can alias. The CV branch retains DC and its earlier control smoothing. Audio sums are clamped at ±2 before DC removal. This digital sum is a software extension. The routing still has no arbitrary audio feedback graph, physical voltage calibration or emulation of electrical loading.
 
 ## What changed in 0.24
 
@@ -82,7 +88,7 @@ Sixteen more tasks are accessible in Flow. This counts host tempo divisions for 
 
 - [Packaged VST3](../evidence/package-check.txt) passed discovery, audio recall and buffer sweeps at 44.1, 48 and 96 kHz. At 48 kHz, changing each of 26 Sound controls individually changed the render. That checks responsiveness. It does not verify the hardware range, taper or timbre.
 - [Shared patch panel](../evidence/play.txt) passed cable editing in the standalone. The native editor test checks 72 empty routes. The host test checks one signed route and sample-identical recall. A six-by-twelve control matrix cannot substitute for the instrument's 90 inputs, outputs and mult points.
-- [Migration tests](../evidence/plugin.txt) restored an edited 0.11 VST3 state into 0.24 after setting Drone. The audio matched sample for sample at all three test rates. This was a JUCE host test using the old binary. No FLP was opened.
+- [Migration tests](../evidence/plugin.txt) restored an edited 0.11 VST3 state into 0.25 after setting Drone. The audio matched sample for sample at all three test rates. This was a JUCE host test using the old binary. No FLP was opened.
 - FL Studio on the target Mac, a physical MIDI controller and controlled hardware audio comparison remain untested.
 
 ## Remaining evidence for the 99% target

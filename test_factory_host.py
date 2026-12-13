@@ -8,7 +8,7 @@ from pedalboard import load_plugin
 plugin = Path(sys.argv[1]).resolve()
 folder = plugin.parent/"Factory sounds"
 presets = sorted(folder.glob("*.vstpreset"))
-assert len(presets)==17 and len(list(folder.glob("*.mid")))==17
+assert len(presets)==18 and len(list(folder.glob("*.mid")))==18
 for path in presets:
     p = load_plugin(str(plugin))
     p.load_preset(str(path))
@@ -28,4 +28,4 @@ for path in presets:
     assert .001 < peak < 1 and rms>.0001, path
     print(f"{path.stem}: peak {peak:.5f}, RMS {rms:.5f}",flush=True)
     del p
-print("17 VST3 presets and MIDI pairs loaded and sounded in Pedalboard PASS")
+print("18 VST3 presets and MIDI pairs loaded and sounded in Pedalboard PASS")

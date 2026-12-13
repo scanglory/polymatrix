@@ -40,6 +40,9 @@ grep 'tests passed, 0 tests failed' "$scratch/steinberg.log"
 grep '^SUCCESS' "$scratch/pluginval.log"
 python3 reference_clips.py
 "$python" voice_capture.py "$scratch/voices" --plugin "$plugin" --out "$scratch/voices.csv" | tee "$scratch/voices.log"
+"$python" test_release_windows.py
+"$python" release_windows.py "$scratch/voices" "$scratch/releases.csv" --check | tee "$scratch/releases.log"
+cp "$scratch/releases.csv" evidence/release-windows.csv
 "$python" test_performance_host.py "$plugin" | tee "$scratch/performance.log"
 "$python" test_delay_host.py "$plugin" | tee "$scratch/delay.log"
 cp "$scratch/delay.log" evidence/delay-host.txt
@@ -60,7 +63,10 @@ cp "$scratch/voices.csv" evidence/voice-windows.csv
   grep -E '^(Random seed|Strictness level|Bentriarch:|SUCCESS)' "$scratch/pluginval.log"
   echo 'Spotify Pedalboard 0.9.26, 48 kHz solo renders'
   tail -1 "$scratch/voices.log"
+  cat "$scratch/releases.log"
   cat "$scratch/performance.log"
 } >evidence/independent-hosts.txt
 "$python" test_mixer_sweep.py "$plugin" | tee "$scratch/mixer-sweep.log"
 cp build/mixer-sweep/software.csv evidence/mixer-sweep.csv
+"$python" test_utility_audio.py "$plugin" | tee "$scratch/utility-audio.log"
+cp "$scratch/utility-audio.log" evidence/utility-audio.txt

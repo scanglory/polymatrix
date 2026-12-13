@@ -1,0 +1,33 @@
+"""Compare the previous public development bank with a new plugin binary."""
+from pathlib import Path
+import sys
+
+import mido
+import numpy as np
+from pedalboard import load_plugin
+
+old, new = (Path(x).resolve() for x in sys.argv[1:])
+presets = sorted((old.parent/"Factory sounds").glob("*.vstpreset"))
+assert len(presets) == 17
+for preset in presets:
+    events = []
+    t = 0.
+    for message in mido.MidiFile(preset.with_suffix(".mid")):
+        t += message.time
+        if t >= 6:
+            break
+        if not message.is_meta:
+            events.append((bytes(message.bytes()), t))
+    a, b = load_plugin(str(old)), load_plugin(str(new))
+    a.load_preset(str(preset))
+    # Deliberately start the new instance with live patches on all six rows.
+    for name in b.parameters:
+        if name.endswith("_audio_out"):
+            setattr(b, name, "VCA 2")
+    b.load_preset(str(preset))
+    names = [name for name in b.parameters if name.endswith("_audio_out")]
+    assert len(names) == 6 and all(getattr(b, name) == "Off" for name in names)
+    x, y = [p(events, duration=6., sample_rate=48000, buffer_size=127) for p in (a, b)]
+    assert np.std(x) > .0001 and np.array_equal(x, y), preset
+    print(preset.stem, "six seconds sample-identical PASS", flush=True)
+print("All 17 presets from 0.24 restored with all six new audio outputs off")

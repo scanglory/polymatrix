@@ -216,6 +216,10 @@ State::ParameterLayout parameters() {
         "Osc " + String(i + 1) + " PWM source", pwmChoices, 0));
   result.add(std::make_unique<AudioParameterFloat>(
       ParameterID{"toneAB", 17}, "Tone A to B", 0.f, 100.f, 0.f));
+  for (int i = 0; i < 6; ++i)
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{utilityAudioId(i), 18}, utilityAudioName(i),
+        utilityAudioChoices, 0));
   return result;
 }
 #include "TonePair.h"
@@ -252,6 +256,7 @@ public:
   std::array<std::atomic<float> *, 16> fx{};
   std::array<std::atomic<float> *, 7> jacks{};
   std::array<std::atomic<float> *, 16> signals{};
+  std::array<std::atomic<float> *, 6> utilityAudio{};
   std::array<std::atomic<float> *, 14> utilities{};
   std::array<std::atomic<float> *, 7> mix{};
   std::array<std::atomic<float> *, 5> pulseOptions{};
@@ -269,6 +274,9 @@ public:
                 .withOutput("VCF 1 + 2", AudioChannelSet::stereo(), false)
                 .withOutput("Mixer", AudioChannelSet::stereo(), false)
                 .withOutput("Pre-volume", AudioChannelSet::stereo(), false)) {
+    jassert(utilityAudioChoices.size() == UtilityAudio::count);
+    for (int i = 0; i < 6; ++i)
+      utilityAudio[i] = state.getRawParameterValue(utilityAudioId(i));
     pulseOptions[0] = state.getRawParameterValue("offsetPulses");
     for (int i = 0; i < 4; i++)
       pulseOptions[1 + i] = state.getRawParameterValue(osc(i) + "PWMSource");
@@ -421,6 +429,8 @@ public:
       return;
     }
     auto &e = *engine;
+    for (int i = 0; i < 6; ++i)
+      e.cv.audio[i] = int(utilityAudio[i]->load());
     const float t = pair.fraction(tone->load());
     Rack::Values target{};
     for (int i = 0; i < 16; i++)

@@ -11,18 +11,18 @@ from scipy.io import wavfile
 CASES = {
     "Duo": ("Duo", "Duo", "Reset", 0, [48, 55, 63, 60],
             [(1, "AA--"), (1.5, "AABB"), (2, "CCBB"), (3.5, "--BB"),
-             (4.5, "----"), (5, "----"), (6, "DD--")]),
+             (4.5, "----"), (5, "----"), (6, "DD--"), (7, "----")]),
     "DuoRecall": ("Duo", "Duo", "Reset + recall", 0, [48, 55, 63, 60],
                   [(1, "AA--"), (1.5, "AABB"), (2, "CCBB"), (3.5, "AABB"),
-                   (4.5, "AA--"), (5, "----"), (6, "DD--")]),
+                   (4.5, "AA--"), (5, "----"), (6, "DD--"), (7, "----")]),
     "Four": ("Four", "Four notes", "Reset", 0, [48, 55, 63, 70, 77, 60],
              [(1, "A---"), (1.5, "AB--"), (2, "ABC-"), (2.5, "ABCD"),
               (3, "EBCD"), (4, "E-CD"), (4.5, "--CD"), (5, "--C-"),
-              (5.5, "----"), (7, "F---")]),
+              (5.5, "----"), (6, "----"), (7, "F---"), (8, "----")]),
     "FourRecall": ("Four", "Four notes", "Reset + recall", 0, [48, 55, 63, 70, 77, 60],
                    [(1, "A---"), (1.5, "AB--"), (2, "ABC-"), (2.5, "ABCD"),
                     (3, "EBCD"), (4, "EACD"), (4.5, "-ACD"), (5, "-AC-"),
-                    (5.5, "-A--"), (7, "F---")]),
+                    (5.5, "-A--"), (6, "----"), (7, "F---"), (8, "----")]),
 }
 for i, (third, fifth, sixth, seventh, last) in enumerate([
     ("E-CD", "--CD", "--C-", "----", "--BB"),
@@ -34,7 +34,7 @@ for i, (third, fifth, sixth, seventh, last) in enumerate([
         "Pairs", "Four notes", "Reset", i+1, [48, 55, 60, 64, 72],
         [(1, "AAAA"), (1.5, "AABB"), (2, "AACB"), (2.5, "ABCD"), (3, "EBCD"),
          (4, third), (4.5, fifth), (5, sixth), (5.5, seventh), (6.5, "----"),
-         (7.5, "AAAA"), (8, "AABB"), (9, last)])
+         (7.5, "AAAA"), (8, "AABB"), (9, last), (10, "----")])
 
 
 def render(bundle, folder):

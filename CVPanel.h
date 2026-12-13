@@ -59,7 +59,16 @@ StringArray signalOptions(int i) {
                          "Step clock", "Expression"});
   return a;
 }
+const StringArray utilityAudioChoices{
+    "Off",   "Mixer 1", "Mixer 2", "Mixer 3", "Mixer 4", "Noise",
+    "VCF 1", "VCF 2",   "VCA 1",   "VCA 2",   "Delay 1", "Delay 2"};
+String utilityAudioId(int i) { return "utilityAudio" + String(i + 1); }
+String utilityAudioName(int i) {
+  return String(i < 3 ? "Attenuator " : "Route ") + String(i % 3 + 1) +
+         " audio out";
+}
 struct CVPanel final : Component {
+  std::array<ComboBox, 6> audio;
   std::array<ComboBox, 14> menus;
   std::array<Slider, 6> amount;
   std::array<ComboBox, 16> signal;
@@ -72,6 +81,8 @@ struct CVPanel final : Component {
       signal[i].setVisible(more && (i < 4 || i % 4 != 3));
     for (int i = 0; i < 6; i++)
       amount[i].setVisible((i >= 3) == more);
+    for (int i = 0; i < 6; ++i)
+      audio[i].setVisible((i >= 3) == more);
     repaint();
   }
   std::vector<std::unique_ptr<State::SliderAttachment>> sliders;
@@ -112,6 +123,15 @@ struct CVPanel final : Component {
         m.onChange = [this] { repaint(); };
       }
     }
+    for (int i = 0; i < 6; ++i) {
+      auto &box = audio[i];
+      addAndMakeVisible(box);
+      box.setTitle(utilityAudioName(i));
+      box.addItemList(utilityAudioChoices, 1);
+      combos.push_back(std::make_unique<State::ComboBoxAttachment>(
+          s, utilityAudioId(i), box));
+      box.onChange = [this] { repaint(); };
+    }
     showRoutes(false);
   }
   void resized() override {
@@ -122,12 +142,14 @@ struct CVPanel final : Component {
     menus[1].setBounds(19, 171, 179, 34);
     for (int i = 0; i < 3; i++) {
       int j = 2 + i * 4, y = 54 + i * 64;
-      menus[j].setBounds(270, y, 149, 33);
-      menus[j + 1].setBounds(431, y, 149, 33);
-      amount[i].setBounds(590, y - 14, 147, 60);
-      menus[j + 2].setBounds(753, y, 166, 33);
+      menus[j].setBounds(257, y, 137, 33);
+      menus[j + 1].setBounds(400, y, 137, 33);
+      amount[i].setBounds(540, y - 14, 122, 60);
+      menus[j + 2].setBounds(666, y, 128, 33);
       for (int k = 0; k < 3; k++)
         signal[4 + 4 * i + k].setBounds(menus[j + k].getBounds());
+      audio[i].setBounds(800, y, 128, 33);
+      audio[i + 3].setBounds(audio[i].getBounds());
       amount[i + 3].setBounds(amount[i].getBounds());
     }
   }
@@ -152,20 +174,21 @@ struct CVPanel final : Component {
       label(menus[1].getSelectedId() == 4 ? "Amp loop" : "", 0, 205, 217, mint);
       label("Self-patch end to loop", 0, 248, 217, mint);
     }
-    label("INPUT", 270, 10, 149, gold);
-    label("GAIN CV", 431, 10, 149, gold);
-    label("AMOUNT", 590, 10, 147, gold);
-    label("OUTPUT", 753, 10, 166, gold);
+    label("INPUT", 257, 10, 137, gold);
+    label("GAIN CV", 400, 10, 137, gold);
+    label("AMOUNT", 540, 10, 122, gold);
+    label("CV OUT", 666, 10, 128, gold);
+    label("AUDIO OUT", 800, 10, 128, mint);
     for (int i = 0; i < 3; i++)
-      label(String(i + 1), 229, 59 + 64 * i, 39, gold);
+      label(String(i + 1), 227, 59 + 64 * i, 29, gold);
     if (more) {
-      label("Routes add to the three attenuators", 238, 248, 355, mint);
+      label("Audio replaces the selected input", 238, 248, 355, mint);
       return;
     }
-    bool sum = menus[4].getSelectedId() == 1 && menus[0].getSelectedId() != 9 &&
-               menus[1].getSelectedId() != 9;
+    bool sum = audio[0].getSelectedId() == 1 && menus[4].getSelectedId() == 1 &&
+               menus[0].getSelectedId() != 9 && menus[1].getSelectedId() != 9;
     label(sum ? "Attenuator 1 feeds 2" : "Attenuator 1 independent", 234, 248,
           252, mint);
-    label("DC supplies a constant level", 501, 248, 245, ink);
+    label("Audio replaces input", 501, 248, 245, ink);
   }
 };

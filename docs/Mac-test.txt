@@ -1,4 +1,4 @@
-Bentriarch 0.24.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.25.0 | Apple Silicon Mac | Private development test
 
 Choose a factory sound directly above the main knobs. For the trap demo, try Weight 808, Glass dark echo or Steps in motion. Play a chord for Steps. The 808 MIDI starts with two bars of silence in the After Hours versions.
 
@@ -8,7 +8,11 @@ Try After Hours 808 on A and Weight 808 on B. Return to A and automate Tone A to
 
 Tone-808.wav plays the original phrase, then at 3.75 seconds repeats it with a one-bar sweep toward Weight 808 with its cutoff raised to 2060 Hz. Tone-ABX.html tests the same two loudness-matched software clips.
 
-The Factory sounds folder has 17 standard VST3 presets with matching MIDI files. Use the MIDI in your DAW at 128 BPM, or 144 BPM for Night Shift. If your host can open .vstpreset files, load them on a fresh instance. They recall full plugin state, including empty sequence slots. Host import support varies.
+Glass-Alloy.wav starts with Glass and switches to Glass Alloy at 3.75 seconds. The two software clips use identical MIDI at 128 BPM. Alloy-ABX.html runs the blind comparison. Open Glass Alloy in the factory menu and click CV. The first attenuator multiplies oscillators 2 and 3. The second shapes oscillator 3 with the filter envelope. Switch both Audio Out selectors to Off to return to the original sound.
+
+Each attenuator and each row in More routes can feed CV Out and Audio Out together. Audio Out replaces the selected input, even at zero gain. Selecting the same destination sums the rows. Turn Audio Out off to restore the input. A cable on attenuator 1 breaks its automatic feed into 2. VCA and delay inputs can bypass parts of the normal signal path. Lower the monitor level before patching, particularly in Drone mode or when routing directly to delay.
+
+The Factory sounds folder has 18 standard VST3 presets with matching MIDI files. Use the MIDI in your DAW at 128 BPM, or 144 BPM for Night Shift. If your host can open .vstpreset files, load them on a fresh instance. They recall full plugin state, including empty sequence slots. Host import support varies.
 
 Mixer-and-tuning.wav compares two separate changes using the same MIDI with FX off. The 808 starts with Symmetric and repeats with Asymmetric at 3.75 s. The Dusk chords begin at 7.5 s and repeat at 15 s with 12 cents of note variance and 4 cents of drift. Mixer-ABX and Tuning-ABX are the two blind versions. All audio is software.
 

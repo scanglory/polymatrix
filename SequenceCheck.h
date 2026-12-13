@@ -11,6 +11,14 @@ void checkSequenceEditor() {
   auto &routes = editor.cvPanel;
   routes.page.setToggleState(true, sendNotificationSync);
   require(routes.signal[0].isVisible() && !routes.menus[0].isVisible());
+  require(routes.audio[3].isVisible() && !routes.audio[0].isVisible());
+  routes.audio[4].setSelectedId(UtilityAudio::filter1 + 1,
+                                sendNotificationSync);
+  routes.signal[8].setSelectedId(ControlVoltage::osc2 + 1,
+                                 sendNotificationSync);
+  routes.signal[9].setSelectedId(ControlVoltage::osc3 + 1,
+                                 sendNotificationSync);
+  require(processor.utilityAudio[4]->load() == UtilityAudio::filter1);
   routes.signal[0].setSelectedId(2, sendNotificationSync);
   routes.signal[4].setSelectedId(ControlVoltage::sampleHold + 1,
                                  sendNotificationSync);
@@ -27,6 +35,7 @@ void checkSequenceEditor() {
     stream->truncate();
     require(PNGImageFormat().writeImageToStream(image, *stream));
   }
+  routes.audio[4].setSelectedId(1, sendNotificationSync);
   routes.page.setToggleState(false, sendNotificationSync);
   require(!routes.signal[0].isVisible() && routes.menus[0].isVisible());
   editor.arpButton.setToggleState(true, sendNotificationSync);

@@ -1,12 +1,12 @@
 #pragma once
 #include "Arpeggiator.h"
-#include "ControlVoltage.h"
 #include "DelayClock.h"
 #include "Filter.h"
 #include "Matrix.h"
 #include "MixerModel.h"
 #include "Modulation.h"
 #include "StereoDelay.h"
+#include "UtilityAudio.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -21,6 +21,7 @@ struct Engine {
   Modulation mod;
   using CV = ControlVoltage;
   CV cv;
+  UtilityAudio audioBus;
   int modSync = 0, stepInput = 0, resetInput = 0, runInput = 0, arpDivision = 0;
   float expressionPedal = 0;
   bool clockHigh = false, runHigh = false;
@@ -330,6 +331,7 @@ struct Engine {
                        float(arp.clockGate()),
                        expressionPedal};
     cv.process(signals, first ? 1.f : alpha);
+    audioBus.process(cv, signals, alpha, tau * 7 * dt, first);
     for (int i = 0; i < 2; i++) {
       auto &eg = i == 0 ? contour : amp;
       int gate = cv.trigger[i];
@@ -438,7 +440,7 @@ struct Engine {
       priorJack[i] = id;
       lastJack[i] = y + jackFade[i];
       jackFade[i] *= 1 - alpha;
-      return lastJack[i];
+      return audioBus.feed(UtilityAudio::noise + i, lastJack[i]);
     };
     float blend = smooth(modelMix, asymmetric ? 1.f : 0.f);
     if (std::abs(blend - float(asymmetric)) < .00005f)
@@ -558,6 +560,7 @@ struct Engine {
       for (int i = 0; i < 4; i++) {
         int src = mixerSource[i];
         float value = src == 0 ? current[i] : src == 7 ? 0.f : input(src);
+        value = audioBus.feed(UtilityAudio::mixer1 + i, value);
         sum += value * level[i];
         colored += value * taperedLevel[i];
       }
@@ -629,9 +632,9 @@ struct Engine {
       float a = filter1.tick(in1, std::clamp(f, 20.f, ceiling), r, rate,
                              candidate, factor, mode != 2, wideFilter);
       float normal = mode == 0 ? a : x;
-      float in2 = active    ? select(2, normal, a)
-                  : jack[2] ? lastJack[2]
-                            : normal;
+      float in2 = active ? select(2, normal, a)
+                         : audioBus.feed(UtilityAudio::filter2,
+                                         jack[2] ? lastJack[2] : normal);
       float b = filter2.tick(in2, std::clamp(g, 20.f, ceiling), r2, rate,
                              candidate, factor, false, wideFilter);
       if (active)
@@ -678,6 +681,7 @@ struct Engine {
         feedback + linked * (1 - independent) + volts[CV::feedback2],
         delayCircuit, delayClock.synced && delayClock.source ? 3000.f : 780.f);
     delayTap = delayLine.taps();
+    audioBus.oscillator = oscTap;
     for (auto &v : oscTap)
       v *= amplitude;
     float gainOut = smooth(master, volume);

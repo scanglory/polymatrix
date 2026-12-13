@@ -1,4 +1,4 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.24,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.25,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
 Oscillator 1,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
 Oscillator 1,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
@@ -15,29 +15,29 @@ Oscillator 4,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitc
 Oscillator 4,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
 Oscillator 4,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
 Oscillator 4,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
-Mixer,Noise,In,Audio,Replaces noise,I/O source through Noise level,19-20
-Mixer,Osc 1,In,Audio,Replaces oscillator 1,Audio input selector,19-20
-Mixer,Osc 2,In,Audio,Replaces oscillator 2,Audio input selector,19-20
-Mixer,Osc 3,In,Audio,Replaces oscillator 3,Audio input selector,19-20
-Mixer,Osc 4,In,Audio,Replaces oscillator 4,Audio input selector,19-20
+Mixer,Noise,In,Audio,Replaces noise,I/O or utility through Noise level,19-20
+Mixer,Osc 1,In,Audio,Replaces oscillator 1,Audio input selector or utility override,19-20
+Mixer,Osc 2,In,Audio,Replaces oscillator 2,Audio input selector or utility override,19-20
+Mixer,Osc 3,In,Audio,Replaces oscillator 3,Audio input selector or utility override,19-20
+Mixer,Osc 4,In,Audio,Replaces oscillator 4,Audio input selector or utility override,19-20
 Mixer,Output,Out,Audio,Feeds filter section,Mixer bus and internal source,19-20
-Filter,VCF 1,In,Audio,Replaces mixer,I/O source override,23-24
+Filter,VCF 1,In,Audio,Replaces mixer,I/O or utility override,23-24
 Filter,VCF 1,Out,Audio,Filtered signal,Paired VCF bus and internal source,23-24
 Filter,Cutoff 1,In,CV,Adds to filter frequency,Independent CV cutoff,23-24
-VCA,VCA 1,In,Audio,Replaces filter path,I/O source override,30-31
+VCA,VCA 1,In,Audio,Replaces filter path,I/O or utility override,30-31
 VCA,VCA 1 CV,In,CV,Channel gain,Bipolar level trim or absolute Drone control,30-31
-Delay,Input 1,In,Audio,Replaces VCA 1,I/O source override,34-35
+Delay,Input 1,In,Audio,Replaces VCA 1,I/O or utility override,34-35
 Delay,Time 1,In,CV,Delay time,300 ms depth or synced steps or 33% bend,34-35
 Mult 1,Socket 1,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
 Mult 1,Socket 2,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
 Mult 1,Socket 3,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
 Mult 1,Socket 4,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
-Filter,VCF 2,In,Audio,Replaces mixer or VCF 1,I/O source override,23-24
+Filter,VCF 2,In,Audio,Replaces mixer or VCF 1,I/O or utility override,23-24
 Filter,VCF 2,Out,Audio,Filtered signal,Paired VCF bus and internal source,23-24
 Filter,Cutoff 2,In,CV,Adds to filter frequency,Independent CV cutoff,23-24
-VCA,VCA 2,In,Audio,Replaces filter path,I/O source override,30-31
+VCA,VCA 2,In,Audio,Replaces filter path,I/O or utility override,30-31
 VCA,VCA 2 CV,In,CV,Channel gain,Bipolar level trim or absolute Drone control,30-31
-Delay,Input 2,In,Audio,Replaces VCA 2,I/O source override,34-35
+Delay,Input 2,In,Audio,Replaces VCA 2,I/O or utility override,34-35
 Delay,Time 2,In,CV,Delay time,300 ms depth or synced steps or 33% bend,34-35
 Mult 2,Socket 1,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
 Mult 2,Socket 2,Parallel,Audio/CV,Shared passive node,Duplicate source selection on supported paths,40-44
@@ -59,13 +59,13 @@ Modulation,S/H,Out,CV,Held random values,Independent Sample & hold route,38-39
 Modulation,Wave,Out,CV,Selected shape,Main LFO source,38-39
 Attenuator 1,Input,In,Audio/CV,Signal or DC offset,DC or selected signal through utility,40-44
 Attenuator 1,CV,In,CV,Gain modulation,Additive bipolar gain CV,40-44
-Attenuator 1,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,Utility routing with 1 to 2 sum,40-44
+Attenuator 1,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,Concurrent audio and CV outputs with 1 to 2 normal,40-44
 Attenuator 2,Input,In,Audio/CV,Signal or DC offset,DC or selected signal through utility,40-44
 Attenuator 2,CV,In,CV,Gain modulation,Additive bipolar gain CV,40-44
-Attenuator 2,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,Utility routing with 1 to 2 sum,40-44
+Attenuator 2,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,Concurrent audio and CV outputs with 1 to 2 normal,40-44
 Attenuator 3,Input,In,Audio/CV,Signal or DC offset,DC or selected signal through utility,40-44
 Attenuator 3,CV,In,CV,Gain modulation,Additive bipolar gain CV,40-44
-Attenuator 3,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,Utility routing with 1 to 2 sum,40-44
+Attenuator 3,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,Concurrent audio and CV outputs with 1 to 2 normal,40-44
 Aux LFO,Rate,In,CV,Oscillation frequency,Rate destination via CV,43-44
 Aux LFO,Tri,Out,CV,Triangle,Simultaneous triangle and square routes,43-44
 Aux LFO,Square,Out,CV,Square,Simultaneous triangle and square routes,43-44

@@ -1,10 +1,18 @@
-# Bentriarch Sound Lab · PM0.24 · 2026-12-12
+# Bentriarch Sound Lab · PM0.25 · 2026-12-12
 
-## Bentriarch 0.24 · Apple Silicon
+## Bentriarch 0.25 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.24.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.25.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
+
+[Hear both bells in the beat](build/Alloy-Beat.wav) · [Blind full mix test](build/Alloy-Beat-ABX.html) · [Mix levels](evidence/alloy-beat.txt)
+
+[Listen to Glass and Glass Alloy](build/Glass-Alloy.wav) · [Blind bell comparison](build/Alloy-ABX.html) · [Routing panel](build/Routes.png) · [Measurements](evidence/alloy.txt)
+
+Select **Glass Alloy** and open **CV**. Attenuator 1 multiplies oscillator 2 by oscillator 3 and sends the result to Mixer 2. Attenuator 2 shapes oscillator 3 with the filter envelope and feeds Mixer 3. Switch both Audio Out menus to Off to hear the original Glass patch. The loudness-matched recording switches from Glass to Glass Alloy at 3.75 seconds.
+
+Each row in CV and More routes has separate CV Out and Audio Out menus. Choose one of four mixer channels, Noise, either filter, either VCA or either delay input. An audio connection replaces the selected input even at zero gain. Multiple rows assigned to the same input add together. Audio Out takes priority over Audio and I/O until disconnected. Direct delay inputs bypass the usual VCA gate and can keep sounding after note release.
 
 [Hear the Tone sweep](build/Tone-808.wav) · [Blind 808 test](build/Tone-ABX.html) · [Rendered measurements](evidence/tone.txt)
 
@@ -14,7 +22,7 @@ Tone moves cutoff and rack EQ frequency logarithmically. It blends resonance, sp
 
 [Listen to five matched pairs](build/Factory-Reel.wav) · [Track timings](evidence/factory-reel.txt) · [Sound browser](build/Sound.png) · [Preset tests](evidence/factory.txt) · [Future design priorities](docs/NEXT.md)
 
-Choose one of 17 factory patches or Initial saw. The built-in menu changes parameters without erasing recorded sequences. Switching patches disarms recording. The star marks a modified sound. To compare edits, select a sound on A, copy A to B and switch to B before editing. The host now saves both sides, the selected side, the Tone position and the shared sequences. The switch changes parameters without restarting the engine. Existing notes, delay tails and modulation phases can affect the first moments after a change.
+Choose one of 18 factory patches or Initial saw. The built-in menu changes parameters without erasing recorded sequences. Switching patches disarms recording. The star marks a modified sound. To compare edits, select a sound on A, copy A to B and switch to B before editing. The host now saves both sides, the selected side, the Tone position and the shared sequences. The switch changes parameters without restarting the engine. Existing notes, delay tails and modulation phases can affect the first moments after a change.
 
 The release includes a Factory sounds folder with matching MIDI and .vstpreset files. Try After Hours 808 and Weight 808 with the same bass MIDI. Their first note enters after two bars. Use 128 BPM for After Hours and 144 BPM for Night Shift. Steps and Steps in motion accept a held chord. A host-imported preset recalls full state including empty sequences, so use a fresh instance for those files.
 

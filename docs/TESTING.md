@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.24.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.25.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -23,9 +23,9 @@ The [native stress check](../evidence/width-stress.txt) automates extreme input 
 
 ## Factory sound checks
 
-The demo renderer and built-in menu use [one bank](../FactorySounds.h). The native editor check steps through 18 entries, tests A/B recovery after editing, and checks that an existing recorded step survives. During packaging, each demo exports a .vstpreset through the VST3 host interface. The test reads it back from disk into a new instance and renders the same first six seconds at 48 kHz. [Peak and RMS differences](../evidence/factory.txt) must stay below 0.0001 absolute peak and 0.00001 relative RMS. These limits admit small floating-point differences. This is a preset recall test. It does not compare a Matriarch against the software.
+The demo renderer and built-in menu use [one bank](../FactorySounds.h). The native editor check steps through 19 entries, tests A/B recovery after editing, and checks that an existing recorded step survives. During packaging, each demo exports a .vstpreset through the VST3 host interface. The test reads it back from disk into a new instance and renders the same first six seconds at 48 kHz. [Peak and RMS differences](../evidence/factory.txt) must stay below 0.0001 absolute peak and 0.00001 relative RMS. These limits admit small floating-point differences. This is a preset recall test. It does not compare a Matriarch against the software.
 
-After extraction, [Pedalboard](../evidence/factory-host.txt) independently loads all 17 distributed presets and plays the paired MIDI for six seconds at 127 frames per block. The test checks signal level, duration, stereo layout and finite samples. Importing a .vstpreset in FL Studio remains untested.
+After extraction, [Pedalboard](../evidence/factory-host.txt) independently loads all 18 distributed presets and plays the paired MIDI for six seconds at 127 frames per block. The test checks signal level, duration, stereo layout and finite samples. Importing a .vstpreset in FL Studio remains untested.
 
 The [37.5-second reel](../build/Factory-Reel.wav) uses the extracted plugin and MIDI pairs in Pedalboard. Rebuild with `build/qa/venv/bin/python factory_reel.py "/path/to/Bentriarch.vst3"` with the Factory sounds directory beside the plugin. Each pair uses the same MIDI and a constant gain per clip. The bass excerpt skips the initial two bars. [Cue sheet](../evidence/factory-reel.txt) lists integrated loudness and true peaks. The reel is separate from the release ZIP.
 
@@ -51,3 +51,30 @@ build/PluginCheck_artefacts/Release/PluginCheck build/BentriarchSynth_artefacts/
 ```
 
 The [three peak errors](../evidence/tone.txt) compare A with B turned down to 0% at 512 frames, B with A turned up to 100% at 127 frames, and a repeated 128-frame sweep with and without a host save cycle. The direct references use 128 frames. The two patches differ only in supported controls. Other pairs can retain different pitches, routing and envelope settings at the same Tone position. The test does not establish identical sweep timing across buffer sizes. The ABX file uses software on both sides.
+
+## Attenuated audio paths
+
+The [independent host test](../test_utility_audio.py) renders every destination, distributing the eleven tests across six rows. A 220 Hz signal must reach its intended side, and a route at zero gain must still break the original input. The test saves each patch and reloads it at a different buffer size. The [results](../evidence/utility-audio.txt) include polarity, summing cancellation, the 1 to 2 normal, disconnection by either type of output and the 220/660 Hz products of multiplying 220 Hz and 440 Hz sines. The latter tests run at 44.1, 48 and 96 kHz. This samples the combinations of rows and destinations.
+
+The [native transition test](../evidence/utility-transitions.txt) drives the CV and audio branches simultaneously. It checks steady DC rejection, input restoration and a rapid sequence of destination changes. Peak readings here are internal branch values before the instrument output gain.
+
+```sh
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror utility_audio_test.cpp -o build/utility_audio_test
+build/utility_audio_test
+build/qa/venv/bin/python test_utility_audio.py "/path/to/Bentriarch.vst3"
+build/qa/venv/bin/python test_utility_legacy.py "/path/to/0.24/Bentriarch.vst3" "/path/to/0.25/Bentriarch.vst3"
+```
+
+The [migration comparison](../evidence/utility-legacy.txt) requires the 0.24 Factory sounds folder next to its VST3. For each of its 17 presets the new processor starts with all six audio connections assigned to VCA 2. Loading the preset must disconnect them and match six seconds of the old plugin at 48 kHz and 127 frames per block.
+
+The [Glass comparison](../evidence/alloy.txt) uses the same MIDI and two software presets. The filter envelope also changes oscillator 3 gain in Glass Alloy, so the comparison includes both attenuator connections. The blind test measures whether a listener distinguishes these two sounds. It does not compare either sound with hardware.
+
+### Release timing
+
+The stable-note test includes the 6-second key-up in Four and FourRecall and all final note-offs. The [timing analyzer](../release_windows.py) checks the same 32 solo recordings for 54 transitions where the software expects a sounding oscillator to go silent. Run it on aligned solo WAVs with `build/qa/venv/bin/python release_windows.py /path/to/solos build/releases.csv`. Keep the leading and trailing silence. For hardware, review all rows including unexpected holds and recovered levels. Use the pitch analysis separately to check which note was present before and after the change.
+
+The [software measurements](../evidence/release-windows.csv) report the center of a 16 ms RMS window that falls below half of the previous note's RMS and stays there for 20 ms. A subsequent recovery within the analysis interval is flagged. The local reference must exceed the initial noise by 20 dB. Even an abrupt cut reads around 4 ms because of windowing. These offsets include the envelope, smoothing and filter response. They do not directly measure MIDI latency. [Synthetic cases](../test_release_windows.py) include known 0, 5, 50 and 125 ms gate holds, early releases, short dips, missing notes and sustained signals.
+
+### Bell comparison inside the beat
+
+After packaging, run `.venv/bin/python alloy_beat.py` and `.venv/bin/python blind_test.py build/Glass-beat.wav build/Glass-Alloy-beat.wav build/Alloy-Beat-ABX.html`. Four bars starting at the first kick use six unchanged After Hours stems. Both dry VST3 bell parts are level-matched before mixing, then the complete mixes are matched with a single gain each. The second mix begins at 7.5 seconds. [Levels](../evidence/alloy-beat.txt) include both stages.

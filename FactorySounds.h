@@ -1,6 +1,6 @@
 #pragma once
 #include "Atlanta.h"
-#include "ControlVoltage.h"
+#include "UtilityAudio.h"
 namespace Factory {
 struct Sound {
   const char *name;
@@ -8,6 +8,7 @@ struct Sound {
   int part;
   bool atlanta = true, rack = false, cv = false, mix = false, echo = false;
   int steps = 0;
+  bool alloy = false;
 };
 constexpr Sound bank[]{
     {"Initial saw", "Init", -1},
@@ -17,6 +18,7 @@ constexpr Sound bank[]{
     {"Night Shift 808", "Bass", 0, false},
     {"Glass", "Bell", 1},
     {"Glass in orbit", "Bell", 1, true, true},
+    {"Glass Alloy", "Bell", 1, true, false, false, false, false, 0, true},
     {"Glass dark echo", "Bell", 1, true, false, false, false, true},
     {"Night Shift pluck", "Bell", 1, false},
     {"Dusk", "Chords", 2},
@@ -30,7 +32,7 @@ constexpr Sound bank[]{
     {"Steps in motion", "Arp", 2, true, false, false, false, false, 2}};
 template <class Set, class Note>
 void recipe(const Sound &sound, Set set, Note note) {
-  auto [name, family, part, atlanta, rack, cv, mix, echo, steps] = sound;
+  auto [name, family, part, atlanta, rack, cv, mix, echo, steps, alloy] = sound;
   if (part < 0)
     return;
   if (atlanta) {
@@ -64,6 +66,16 @@ void recipe(const Sound &sound, Set set, Note note) {
         set("signal14", ControlVoltage::mix);
         set("signal15", .13f);
       }
+    }
+    if (alloy) {
+      // Ring-modulate the high pair. Follow the filter contour on the fifth.
+      set("utility2", ControlVoltage::osc2);
+      set("utility3", ControlVoltage::osc3);
+      set("utilityAudio1", UtilityAudio::mixer2);
+      set("utility6", ControlVoltage::osc3);
+      set("utility7", ControlVoltage::filterEG);
+      set("utility9", .12f);
+      set("utilityAudio2", UtilityAudio::mixer3);
     }
     if (echo) {
       set("echoCircuit", 2);
