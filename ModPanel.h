@@ -21,12 +21,28 @@ const Mode modMenus[] = {
     {"shapeAux", "Aux shape", {"Triangle", "Square"}, 0},
     {"velTarget", "Velocity target", destinations, 6},
     {"pressTarget", "Pressure target", destinations, 6}};
+StringArray bendChoices() {
+  StringArray items;
+  for (int i = 0; i <= 12; ++i)
+    items.add(i == 0 ? String("Off") : String(i) + " st");
+  return items;
+}
 struct ModPanel final : Component {
+  ComboBox bend;
+  ToggleButton polarity{"Unipolar square"}, extended{"CV up to 620 Hz"};
+  State::ButtonAttachment polarityLink, extendedLink;
   std::array<Slider, 9> dials;
   std::array<ComboBox, 5> menus;
   std::vector<std::unique_ptr<State::SliderAttachment>> sliders;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
-  ModPanel(State &s) {
+  ModPanel(State &s) : polarityLink(s, "positiveSquare", polarity),
+                       extendedLink(s, "extendAux", extended) {
+    addAndMakeVisible(polarity);
+    addAndMakeVisible(extended);
+    addAndMakeVisible(bend);
+    bend.setTitle("Pitch bend range in semitones");
+    bend.addItemList(bendChoices(), 1);
+    combos.push_back(std::make_unique<State::ComboBoxAttachment>(s, "bendRange", bend));
     for (int i = 0; i < 9; i++) {
       auto &k = dials[i];
       auto &d = modDials[i];
@@ -65,6 +81,9 @@ struct ModPanel final : Component {
     }
   }
   void resized() override {
+    polarity.setBounds(16, 245, 204, 32);
+    bend.setBounds(340, 244, 110, 32);
+    extended.setBounds(492, 245, 185, 32);
     menus[0].setBounds(15, 56, 212, 32);
     menus[1].setBounds(242, 56, 208, 32);
     menus[2].setBounds(492, 56, 174, 32);
@@ -97,8 +116,7 @@ struct ModPanel final : Component {
       label(names[i], dials[i].getX(), 108, dials[i].getWidth(), ink);
     label("Velocity", 708, 60, 125, ink);
     label("Pressure", 708, 180, 125, ink);
-    label("Wheel sets depth above the minimum", 0, 251, 466, violet);
-    label("Independent of wheel", 474, 251, 210, mint);
+    label("Pitch bend", 226, 248, 112, violet);
     g.setColour(base);
     g.drawHorizontalLine(149, 705, 927);
   }

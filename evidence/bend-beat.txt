@@ -1,0 +1,7 @@
+128 BPM Wide Body 808, 2 then 12 semitones, identical MIDI and onset PASS
+Two solo -19.99 LUFS -12.67 dBTP
+Octave solo -20.01 LUFS -12.98 dBTP
+Blind test audio SHA-256 da08e38d6304e1dd50b0efd48615947ab3f1b3f40b975f15bf3195d6d0a588eb
+Two mix -19.99 LUFS -8.38 dBTP
+Octave mix -20.0 LUFS -8.64 dBTP
+Blind test audio SHA-256 9d12338d5cf206e2460ee08c128b60bbac64090199fb013e077d713cfb24b6af

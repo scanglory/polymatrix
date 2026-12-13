@@ -2,11 +2,11 @@ Setting,Manual control,Status,Source,Scope or difference
 0.1,Note Priority,Available,FlowPanel.h,Last low or high mono priority
 0.2,Glide Type,Available,FlowPanel.h,Three glide laws. Default fixed time versus fixed rate
 0.3,Gated Glide,Available,FlowPanel.h,Gated glide defaults off versus on
-0.4,Pitch Bend Range,Partial,MidiBridge.h,Fixed two semitones. No 0 to 12 selector
+0.4,Pitch Bend Range,Available,Engine.h,Mod selects Off through 12 semitones. Defaults to 2
 0.5,Pitch Variance,Available,MixPanel.h,Pitch variance up to 40 cents. Distribution unverified
 0.6,Oscillator Frequency Knob Range,Available,MixPanel.h,0 to 24 semitones. Defaults to 12 versus 7
-0.7,Square LFO Polarity,Missing,Modulation.h,Main square is bipolar only
-0.8,Noise Filter Cutoff,Partial,Engine.h,Noise high pass affects mixer input but utility noise is raw
+0.7,Square LFO Polarity,Available,Modulation.h,Main square bipolar or unipolar
+0.8,Noise Filter Cutoff,Available,Engine.h,One-pole high pass applied to mixer and optionally Noise Out and S/H. Calibration open
 0.9,Delay Filter Brightness,Available,FlowPanel.h,Bright and Dark selectable. Starts on Classic
 0.10,Delay Sync CV Bend,Available,FlowPanel.h,Synchronized divisions and bend choices
 1.1,MIDI Input Channel,Partial,MidiBridge.h,Tracks all channels without channel selector

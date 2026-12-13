@@ -10,11 +10,12 @@ const StringArray unisonOptions{"Use Flow allocation", "Paired",
                                 "Update + recall"};
 struct MixPanel final : Component {
   ComboBox model, unison;
+  ToggleButton noiseOut{"Apply HP to Noise Out and S/H"};
   ToggleButton offset{"Offset square & pulse"};
   ToggleButton expand{"Expand synced range to 24 st"};
   State::ComboBoxAttachment modelLink;
   std::unique_ptr<State::ComboBoxAttachment> unisonLink;
-  State::ButtonAttachment expandLink, offsetLink;
+  State::ButtonAttachment expandLink, offsetLink, noiseLink;
   Slider gateHold;
   std::array<Slider, 5> dials;
   std::vector<std::unique_ptr<State::SliderAttachment>> links;
@@ -29,7 +30,9 @@ struct MixPanel final : Component {
       : modelLink(s, "mixerCurve", fill(model)),
         expandLink(s, "syncExpand", expand),
         offsetLink(s, "offsetPulses", offset),
+        noiseLink(s, "filterNoiseOut", noiseOut),
         drive(s.getRawParameterValue("drive")) {
+    addAndMakeVisible(noiseOut);
     addAndMakeVisible(model);
     addAndMakeVisible(offset);
     addAndMakeVisible(gateHold);
@@ -91,10 +94,11 @@ struct MixPanel final : Component {
   void resized() override {
     offset.setBounds(24, 244, 220, 32);
     model.setBounds(27, 40, 210, 34);
+    noiseOut.setBounds(675, 180, 256, 28);
     gateHold.setBounds(680, 241, 244, 31);
     for (int i = 0; i < 5; i++)
-      dials[i].setBounds((i < 3 ? 279 + 125 * i : 670 + 130 * (i - 3)), 79, 124,
-                         126);
+      dials[i].setBounds((i < 3 ? 279 + 125 * i : 670 + 130 * (i - 3)), i < 3 ? 79 : 62, 124,
+                         i < 3 ? 126 : 114);
     expand.setBounds(334, 204, 282, 34);
     unison.setBounds(396, 242, 240, 33);
   }
@@ -114,7 +118,7 @@ struct MixPanel final : Component {
     const char *names[] = {"Variance", "Drift", "Tune span", "Noise HP",
                            "Instrument"};
     for (int i = 0; i < 5; i++)
-      text(names[i], dials[i].getX(), 52, 124, ink);
+      text(names[i], dials[i].getX(), i < 3 ? 52 : 36, 124, ink);
     text("Mixer gate hold", 664, 211, 276, mint);
     g.setColour(base);
     g.fillRoundedRectangle(18, 86, 228, 125, 6);

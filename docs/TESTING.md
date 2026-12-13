@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.33.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.34.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -174,3 +174,9 @@ The [bank check](../evidence/independent-legacy.txt) starts the new instance in 
 The [performance pack](../build/Bentriarch-Independent.zip) contains Underpass and Afterglow with the matching MIDI, five time-aligned stems and four 12-trial ABX tests. The [render log](../evidence/independent-beat.txt) measures the bass and live lead in two windows and reports the fixed-gain stem combinations. Only the live MIDI changes between the Underpass passes. In Afterglow only Run changes. Instrument playback uses the audio callback and the patch's 128 BPM tempo, without a DAW playhead position. Restart Run for a fresh downbeat. FL Studio transport and controller behavior remain unverified.
 
 The [archive test](../evidence/independent-pack.txt) uses the actual ZIP as its only performance input. It renders the presets and MIDI at 256 frames, applies the same fades and ducking and fits a single gain for each stem. It compares the summed stems to the final PCM16 audio and verifies each ABX audio ID against the embedded WAVs. All four comparisons have the same PCM samples in the linear and blind versions.
+
+## Cutoff and performance settings
+
+Run `bash qa-modulation.sh /path/to/0.32/Bentriarch.vst3 /path/to/0.33/Bentriarch.vst3 /path/to/current/Bentriarch.vst3` after extracting the packages. Leave Factory sounds next to each plugin. Generate the Atlanta stems with package-mac.sh first. The [results](../evidence/modulation-ranges.txt) cover 44.1, 48 and 96 kHz. Pitch measurements use the peak of a Hann-windowed steady sine, allowing 0.5 Hz error. Wheel input uses full negative and half positive travel. Changing the pitch range leaves the wheel available to the modulation matrix. The new square mode uses the positive half-cycle and zero. The auxiliary CV test counts edges, allowing one cycle at the observation boundary. The noise test checks that utility and S/H taps follow the same filtered source. Exact hardware gain and frequency response remain open.
+
+The comparison uses the 0.34 factory preset Wide Body 808. The 128 BPM MIDI includes wheel movements. The [beat and solo measurements](../evidence/bend-beat.txt) use fixed gain per clip with integrated loudness within 0.1 LU. The playback switches at 3.75 s. This is a software comparison.

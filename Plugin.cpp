@@ -242,6 +242,14 @@ State::ParameterLayout parameters() {
       ParameterID{"arpCVOnly", 24}, "Pattern CV only", false));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"linkCutoff", 25}, "Link cutoff CV", true));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"bendRange", 26}, "Pitch bend range", bendChoices(), 2));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"positiveSquare", 26}, "Unipolar square", false));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"extendAux", 26}, "Extend aux CV", true));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"filterNoiseOut", 26}, "Filter noise out", true));
   return result;
 }
 #include "TonePair.h"
@@ -252,6 +260,10 @@ public:
   TonePair pair;
   std::atomic<float> *seqKeys = state.getRawParameterValue("seqKeys");
   std::atomic<float> *arpCVOnly = state.getRawParameterValue("arpCVOnly");
+  std::atomic<float> *bendRange = state.getRawParameterValue("bendRange");
+  std::atomic<float> *positiveSquare = state.getRawParameterValue("positiveSquare");
+  std::atomic<float> *extendAux = state.getRawParameterValue("extendAux");
+  std::atomic<float> *filterNoiseOut = state.getRawParameterValue("filterNoiseOut");
   std::atomic<float> *linkCutoff = state.getRawParameterValue("linkCutoff");
   std::atomic<float> *clockPPQN = state.getRawParameterValue("clockPPQN");
   std::atomic<float> *oversampling =
@@ -429,12 +441,15 @@ public:
         // Only 0.25 patches with connected audio branches need the old
         // multiplier.
         auto other = tree.getChildWithName("Comparison");
-        // Through 0.32 the two cutoff inputs were always independent.
-        if (!tree.getChildWithProperty("id", "linkCutoff").isValid())
-          tree.appendChild(ValueTree("PARAM", {{"id", "linkCutoff"},
-                                               {"value", 0.f}}), nullptr);
-        if (other.isValid() && !other.hasProperty("linkCutoff"))
-          other.setProperty("linkCutoff", 0.f, nullptr);
+        // Previous projects keep independent cutoff jacks (through 0.32),
+        // raw noise taps and the original auxiliary CV limit (through 0.33).
+        for (String id : {"linkCutoff", "filterNoiseOut", "extendAux"}) {
+          if (!tree.getChildWithProperty("id", id).isValid())
+            tree.appendChild(ValueTree("PARAM", {{"id", id}, {"value", 0.f}}),
+                             nullptr);
+          if (other.isValid() && !other.hasProperty(id))
+            other.setProperty(id, 0.f, nullptr);
+        }
         for (int i = 0; i < 6; ++i) {
           auto id = utilityAudioId(i);
           if (!tree.getChildWithProperty("id", "utilityOversampling")
@@ -506,6 +521,10 @@ public:
                        std::round(utilities[j + 3]->load() * 1000.f) / 1000.f};
     }
     e.modSync = int(signals[0]->load());
+    e.bendRange = bendRange->load();
+    e.mod.unipolarSquare = positiveSquare->load() > .5f;
+    e.mod.extendAux = extendAux->load() > .5f;
+    e.filterNoiseOut = filterNoiseOut->load() > .5f;
     e.cv.linkCutoff = linkCutoff->load() > .5f;
     e.clockPPQN = PulseClock::resolutions[int(clockPPQN->load())];
     e.stepInput = int(signals[1]->load());

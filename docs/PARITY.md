@@ -1,22 +1,22 @@
-# Bentriarch vs Matriarch · 0.33.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.34.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
 | Scope | Findings | Limits |
 |---|---|---|
-| [Playing tasks](matriarch-controls.csv) | 66 available, two partial | 97.1% on this list alone. A single row covers all four oscillator levels. Pitch bend counts even with its range fixed. |
-| [Global settings](matriarch-globals.csv) | 17 available, 11 partial, 13 missing, 14 specific to hardware | Manual pp. 62–70. Of 41 applicable settings, 24 still have gaps. Some overlap with the playing tasks. |
+| [Playing tasks](matriarch-controls.csv) | 66 available, two partial | 97.1% on this list alone. A single row covers all four oscillator levels. For example pitch bend counted before its range was adjustable. |
+| [Global settings](matriarch-globals.csv) | 20 available, nine partial, 12 missing, 14 specific to hardware | Manual pp. 62–70. Of 41 applicable settings, 21 still have gaps. Some overlap with the playing tasks. |
 | [Patch points](matriarch-jacks.csv) | 49 inputs, 33 outputs and eight mult sockets inventoried | Multiple selections substitute for mults. Six utility rows limit simultaneous connections. Physical voltage ranges are outside the plugin. |
 | Layout | Eight primary knobs, keyboard, ten pages in the expanded editor | The hardware presents modules and local sockets together. Recreating a cable path spans several pages here. |
 | Sound | Software controls and blind comparison tools | No matched physical reference. No sonic percentage. |
-| Host | [Mac validation](../evidence/cutoff-link.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
+| Host | [Mac validation](../evidence/modulation-ranges.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
 
 Run python3 audit_inventory.py to verify row counts and identifiers. Classifications are a manual review. Avoid adding overlapping tables together. For a broader percentage, map each distinct behavior once and verify range, default, disconnect and recall cases. Keep sound and usability evidence separate.
 
 ## Findings and fixes
 
 - **Cutoff CV, manual p. 24.** Before 0.33 Cutoff 1 failed to drive an empty Cutoff 2. Link cutoff CV now defaults on for new sounds. A silent cable into Cutoff 2 interrupts the feed. Old projects keep independent inputs. [Host tests](../test_cutoff_link.py) cover both channels and state recall.
-- **Modulation and performance.** The auxiliary rate knob reaches 520 Hz, but positive CV should extend it to approximately 620 Hz (p. 43). Pitch bend needs a 0–12 semitone range, square modulation needs both polarities, and Noise HP currently misses the utility output.
+- **Modulation and performance, 0.34.** [Tests](../evidence/modulation-ranges.txt) exercise four changes. The auxiliary LFO can reach 620 Hz through CV (p. 43). The knob ends at 520 Hz. Pitch bend now spans 0–12 semitones, the main square supports both polarities, and the high pass can feed Noise Out and sample-and-hold. Noise filter calibration and exact internal pickup points need hardware measurements. These additions move three global rows to available. They change no playing task counts.
 - **Sequencing.** Missing or limited settings include keyed resume, keyed clock reset, deferred sequence changes, adjacent random repeats, output PPQN and MIDI note output. Clock, transpose, glide and tuning defaults differ.
 - **DSP.** The plugin selects model 1 at 4× in Plugin.cpp. Filter.h solves resonance with saturation at the summing node. Interstage compression is an experimental alternative. StereoDelay.h uses a filtered fractional delay with time-dependent bandwidth. Bucket-brigade clock and compander behavior remain unverified.
 

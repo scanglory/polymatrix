@@ -1,0 +1,39 @@
+14c27860e4434dfb95c0302a5053cff51ea94edf7c3c34257cfac3decb75381a  build/Bentriarch-0.34.0-Apple-Silicon.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.34.0
+SUCCESS
+44100 Hz square polarities, 520 knob / 620 CV, noise tap and sample-hold PASS
+48000 Hz square polarities, 520 knob / 620 CV, noise tap and sample-hold PASS
+96000 Hz square polarities, 520 knob / 620 CV, noise tap and sample-hold PASS
+44100 Hz square, noise and extended rate audible, 0.33 and new recall exact PASS
+44100 Hz pitch bend off, 2, 7 and 12 semitones, both directions PASS
+48000 Hz square, noise and extended rate audible, 0.33 and new recall exact PASS
+48000 Hz pitch bend off, 2, 7 and 12 semitones, both directions PASS
+96000 Hz square, noise and extended rate audible, 0.33 and new recall exact PASS
+96000 Hz pitch bend off, 2, 7 and 12 semitones, both directions PASS
+44100 32 linked, silent cable, independent second input and 0.32/0.33 recall PASS
+48000 127 linked, silent cable, independent second input and 0.32/0.33 recall PASS
+96000 512 linked, silent cable, independent second input and 0.32/0.33 recall PASS
+Wheel with pitch off, dry null and independent cutoff modulation PASS
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

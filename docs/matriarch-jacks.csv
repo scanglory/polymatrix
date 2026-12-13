@@ -1,4 +1,4 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.33,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.34,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
 Oscillator 1,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
 Oscillator 1,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
@@ -54,7 +54,7 @@ Delay,FB CV,In,CV,Both channels unless rear FB 2 patched,Shared unless Feedback 
 Delay,Mix,In,CV,Wet balance,Matrix wet,34-35
 Modulation,Rate,In,CV,Modulation frequency,Rate destination via CV,38-39
 Modulation,Sync,In,Trigger,Resets phase,LFO sync via More routes,38-39
-Modulation,Noise,Out,Audio/CV,Noise source,Mixer and utility input,38-39
+Modulation,Noise,Out,Audio/CV,Noise source,Mixer and utility input with selectable shared HP,38-39
 Modulation,S/H,Out,CV,Held random values,Independent Sample & hold route,38-39
 Modulation,Wave,Out,CV,Selected shape,Main LFO source,38-39
 Attenuator 1,Input,In,Audio/CV,Signal or DC offset,DC or selected signal through utility,40-44
@@ -66,7 +66,7 @@ Attenuator 2,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untappe
 Attenuator 3,Input,In,Audio/CV,Signal or DC offset,DC or selected signal through utility,40-44
 Attenuator 3,CV,In,CV,Gain modulation,Additive bipolar gain CV,40-44
 Attenuator 3,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,Concurrent audio and CV outputs with 1 to 2 normal,40-44
-Aux LFO,Rate,In,CV,Oscillation frequency,Rate destination via CV,43-44
+Aux LFO,Rate,In,CV,Oscillation frequency,Rate destination via CV to 620 Hz,43-44
 Aux LFO,Tri,Out,CV,Triangle,Simultaneous triangle and square routes,43-44
 Aux LFO,Square,Out,CV,Square,Simultaneous triangle and square routes,43-44
 Arp/Seq,Rate / Div,In,CV,Rate or clock division,Arp speed for internal clock and external PPQN divisions,48-49

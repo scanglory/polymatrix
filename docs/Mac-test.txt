@@ -1,4 +1,6 @@
-Bentriarch 0.33.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.34.0 | Apple Silicon Mac | Pre-beta development test
+
+In Mod, set Pitch bend from Off through 12 semitones. Off leaves the wheel available as a patch source. Unipolar square moves the main square between zero and positive. CV up to 620 Hz extends the auxiliary LFO through its rate input. Its knob still stops at 520 Hz. In Mix, Apply HP to Noise Out and S/H also filters the noise used for modulation. Older sessions keep both extensions off.
 
 In CV, Link cutoff CV sends Cutoff 1 modulation to both filters. Select Cutoff 2 on another row to interrupt the link even with Amount at zero. The link defaults on for new sounds and off for older projects.
 

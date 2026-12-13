@@ -14,6 +14,7 @@ struct Modulation {
   float depth() const noexcept { return std::max(wheel, floorDepth); }
   int group = 0; // all, odd, even (front-panel oscillator numbers)
   bool syncHigh = false, sampleDue = true;
+  bool unipolarSquare = false, extendAux = true;
   float heldNoise = 0;
   struct Output {
     float auxTri = 0, auxSquare = 0, sampleHold = 0;
@@ -42,7 +43,7 @@ struct Modulation {
     if (mainCV)
       speed = std::clamp(speed * std::exp2(5 * mainCV), .07f, 1300.f);
     if (auxCV)
-      slow = std::clamp(slow * std::exp2(5 * auxCV), .07f, 520.f);
+      slow = std::clamp(slow * std::exp2(5 * auxCV), .07f, extendAux ? 620.f : 520.f);
     float sine = std::sin(2 * std::numbers::pi * phase);
     float triangle = 1 - 4 * std::abs(auxPhase - .5);
     float rawTri = triangle, rawSquare = auxPhase < .5 ? 1.f : -1.f;
@@ -61,7 +62,7 @@ struct Modulation {
       sine = 2 * phase - 1;
       break;
     case 3:
-      sine = phase < .5 ? 1 : -1;
+      sine = phase < .5 ? 1.f : (unipolarSquare ? 0.f : -1.f);
       break;
     case 4:
       sine = stairs;

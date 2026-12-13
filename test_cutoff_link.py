@@ -48,4 +48,4 @@ for rate, block in [(44100,32),(48000,127),(96000,512)]:
         recalled.raw_state = state
         assert bool(recalled.link_cutoff_cv) == flag
         assert np.array_equal(play(recalled),expected)
-    print(rate,block,"linked, silent cable, independent second input and 0.32/0.33 recall PASS")
+    print(rate,block,"linked, silent cable, independent second input and 0.32 and current recall PASS")

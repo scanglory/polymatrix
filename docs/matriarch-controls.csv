@@ -1,6 +1,6 @@
-Section,Manual pages,Player task,Status,0.33 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.34 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets
-Performance,11-13,Bend pitch,Available,MIDI bend with two semitones each way
+Performance,11-13,Bend pitch,Available,Mod selects Off or 1 to 12 semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
 Performance,11-13,Set glide time,Available,Flow fixed time or exponential up to 10 s and fixed rate up to 10 s per octave with optional gate
 Performance,11-13,Select legato glide,Available,Flow legato glide tested with overlapping and separated notes

@@ -79,7 +79,9 @@ struct Engine {
   bool wideFilter = false;
   bool harmonicTop = true;
   int sourceFactor = 4; // oscillator and mixer, fixed per run
-  float bendCents = 0;
+  // Keep the MIDI source normalized independently of oscillator pitch range.
+  float bendCents = 0, bendRange = 2;
+  bool filterNoiseOut = true;
   float res2 = -1;       // negative links filter 2 to filter 1
   float tracking = 0;    // octaves per octave, pivot A3, newest held note
   float spacing = 0.35f; // first cutoff offset in octaves
@@ -328,6 +330,10 @@ struct Engine {
                 : modSync == 5 ? amp.stage == ADSR::idle
                                : modSync >= 6 && external[modSync - 6] > .25f;
     float noiseCV = float(seed >> 8) / 8388608.f - 1;
+    // The CV tap uses the previous frame. Its matching low-pass state
+    // was computed with that same seed, before this frame advances it.
+    if (filterNoiseOut)
+      noiseCV -= noiseLP;
     if (arp.active)
       mod.clockHz = float(hz);
     auto motion = mod.next(dt, alpha, volts[CV::mainRate], volts[CV::auxRate],
@@ -349,7 +355,7 @@ struct Engine {
                        previousOsc[1],
                        previousOsc[2],
                        previousOsc[3],
-                       float(seed >> 8) / 8388608.f - 1,
+                       noiseCV,
                        std::clamp((trackingNote - 60.f) / 60.f, -1.f, 1.f),
                        motion.sampleHold,
                        motion.auxTri,
@@ -437,7 +443,7 @@ struct Engine {
       lfo[i] += dt * (0.13f + 0.057f * i);
       if (lfo[i] >= 1)
         lfo[i] -= 1;
-      float offset = bendCents + cents[i] + motion.cents[i] +
+      float offset = bendCents * (.5f * bendRange) + cents[i] + motion.cents[i] +
                      (n == 1 ? 0 : spread * (2.f * i / (n - 1) - 1)) +
                      wander * std::sin(tau * lfo[i]);
       offset += noteVariation[int(pitch[i])];
