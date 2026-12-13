@@ -8,7 +8,7 @@ from pedalboard import load_plugin
 
 old, new = (Path(x).resolve() for x in sys.argv[1:])
 presets = sorted((old.parent/"Factory sounds").glob("*.vstpreset"))
-assert len(presets) == 17
+assert len(presets) in (17,18)
 for preset in presets:
     events = []
     t = 0.
@@ -26,8 +26,12 @@ for preset in presets:
             setattr(b, name, "VCA 2")
     b.load_preset(str(preset))
     names = [name for name in b.parameters if name.endswith("_audio_out")]
-    assert len(names) == 6 and all(getattr(b, name) == "Off" for name in names)
+    assert len(names) == 6
+    for name in names:
+        assert getattr(b, name) == getattr(a, name, "Off")
+    if "utility_oversampling" in b.parameters:
+        assert bool(b.utility_oversampling) == (preset.stem != "Glass Alloy")
     x, y = [p(events, duration=6., sample_rate=48000, buffer_size=127) for p in (a, b)]
     assert np.std(x) > .0001 and np.array_equal(x, y), preset
     print(preset.stem, "six seconds sample-identical PASS", flush=True)
-print("All 17 presets from 0.24 restored with all six new audio outputs off")
+print(len(presets), "legacy presets and all six audio destinations restored")

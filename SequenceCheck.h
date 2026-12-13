@@ -9,6 +9,11 @@ void checkSequenceEditor() {
   Editor editor(processor);
   editor.cvButton.setToggleState(true, sendNotificationSync);
   auto &routes = editor.cvPanel;
+  require(routes.quality.getToggleState());
+  routes.quality.setToggleState(false, sendNotificationSync);
+  require(processor.oversampling->load() == 0);
+  routes.quality.setToggleState(true, sendNotificationSync);
+  require(processor.oversampling->load() == 1);
   routes.page.setToggleState(true, sendNotificationSync);
   require(routes.signal[0].isVisible() && !routes.menus[0].isVisible());
   require(routes.audio[3].isVisible() && !routes.audio[0].isVisible());

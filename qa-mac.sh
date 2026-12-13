@@ -70,3 +70,7 @@ cp "$scratch/voices.csv" evidence/voice-windows.csv
 cp build/mixer-sweep/software.csv evidence/mixer-sweep.csv
 "$python" test_utility_audio.py "$plugin" | tee "$scratch/utility-audio.log"
 cp "$scratch/utility-audio.log" evidence/utility-audio.txt
+"$python" test_ring_host.py "$plugin" | tee "$scratch/ring-host.log"
+cp "$scratch/ring-host.log" evidence/ring-host.txt
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror utility_audio_test.cpp -o "$scratch/utility_audio_test"
+"$scratch/utility_audio_test" | tee evidence/utility-transitions.txt

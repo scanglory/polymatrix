@@ -72,7 +72,8 @@ struct CVPanel final : Component {
   std::array<ComboBox, 14> menus;
   std::array<Slider, 6> amount;
   std::array<ComboBox, 16> signal;
-  TextButton page{"More routes"};
+  TextButton page{"More routes"}, quality{"4x audio"};
+  std::unique_ptr<State::ButtonAttachment> qualityLink;
   void showRoutes(bool more) {
     page.setButtonText(more ? "Attenuators" : "More routes");
     for (int i = 0; i < 14; i++)
@@ -88,6 +89,11 @@ struct CVPanel final : Component {
   std::vector<std::unique_ptr<State::SliderAttachment>> sliders;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
   CVPanel(State &s) {
+    addAndMakeVisible(quality);
+    quality.setClickingTogglesState(true);
+    quality.setTitle("Utility audio oversampling");
+    qualityLink = std::make_unique<State::ButtonAttachment>(
+        s, "utilityOversampling", quality);
     addAndMakeVisible(page);
     page.setClickingTogglesState(true);
     page.onClick = [this] { showRoutes(page.getToggleState()); };
@@ -135,6 +141,7 @@ struct CVPanel final : Component {
     showRoutes(false);
   }
   void resized() override {
+    quality.setBounds(613, 242, 127, 32);
     page.setBounds(751, 242, 168, 32);
     for (int i = 0; i < 4; i++)
       signal[i].setBounds(16, 32 + i * 65, 185, 33);
@@ -189,6 +196,5 @@ struct CVPanel final : Component {
                menus[0].getSelectedId() != 9 && menus[1].getSelectedId() != 9;
     label(sum ? "Attenuator 1 feeds 2" : "Attenuator 1 independent", 234, 248,
           252, mint);
-    label("Audio replaces input", 501, 248, 245, ink);
   }
 };

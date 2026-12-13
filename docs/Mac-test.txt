@@ -1,4 +1,4 @@
-Bentriarch 0.25.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.26.0 | Apple Silicon Mac | Private development test
 
 Choose a factory sound directly above the main knobs. For the trap demo, try Weight 808, Glass dark echo or Steps in motion. Play a chord for Steps. The 808 MIDI starts with two bars of silence in the After Hours versions.
 
@@ -7,6 +7,8 @@ Use Copy A to B before altering B. Switch between A and B to compare the two set
 Try After Hours 808 on A and Weight 808 on B. Return to A and automate Tone A to B from 0% to 100%. Tone blends cutoff, resonance, filter spacing, drive, delay mix and feedback, and the effects rack. The selected side still supplies the notes, tuning, oscillators, envelopes, routing, filter range and delay timing. The knobs edit that side. Selecting a sound or switching sides returns Tone to the selected end.
 
 Tone-808.wav plays the original phrase, then at 3.75 seconds repeats it with a one-bar sweep toward Weight 808 with its cutoff raised to 2060 Hz. Tone-ABX.html tests the same two loudness-matched software clips.
+
+Ring-Bells.wav plays a bright Glass Alloy variation at 1x, then at 4x from 3.75 seconds. The 4x audio switch in CV filters high ring-modulation products before they can fold into the audible range. It affects the six Audio Out branches. Old presets saved with active 0.25 audio connections open with 4x off. Use Ring-ABX.html to listen blind. For the beat comparison, Alloy-Beat.wav changes bells at 7.5 seconds and Alloy-Beat-ABX.html tests the two mixes.
 
 Glass-Alloy.wav starts with Glass and switches to Glass Alloy at 3.75 seconds. The two software clips use identical MIDI at 128 BPM. Alloy-ABX.html runs the blind comparison. Open Glass Alloy in the factory menu and click CV. The first attenuator multiplies oscillators 2 and 3. The second shapes oscillator 3 with the filter envelope. Switch both Audio Out selectors to Off to return to the original sound.
 

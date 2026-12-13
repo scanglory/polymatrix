@@ -1,0 +1,4 @@
+48000 Hz synthetic gain and knee recovery, held-out max relative RMS 0.00139 PASS
+96000 Hz synthetic gain and knee recovery, held-out max relative RMS 0.00139 PASS
+Held-out gain error detected without changing fitted limit PASS
+Reused WAV and unidentified knees rejected PASS

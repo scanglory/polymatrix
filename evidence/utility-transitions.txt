@@ -1,3 +1,3 @@
-44100 Hz simultaneous CV, DC rejection, normal restore, patch step 0.00452006, rapid repatch peak 1.14587 PASS
-48000 Hz simultaneous CV, DC rejection, normal restore, patch step 0.00415391, rapid repatch peak 1.12777 PASS
-96000 Hz simultaneous CV, DC rejection, normal restore, patch step 0.00208014, rapid repatch peak 1.07561 PASS
+44100 Hz simultaneous CV, DC rejection, normal restore, patch step 0.00452006, rapid repatch peak 0.221365 PASS
+48000 Hz simultaneous CV, DC rejection, normal restore, patch step 0.00415391, rapid repatch peak 0.222348 PASS
+96000 Hz simultaneous CV, DC rejection, normal restore, patch step 0.00208014, rapid repatch peak 0.18997 PASS

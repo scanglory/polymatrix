@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-name=Bentriarch-0.25.0-Apple-Silicon
+name=Bentriarch-0.26.0-Apple-Silicon
 stage=$(mktemp -d build/package.XXXXXX)
 folder="$stage/$name"
 mkdir "$folder"
@@ -26,6 +26,10 @@ build/PluginCheck_artefacts/Release/PluginCheck "$plugin" alloy > "$stage/alloy.
 .venv/bin/python blind_test.py build/Glass-solo.wav build/Glass-Alloy-solo.wav build/Alloy-ABX.html >> "$stage/alloy.log"
 cp "$stage/alloy.log" evidence/alloy.txt
 cp build/Glass-Alloy.wav build/Alloy-ABX.html "$folder/"
+.venv/bin/python alloy_beat.py > "$stage/alloy-beat.log"
+.venv/bin/python blind_test.py build/Glass-beat.wav build/Glass-Alloy-beat.wav build/Alloy-Beat-ABX.html >> "$stage/alloy-beat.log"
+cp "$stage/alloy-beat.log" evidence/alloy-beat.txt
+cp build/Alloy-Beat.wav build/Alloy-Beat-ABX.html "$folder/"
 .venv/bin/python external_compare.py input
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" external > "$stage/external.log"
 .venv/bin/python external_compare.py output >> "$stage/external.log"
@@ -80,6 +84,10 @@ build/PluginCheck_artefacts/Release/PluginCheck "$plugin" tone > "$stage/tone.lo
 cp "$stage/tone.log" evidence/tone.txt
 cp build/Tone-808.wav build/Tone-ABX.html "$folder/"
 python3 factory_pack.py "$folder"
+build/qa/venv/bin/python ring_compare.py "$plugin" > "$stage/ring.log"
+.venv/bin/python blind_test.py build/Ring-1x.wav build/Ring-4x.wav build/Ring-ABX.html >> "$stage/ring.log"
+cp "$stage/ring.log" evidence/ring.txt
+cp build/Ring-Bells.wav build/Ring-ABX.html "$folder/"
 cp docs/Mac-test.txt "$folder/Read me.txt"
 cp vendor/JUCE/LICENSE.md "$folder/JUCE-LICENSE.md"
 ditto -c -k --keepParent "$folder" "$stage/$name.zip"

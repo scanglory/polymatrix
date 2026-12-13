@@ -1,4 +1,4 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.25,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.26,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
 Oscillator 1,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
 Oscillator 1,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17

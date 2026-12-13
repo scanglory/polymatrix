@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.25.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.26.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -78,3 +78,23 @@ The [software measurements](../evidence/release-windows.csv) report the center o
 ### Bell comparison inside the beat
 
 After packaging, run `.venv/bin/python alloy_beat.py` and `.venv/bin/python blind_test.py build/Glass-beat.wav build/Glass-Alloy-beat.wav build/Alloy-Beat-ABX.html`. Four bars starting at the first kick use six unchanged After Hours stems. Both dry VST3 bell parts are level-matched before mixing, then the complete mixes are matched with a single gain each. The second mix begins at 7.5 seconds. [Levels](../evidence/alloy-beat.txt) include both stages.
+
+## Utility oversampling
+
+Run `build/qa/venv/bin/python test_ring_host.py /path/to/Bentriarch.vst3`. This loads the binary in Pedalboard. A sine at frequency f drives the gain of a second sine at twice f. Routing directly to VCA 1 isolates their difference at f and sum at 3f. The test measures the latter relative to the former with a Hann window and seven-bin band power. At key 107 both products should pass. At keys 120, 121 and 122 the upper one crosses Nyquist. The expected fold is at the session rate minus 3f. The test doubles both frequencies for 96 kHz. The difference product must remain present, with at least 70 dB separation for the nine above-Nyquist cases. Key 120 also runs at 127 and 512 frames. See the [extracted plugin results](../evidence/ring-host.txt).
+
+The [filter sweep](../evidence/utility-filter.txt) reconstructs the four impulse phases, checks ring-buffer wrap and measures 20,001 frequencies. The 256-tap low-pass operates before downsampling. At 48 kHz the group delay is about 0.66 ms. The passband check ends at 20,160 Hz at that rate. The [stress render](../evidence/ring-stress.txt) measures one second per mode on this machine, with a [separate sanitizer run](../evidence/ring-sanitized.txt). Switches change every 127 frames, combining hard sync, mixer mode changes, repatching and changing oversampling. Peaks here precede plugin output attenuation. These are isolated engine timings under variable load.
+
+```sh
+clang++ -std=c++20 -O3 utility_filter_test.cpp -o build/utility_filter_test
+build/utility_filter_test
+clang++ -std=c++20 -O3 ring_stress.cpp -o build/ring_stress
+build/ring_stress
+clang++ -std=c++20 -O2 -fsanitize=address,undefined -fno-sanitize-recover=all ring_stress.cpp -o build/ring_sanitize
+build/ring_sanitize
+build/qa/venv/bin/python test_utility_legacy.py /path/to/0.25/Bentriarch.vst3 /path/to/0.26/Bentriarch.vst3
+```
+
+[Migration](../evidence/ring-legacy.txt) checks six seconds per preset, including the previous Glass Alloy patch. In 0.26 the old multiply mode is selected when a saved scene lacks an oversampling field and has at least one audio route active. A scene with no active connections defaults to 4×. Projects that connect these later through automation may need to select 1× manually. The routine covers saved preset state, not DAW automation lanes.
+
+[Ring-Bells.wav](../build/Ring-Bells.wav) uses Glass Alloy MIDI at 128 BPM. Change oscillator 2 to saw and oscillator 3 to square. Set attenuator 1 to VCA 1. On More routes, use Osc 2 with Osc 3 as gain CV, zero amount and VCA 2 as output. The [two clips](../evidence/ring.txt) change only oversampling before independent constant gain matching. This listening comparison includes the mode's phase and bandwidth changes as well as alias reduction. Both sources are Bentriarch.

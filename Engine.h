@@ -22,6 +22,7 @@ struct Engine {
   using CV = ControlVoltage;
   CV cv;
   UtilityAudio audioBus;
+  bool utilityOversampling = true;
   int modSync = 0, stepInput = 0, resetInput = 0, runInput = 0, arpDivision = 0;
   float expressionPedal = 0;
   bool clockHigh = false, runHigh = false;
@@ -331,6 +332,7 @@ struct Engine {
                        float(arp.clockGate()),
                        expressionPedal};
     cv.process(signals, first ? 1.f : alpha);
+    audioBus.oversample = utilityOversampling && sourceFactor == 4;
     audioBus.process(cv, signals, alpha, tau * 7 * dt, first);
     for (int i = 0; i < 2; i++) {
       auto &eg = i == 0 ? contour : amp;
@@ -465,6 +467,7 @@ struct Engine {
     float bias = smooth(widthBlend, offsetPulses ? 1.f : 0.f);
     if (std::abs(bias - float(offsetPulses)) < .0001f)
       bias = widthBlend = float(offsetPulses);
+    int subFrame = 0;
     auto source = [&]() noexcept {
       float sum = noiseSample, colored = coloredInput;
       std::array<float, 4> current{};
@@ -556,6 +559,8 @@ struct Engine {
       }
       // All modulators use the preceding oversample, so feedback is causal
       // regardless of oscillator order. Mixer inputs use the current sample.
+      if (audioBus.active && os == 4)
+        audioBus.raw[subFrame++] = current;
       previousOsc = current;
       for (int i = 0; i < 4; i++) {
         int src = mixerSource[i];

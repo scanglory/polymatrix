@@ -220,6 +220,8 @@ State::ParameterLayout parameters() {
     result.add(std::make_unique<AudioParameterChoice>(
         ParameterID{utilityAudioId(i), 18}, utilityAudioName(i),
         utilityAudioChoices, 0));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"utilityOversampling", 19}, "Utility oversampling", true));
   return result;
 }
 #include "TonePair.h"
@@ -228,6 +230,8 @@ public:
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
   TonePair pair;
+  std::atomic<float> *oversampling =
+      state.getRawParameterValue("utilityOversampling");
   std::atomic<float> *tone = state.getRawParameterValue("toneAB");
   std::array<std::atomic<float> *, 11> p{};
   std::array<std::atomic<float> *, 72> cables{};
@@ -389,6 +393,22 @@ public:
     if (auto xml = getXmlFromBinary(data, size))
       if (xml->hasTagName(state.state.getType())) {
         auto tree = ValueTree::fromXml(*xml);
+        // Only 0.25 patches with connected audio branches need the old
+        // multiplier.
+        auto other = tree.getChildWithName("Comparison");
+        for (int i = 0; i < 6; ++i) {
+          auto id = utilityAudioId(i);
+          if (!tree.getChildWithProperty("id", "utilityOversampling")
+                   .isValid() &&
+              float(tree.getChildWithProperty("id", id).getProperty("value",
+                                                                    0)) > 0)
+            tree.appendChild(ValueTree("PARAM", {{"id", "utilityOversampling"},
+                                                 {"value", 0.f}}),
+                             nullptr);
+          if (other.isValid() && !other.hasProperty("utilityOversampling") &&
+              float(other.getProperty(id, 0)) > 0)
+            other.setProperty("utilityOversampling", 0.f, nullptr);
+        }
         // Older state chunks omit new controls. Never inherit a previous Drone.
         for (auto *param : getParameters()) {
           if (auto *v = dynamic_cast<RangedAudioParameter *>(param);
@@ -409,7 +429,6 @@ public:
             slot.data[j].store(uint64_t(words[j].getHexValue64()));
           slot.length.store(n);
         }
-        auto other = tree.getChildWithName("Comparison");
         if (other.isValid())
           tree.removeChild(other, nullptr);
         pair.replace(other, state);
@@ -429,6 +448,7 @@ public:
       return;
     }
     auto &e = *engine;
+    e.utilityOversampling = oversampling->load() > .5f;
     for (int i = 0; i < 6; ++i)
       e.cv.audio[i] = int(utilityAudio[i]->load());
     const float t = pair.fraction(tone->load());

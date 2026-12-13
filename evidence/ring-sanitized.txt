@@ -1,0 +1,12 @@
+44100 Hz unpatched peak 0.522139 RMS 0.192011 elapsed seconds 0.0866948 PASS
+44100 Hz six 1x peak 0.745329 RMS 0.276435 elapsed seconds 0.09652 PASS
+44100 Hz six 4x peak 0.744537 RMS 0.276972 elapsed seconds 0.140003 PASS
+44100 Hz switching peak 1.22405 RMS 0.176795 elapsed seconds 0.168071 PASS
+48000 Hz unpatched peak 0.521757 RMS 0.191921 elapsed seconds 0.0959254 PASS
+48000 Hz six 1x peak 0.735091 RMS 0.276798 elapsed seconds 0.0991479 PASS
+48000 Hz six 4x peak 0.742037 RMS 0.276898 elapsed seconds 0.150118 PASS
+48000 Hz switching peak 1.18855 RMS 0.169852 elapsed seconds 0.173365 PASS
+96000 Hz unpatched peak 0.523834 RMS 0.190558 elapsed seconds 0.184174 PASS
+96000 Hz six 1x peak 0.762284 RMS 0.282806 elapsed seconds 0.199681 PASS
+96000 Hz six 4x peak 0.762404 RMS 0.282595 elapsed seconds 0.29376 PASS
+96000 Hz switching peak 1.41628 RMS 0.179404 elapsed seconds 0.35745 PASS

@@ -1,14 +1,14 @@
-Mixer 1 attenuator_1 L/R RMS [0.037243 0.037243] zero, isolation and recall PASS
-Mixer 2 attenuator_2 L/R RMS [0.037243 0.037243] zero, isolation and recall PASS
-Mixer 3 attenuator_3 L/R RMS [0.037243 0.037243] zero, isolation and recall PASS
-Mixer 4 route_1 L/R RMS [0.037243 0.037243] zero, isolation and recall PASS
-Noise route_2 L/R RMS [0.037243 0.037243] zero, isolation and recall PASS
-VCF 1 route_3 L/R RMS [0.131863 0.      ] zero, isolation and recall PASS
-VCF 2 attenuator_1 L/R RMS [0.       0.131863] zero, isolation and recall PASS
-VCA 1 attenuator_2 L/R RMS [0.148344 0.      ] zero, isolation and recall PASS
-VCA 2 attenuator_3 L/R RMS [0.       0.148344] zero, isolation and recall PASS
-Delay 1 route_1 L/R RMS [0.136419 0.      ] zero, isolation and recall PASS
-Delay 2 route_2 L/R RMS [0.       0.136569] zero, isolation and recall PASS
+Mixer 1 attenuator_1 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+Mixer 2 attenuator_2 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+Mixer 3 attenuator_3 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+Mixer 4 route_1 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+Noise route_2 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+VCF 1 route_3 L/R RMS [0.131867 0.      ] zero, isolation and recall PASS
+VCF 2 attenuator_1 L/R RMS [0.       0.131867] zero, isolation and recall PASS
+VCA 1 attenuator_2 L/R RMS [0.148349 0.      ] zero, isolation and recall PASS
+VCA 2 attenuator_3 L/R RMS [0.       0.148349] zero, isolation and recall PASS
+Delay 1 route_1 L/R RMS [0.136582 0.      ] zero, isolation and recall PASS
+Delay 2 route_2 L/R RMS [0.       0.136426] zero, isolation and recall PASS
 44100 Hz polarity, cascade, tap break, summing null and 220/660 Hz sidebands PASS
 48000 Hz polarity, cascade, tap break, summing null and 220/660 Hz sidebands PASS
 96000 Hz polarity, cascade, tap break, summing null and 220/660 Hz sidebands PASS

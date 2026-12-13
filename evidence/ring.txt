@@ -1,0 +1,3 @@
+0.00s Glass Alloy saw x square 1x -20.00 LUFS -10.24 dBTP
+3.75s Glass Alloy saw x square 4x -19.99 LUFS -10.43 dBTP
+ABX integrated LUFS and true peak dBTP [(-20.0, -10.24), (-19.99, -10.44)]

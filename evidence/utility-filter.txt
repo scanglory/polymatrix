@@ -1,0 +1,2 @@
+Four phases, wrapped impulse, DC 1, group delay 31.875 host samples
+20001 frequencies, through 0.42 Fs max error 0.00606224 dB, from 0.5 to 2 Fs max -62.7681 dB

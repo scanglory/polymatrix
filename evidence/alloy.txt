@@ -3,11 +3,11 @@ Native editor expansion and 72 zero-depth defaults PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.25.0
+Found Bentriarch 0.26.0
 Glass Alloy VST3 preset, six-second stereo recall, peak error 0, relative RMS 0
 Glass Alloy preset recall PASS
 Glass MIDI and stereo render PASS
 0.00s Glass -20.01 LUFS -9.09 dBTP
-3.75s Glass-Alloy -19.99 LUFS -8.27 dBTP
-Same MIDI at 128 BPM, stereo RMS difference [0.032064 0.031421]
-ABX integrated LUFS and true peak dBTP [(-20.0, -9.08), (-20.01, -8.28)]
+3.75s Glass-Alloy -20.01 LUFS -8.44 dBTP
+Same MIDI at 128 BPM, stereo RMS difference [0.03998  0.039839]
+ABX integrated LUFS and true peak dBTP [(-20.0, -9.08), (-20.0, -8.43)]

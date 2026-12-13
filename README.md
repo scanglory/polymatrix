@@ -1,10 +1,16 @@
-# Bentriarch Sound Lab · PM0.25 · 2026-12-12
+# Bentriarch Sound Lab · PM0.26 · 2026-12-12
 
-## Bentriarch 0.25 · Apple Silicon
+## Bentriarch 0.26 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.25.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.26.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
+
+[Hear the 1× and 4× bells](build/Ring-Bells.wav) · [Blind comparison](build/Ring-ABX.html) · [High-note tests](evidence/ring-host.txt) · [CV panel](build/Routes.png)
+
+**4x audio** is on by default for new patches. The switch is on both pages of CV. It processes the six Audio Out branches at four times the session rate, which reduces the extra tones that can appear when two high oscillators multiply. The first 3.75 seconds use 1×, followed by the same MIDI with 4×. This is a bright saw and square variation on Glass Alloy.
+
+The utility filter adds about 32 samples to those paths. If you blend a routed oscillator with its dry signal, check the phase by ear. A saved 0.25 patch with an active audio connection opens at 1×. If a project had all these routes off when saved and turns them on later with automation, turn 4x audio off for the earlier sound.
 
 [Hear both bells in the beat](build/Alloy-Beat.wav) · [Blind full mix test](build/Alloy-Beat-ABX.html) · [Mix levels](evidence/alloy-beat.txt)
 
@@ -326,6 +332,7 @@ The VST3 is a separate stereo instrument with an on-screen keyboard, eight rotar
 
     cmake -S . -B build-universal -G Xcode -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
     cmake --build build-universal --config Release --target BentriarchSynth_VST3 -j 6
+    bash qa-mac.sh --setup
     bash package-mac.sh
 
 The packaging script selects the ARM64 slice, signs locally, archives the bundle with listening example and [instructions](docs/Mac-test.txt), then extracts it and repeats the host tests. The deployment target is a build setting. Compatibility on older macOS versions remains untested. This development package lacks Developer ID signing and notarization. Confirm applicable JUCE terms before distribution.

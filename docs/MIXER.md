@@ -46,3 +46,18 @@ Run the following to repeat the software test. It includes known 48 and 96 kHz s
 python3 reference_clips.py
 build/qa/venv/bin/python test_mixer_sweep.py build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3
 ```
+
+## Estimate the knob gains and saturation curve from paired taps
+
+Use the simultaneous oscillator and mixer protocol above, with two separate sweeps. Record the first five takes as Fit-09.wav, Fit-11.wav, Fit-13.wav, Fit-15.wav and Fit-17.wav. Keep the second sweep independent and use Check-09.wav through Check-17.wav. Use one interface gain and sample rate. These files are different from the stereo line-output Mixer MIDI recordings.
+
+```sh
+.venv/bin/python fit_mixer.py /path/to/taps > build/transfer.json
+.venv/bin/python test_fit_mixer.py
+```
+
+The [estimator](../fit_mixer.py) uses each central second, divides both channels by the direct oscillator peak estimate and fits the same asymmetric soft-clipping function used by the engine. It estimates a separate small-signal gain at each position, two saturation limits and one shared knee fraction. It removes constant offsets, so the reported limits are extrapolated relative to the fitted center. They are neither absolute voltages nor direct replacements for the engine's internal constants. Gain estimates depend on equal input sensitivities. The five points do not establish a continuous knob law.
+
+Check takes never participate in the fit. For each, the report gives RMS prediction error divided by recorded RMS after centering. It also records file hashes. The analyzer rejects duplicate file hashes, changes in reference level, implausible recordings, non-increasing gain and unresolved parameters. It cannot establish that two different files were genuinely separate performances. Inspect the raw captures, errors and fit conditioning before interpreting any parameters. Confirm the response with separate two-oscillator material before considering a model change.
+
+The [synthetic checks](../evidence/fit-mixer.txt) exercise known gains, limits, a held-out gain mismatch, duplicate data and a linear path without identifiable knees. No hardware coefficients have been inferred or applied.

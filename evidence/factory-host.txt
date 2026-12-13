@@ -4,7 +4,7 @@ Dusk detuned: peak 0.13673, RMS 0.04019
 Dusk in motion: peak 0.16886, RMS 0.04431
 Dusk pulse: peak 0.12952, RMS 0.03641
 Dusk: peak 0.14056, RMS 0.04060
-Glass Alloy: peak 0.08612, RMS 0.01770
+Glass Alloy: peak 0.08346, RMS 0.01767
 Glass dark echo: peak 0.06779, RMS 0.01435
 Glass in orbit: peak 0.12131, RMS 0.02623
 Glass: peak 0.08764, RMS 0.01864

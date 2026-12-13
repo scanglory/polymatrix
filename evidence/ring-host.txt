@@ -1,0 +1,12 @@
+44100 107 sum 1x / 4x dBc -0.0 0.0 PASS
+44100 120 fold 1x / 4x dBc 0.0 -86.58 PASS
+44100 121 fold 1x / 4x dBc 0.0 -93.51 PASS
+44100 122 fold 1x / 4x dBc 0.0 -108.87 PASS
+48000 107 sum 1x / 4x dBc -0.0 -0.0 PASS
+48000 120 fold 1x / 4x dBc 0.0 -75.33 PASS
+48000 121 fold 1x / 4x dBc 0.0 -83.01 PASS
+48000 122 fold 1x / 4x dBc 0.0 -90.37 PASS
+96000 107 sum 1x / 4x dBc 0.0 0.0 PASS
+96000 120 fold 1x / 4x dBc -0.0 -75.33 PASS
+96000 121 fold 1x / 4x dBc -0.0 -83.01 PASS
+96000 122 fold 1x / 4x dBc 0.0 -90.37 PASS
