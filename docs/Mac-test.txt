@@ -1,4 +1,4 @@
-Bentriarch 0.59.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.60.0 | Apple Silicon Mac | Pre-beta development test
 
 In CV, use More routes to set Route 1 to Step gate and Amount to +100%. Return to the envelope gates and choose Route 1 for Amp trigger. Run an independent sequence in CV only and hold a chord. Its rhythm follows the sequence. Select Keyboard to play normally again. With no steps running, the Step gate patch keeps the amp closed.
 

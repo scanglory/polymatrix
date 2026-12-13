@@ -829,7 +829,7 @@ struct Engine {
       float normal = mode == 0 ? a : x;
       float in2 = active ? select(2, normal, a)
                          : audioBus.feed(UtilityAudio::filter2,
-                                         taps && jack[2] == 9 ? a : jack[2] ? lastJack[2] : normal);
+                                         jack[2] == 9 ? a : jack[2] ? lastJack[2] : normal);
       float b = filter2.tick(in2 + seed2, std::clamp(g, 20.f, ceiling), r2, rate,
                              candidate, factor, false, wideFilter, boostMix);
       if (active)
@@ -845,8 +845,13 @@ struct Engine {
     };
     auto [a, b] = filtered(left, right, activeRoute, true);
     if (fadeRemaining) {
-      auto old = filtered(oldLeft, oldRight, previousRoute, false);
+      // The individual VCF outputs also feed patched VCAs, delay inputs,
+      // host buses and the next frame's utility returns.
+      std::array<float, 2> oldTaps{};
+      auto old = filtered(oldLeft, oldRight, previousRoute, false, &oldTaps);
       float blend = float(fadeRemaining--) / fadeLength;
+      for (int i = 0; i < 2; ++i)
+        vcfTap[i] = std::lerp(vcfTap[i], oldTaps[i], blend);
       a = std::lerp(a, old[0], blend);
       b = std::lerp(b, old[1], blend);
     }

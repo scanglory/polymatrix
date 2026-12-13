@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.59.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.60.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -18,6 +18,8 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 [Trill](TRILL.md) tests the held-chord example from manual section 4.5. The [VST3 measurements](../evidence/trill.txt) track MIDI 54, 57 and 61 relative to their initial levels at six points in the phrase. After two voices are stolen and the upper notes lift, Reset retains only 61. Reset + recall restores all three. Hardware comparison remains open.
 
 ## Findings and fixes
+
+- **Filter switching, 0.60.** Both VCF taps follow the six-millisecond fade. An explicit VCF 1 to VCF 2 cable keeps each topology's own signal during the transition. [Regression results](../evidence/filter-switch.txt) cover all six directions with both normal and explicit wiring in the engine. The VST3 check switches stereo to series with both VCAs patched. It measures the first sample against uninterrupted playback. This improves continuity without changing the task count.
 
 - **Cutoff CV, manual p. 24.** Before 0.33 Cutoff 1 failed to drive an empty Cutoff 2. Link cutoff CV now defaults on for new sounds. A silent cable into Cutoff 2 interrupts the feed. Old projects keep independent inputs. [Host tests](../test_cutoff_link.py) cover both channels and state recall.
 - **Modulation and performance, 0.34.** [Tests](../evidence/modulation-ranges.txt) exercise four changes. The auxiliary LFO can reach 620 Hz through CV (p. 43). The knob ends at 520 Hz. Pitch bend now spans 0–12 semitones, the main square supports both polarities, and the high pass can feed Noise Out and sample-and-hold. Noise filter calibration and exact internal pickup points need hardware measurements. These additions move three global rows to available. They change no playing task counts.

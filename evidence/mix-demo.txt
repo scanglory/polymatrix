@@ -15,7 +15,7 @@ Clock menu, 14 PPQN choices, external rate and return to internal PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.59.0
+Found Bentriarch 0.60.0
 Asymmetric 808 VST3 preset, six-second stereo recall, peak error 8.9407e-08, relative RMS 1.30423e-07
 Asymmetric 808 preset recall PASS
 808 127 vs 512 frames sample-identical PASS

@@ -1,0 +1,7 @@
+44100 Hz 12 filter transitions, first sample tap error 0 PASS
+48000 Hz 12 filter transitions, first sample tap error 0 PASS
+96000 Hz 12 filter transitions, first sample tap error 0 PASS
+Bentriarch-0.59.0-Apple-Silicon first sample max difference 0.02562612295150757
+Bentriarch-0.60.0-Apple-Silicon first sample max difference 0
+Result: 47 tests passed, 0 tests failed
+SUCCESS

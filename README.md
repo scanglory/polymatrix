@@ -1,6 +1,8 @@
-# Bentriarch Sound Lab · PM0.59 · 2026-12-12
+# Bentriarch Sound Lab · PM0.60 · 2026-12-12
 
-## Bentriarch 0.59 · Apple Silicon · Pre-beta
+## Bentriarch 0.60 · Apple Silicon · Pre-beta
+
+[0.60 filter switching](evidence/filter-switch.txt) extends the six-millisecond fade to the individual filter outputs, including cables to the VCAs and delay.
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
 
@@ -126,7 +128,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.59.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.60.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 
