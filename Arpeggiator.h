@@ -139,6 +139,13 @@ struct Arpeggiator {
       } else
         restart();
     }
+    if constexpr (requires { v.voiceLimit(); }) {
+      if (count && captured && armed >= 0 && bank &&
+          bank->recording.load() == armed && v.voiceLimit() == 1) {
+        commitStep();
+        chord = Sequence::legato;
+      }
+    }
     if (armed >= 0 && bank && bank->recording.load() == armed && captured < 4) {
       bool duplicate = false;
       for (int j = 0; j < captured; j++)
@@ -167,12 +174,7 @@ struct Arpeggiator {
       latchKey(keys[count - 1]);
     if (!count && armed >= 0 && captured && bank &&
         bank->recording.load() == armed) {
-      auto &sequence = bank->slots[armed];
-      sequence.append(chord | (uint64_t(bank->repeats.load()) << 32));
-      if (sequence.length.load() == 256)
-        bank->recording.store(-1);
-      captured = 0;
-      chord = 0;
+      commitStep();
     }
     if (direct() && (cvOnly || std::find(playing.begin(), playing.begin() + playingCount,
                                          key) == playing.begin() + playingCount))
@@ -312,7 +314,8 @@ struct Arpeggiator {
           previousNotes = uint32_t(word);
         bank->playingSlot.store(slot);
         bank->playhead.store(pos);
-        tied = sequence->data[position(cursor)].load() == Sequence::tie;
+        auto next = sequence->data[position(cursor)].load();
+        tied = next == Sequence::tie || (next & Sequence::legato);
         transpose = 0;
         if (!autonomous()) {
           int root = 60;
@@ -338,6 +341,7 @@ struct Arpeggiator {
       ratchets = std::clamp(int((word >> 32) & 255), 1, 8);
     }
     if ((external || lockGrid) && phase >= duration) {
+      if (tied) return;
       release(v);
       return;
     }
@@ -346,8 +350,16 @@ struct Arpeggiator {
     if (pulse != repeated) {
       repeated = pulse;
       if (word != Sequence::tie) {
-        ++attackSerial;
-        release(v);
+        // Overlap new pitches before releasing old ones so mono glide sees
+        // an unbroken gate. Keep shared chord tones under their original attack.
+        const auto old = playing;
+        const int keep = pulse == 0 && (word & Sequence::legato) ? playingCount : 0;
+        if (!keep) {
+          ++attackSerial;
+          release(v);
+        }
+        playingCount = 0;
+        sounding = -1;
         for (int j = 0; j < 4; j++) {
           int stored = int((word >> (8 * j)) & 255);
           if (!stored)
@@ -356,6 +368,8 @@ struct Arpeggiator {
           if (note < 0 || note > 127)
             continue;
           playing[playingCount++] = sounding = note;
+          if (std::find(old.begin(), old.begin() + keep, note) != old.begin() + keep)
+            continue;
           lastPitch = std::clamp((note - 60) / 60.f, -1.f, 1.f);
           lastVelocity = level;
           if (!cvOnly && !(direct() && contains(note))) {
@@ -363,6 +377,11 @@ struct Arpeggiator {
             v.on(note);
           }
         }
+        for (int i = 0; i < keep; ++i)
+          if (!cvOnly && !(direct() && contains(old[i])) &&
+              std::find(playing.begin(), playing.begin() + playingCount, old[i]) ==
+                  playing.begin() + playingCount)
+            v.off(old[i]);
       }
     }
     if (progress * ratchets - pulse >= gate && !(tied && pulse == ratchets - 1))
@@ -374,6 +393,19 @@ struct Arpeggiator {
   }
 
 private:
+  void commitStep() {
+    auto &sequence = bank->slots[armed];
+    int expected = armed;
+    if (bank->tieNext.compare_exchange_strong(expected, -1))
+      chord |= Sequence::legato;
+    sequence.append(chord | (uint64_t(bank->repeats.load()) << 32));
+    if (sequence.length.load() == 256) {
+      expected = armed;
+      bank->recording.compare_exchange_strong(expected, -1);
+    }
+    captured = 0;
+    chord = 0;
+  }
   std::array<int, 128> keys{};
   std::array<float, 128> levels{};
   int count = 0;

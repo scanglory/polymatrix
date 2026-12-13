@@ -1,4 +1,4 @@
-Bentriarch 0.56.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.57.0 | Apple Silicon Mac | Pre-beta development test
 
 In Flow, open the Stereo Delay circuit menu and choose BBD bright or BBD dark. Start with low feedback. Try 100 ms, then 600 ms, and listen for loss of treble on the longer repeats. When switching during playback, the previous echoes continue until the new line fills. Turning the time knob sweeps the clock. The Bucket delay automation parameter overrides Delay circuit until set to Off.
 
@@ -58,7 +58,7 @@ In Mod, set Pitch bend from Off through 12 semitones. Off leaves the wheel avail
 
 In CV, Link cutoff CV sends Cutoff 1 modulation to both filters. Select Cutoff 2 on another row to interrupt the link even with Amount at zero. The link defaults on for new sounds and off for older projects.
 
-In Arp, select a sequence and press Record. Play a note or chord and release all keys to write one step. Press Stop to finish recording. Choose Independent under Keyboard and turn on Run to loop at the original pitch while you play over it. The keyboard and sequence share voices, filters and envelopes. Use Run to stop the loop. After All Notes Off, cycle Run to resume.
+In Arp, select a sequence and press Record. In mono, overlap two keys to record a tie. In any voice mode press Tie after entering a step to link the next one, or Shift-click Tie to copy and sustain the last step. Enable Legato glide and set Glide to 105 ms to hear the slide. Play a note or chord and release all keys to write one step. Press Stop to finish recording. Choose Independent under Keyboard and turn on Run to loop at the original pitch while you play over it. The keyboard and sequence share voices, filters and envelopes. Use Run to stop the loop. After All Notes Off, cycle Run to resume.
 
 Choose First note to make the first recorded pitch follow your trigger key. Middle C keeps earlier projects working. CV only sends the running pattern to the Step pitch, Step gate and Step velocity sources in CV > More routes. Live keys still play directly. Turn CV only off to hear the pattern itself.
 

@@ -69,7 +69,7 @@ struct ArpPanel final : Component {
   int key = -1;
   bool following = false;
   float hz = 0;
-  ~ArpPanel() override { bank.recording.store(-1); }
+  ~ArpPanel() override { bank.tieNext.store(-1); bank.recording.store(-1); }
   ArpPanel(State &s, SequenceBank &data)
       : bank(data), resumeLink(s, "resumeKeys", resume),
         queueLink(s, "queueChanges", queue), avoidLink(s, "avoidRepeats", avoid) {
@@ -120,12 +120,21 @@ struct ArpPanel final : Component {
     record.onClick = [this] {
       if (slot < 0)
         return;
+      bank.tieNext.store(-1);
       bank.recording.store(bank.recording.load() == slot ? -1 : slot);
       page = n / 8;
       update(key, hz);
     };
-    rest.onClick = [this] { append(0); };
-    tie.onClick = [this] { append(Sequence::tie); };
+    rest.onClick = [this] { bank.tieNext.store(-1); append(0); };
+    tie.setTooltip("Record — tie the next note. Shift-click to extend the last step.");
+    tie.onClick = [this] {
+      if (slot < 0 || !n || n >= 256) return;
+      if (bank.recording.load() == slot && !ModifierKeys::getCurrentModifiers().isShiftDown()) {
+        bank.tieNext.store(bank.tieNext.load() == slot ? -1 : slot);
+        update(key, hz);
+      } else
+        extendStep();
+    };
     back.onClick = [this] {
       if (slot >= 0 && n > 0) {
         bank.slots[slot].length.store(n - 1);
@@ -178,6 +187,15 @@ struct ArpPanel final : Component {
     slot = -2;
     update(-1, 8);
   }
+  void extendStep() {
+    if (slot < 0 || !n || n >= 256) return;
+    bank.tieNext.store(-1);
+    auto last = bank.slots[slot].data[n - 1].load();
+    if (uint32_t(last))
+      append((last & ~(255ULL << 32)) | (1ULL << 32) | Sequence::legato);
+    else
+      append(last);
+  }
   void append(uint64_t value) {
     if (slot >= 0 && bank.slots[slot].append(value)) {
       page = n / 8;
@@ -187,6 +205,7 @@ struct ArpPanel final : Component {
   void update(int note, float rate) {
     int selected = pattern.getSelectedId() - 2;
     if (selected != slot) {
+      bank.tieNext.store(-1);
       bank.recording.store(-1);
       slot = selected;
       page = 0;
@@ -221,6 +240,9 @@ struct ArpPanel final : Component {
       record.setButtonText(rec ? "Stop" : "Record");
       record.setEnabled(n < 256 || rec);
       tie.setEnabled(n > 0 && n < 256);
+      tie.setToggleState(rec ? bank.tieNext.load() == slot :
+          pos >= 0 && pos < len && (bank.slots[slot].data[pos].load() &
+                                    (Sequence::legato | Sequence::tie)), dontSendNotification);
       rest.setEnabled(n < 256);
       back.setEnabled(n > 0 && !rec);
       prev.setEnabled(page > 0);
@@ -303,7 +325,8 @@ struct ArpPanel final : Component {
         int at = page * 8 + i, x = 320 + i * 74;
         g.setColour(at == head ? gold.darker(.6f) : base);
         g.fillRoundedRectangle(x, 119, 70, 119, 5);
-        label(String(at + 1), x, 123, 70, ink);
+        bool linked = at < n && (bank.slots[slot].data[at].load() & Sequence::legato);
+        label((linked ? String("↝ ") : String()) + String(at + 1), x, 123, 70, linked ? mint : ink);
         if (at >= n)
           continue;
         auto word = bank.slots[slot].data[at].load();

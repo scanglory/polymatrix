@@ -466,12 +466,16 @@ void checkSequenceEditor() {
     panel.update(-1, 8);
     panel.record.onClick();
     play({48 + i, 55 + i, 60 + i, 64 + i});
-    panel.tie.onClick();
+    panel.extendStep();
+    require(processor.sequences.slots[i].data[1].load() & Sequence::legato);
     panel.rest.onClick();
     panel.ratchet.setSelectedId(3, sendNotificationSync);
     play({60 + i});
     panel.ratchet.setSelectedId(1, sendNotificationSync);
+    panel.tie.onClick();
+    require(panel.tie.getToggleState());
     play({55 + i});
+    require(!panel.tie.getToggleState() && (processor.sequences.slots[i].data[4].load() & Sequence::legato));
     play({60 + i});
     panel.rest.onClick();
     play({67 + i});
@@ -793,7 +797,7 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
       File::getCurrentWorkingDirectory().getChildFile("build/independent");
   if (!dir.createDirectory().wasOk())
     throw std::runtime_error("sequence folder");
-  for (int type : {0, 1, 2, 3}) {
+  for (int type : {0, 1, 2, 3, 4, 5}) {
     Instrument source;
     Editor editor(source);
     auto &panel = editor.arpPanel;
@@ -831,6 +835,20 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
       set("arpGate", 80);
       for (int i = 1; i <= 4; ++i)
         set("osc" + String(i) + "Level", .45f);
+    } else if (type >= 4) {
+      editor.strip.load(3);
+      set("voices", 0);
+      set("legatoGlide", 1);
+      set("glide", 105);
+      set("arpGate", 83);
+      set("tapBpm", 128);
+      for (int key : {30,-2,-2,42,30,-2,-2,-1,-1,-1,30,-2,-1,42,30,-2,
+                      30,-2,-2,-2,-1,-1,33,42,33,-1,31,-2,30,-2,-2,-1}) {
+        int i = seq.length.load();
+        add(key);
+        if (type == 5 && (i == 3 || i == 4 || i == 14 || i == 23 || i == 24))
+          seq.data[i].fetch_or(Sequence::legato);
+      }
     } else if (type == 1 || type == 3) {
       editor.strip.load(3);
       set("voices", 1);
@@ -910,7 +928,8 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
     p->prepareToPlay(48000, 512);
     p->setStateInformation(state.getData(), int(state.getSize()));
     auto preset = p->getVST3Client()->getPreset();
-    auto name = type == 0 ? "Trace" : type == 1 ? "Underpass" : type == 2 ? "Afterglow" : "Switch";
+    auto name = type == 0 ? "Trace" : type == 1 ? "Underpass" : type == 2 ? "Afterglow" :
+                type == 3 ? "Switch" : type == 4 ? "Slip-Pulse" : "Slip-Glide";
     if (preset.getSize() < 48 ||
         !dir.getChildFile(String(name) + ".vstpreset")
              .replaceWithData(preset.getData(), preset.getSize()))

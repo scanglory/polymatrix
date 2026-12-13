@@ -684,6 +684,7 @@ public:
           while (!t.publish(values, t.generation.load()))
             std::this_thread::yield();
         }
+        sequences.tieNext.store(-1);
         sequences.recording.store(-1);
         for (int i = 0; i < 12; i++) {
           auto &slot = sequences.slots[i];

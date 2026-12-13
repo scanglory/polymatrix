@@ -1,4 +1,4 @@
-Section,Manual pages,Player task,Status,0.56 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.57 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets on all or one selected channel
 Performance,11-13,Bend pitch,Available,Mod selects Off or 1 to 12 semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
@@ -65,5 +65,5 @@ Arp and sequencer,44-49,Set direction and octave span,Available,Three directions
 Arp and sequencer,44-49,Set pattern rate and clock division,Available,Free rate or six divisions with host or tap or external PPQN tempo and swing
 Arp and sequencer,44-49,Record up to 256 steps with chords,Available,Step capture of four-note chords through step 256
 Arp and sequencer,44-49,Store and recall 12 sequences,Available,Twelve slots persisted with host state and optional queued selection
-Arp and sequencer,44-49,Enter rests ties and ratchets,Available,Append rest tie or one through eight attacks
+Arp and sequencer,44-49,Enter rests ties and ratchets,Available,Rests and one through eight attacks plus tied copies and mono legato entry
 Arp and sequencer,44-49,Transpose a playing sequence,Available,Trigger key relative to MIDI 60 or first recorded pitch plus independent playback

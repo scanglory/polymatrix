@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.56 · 2026-12-12
+# Bentriarch Sound Lab · PM0.57 · 2026-12-12
 
-## Bentriarch 0.56 · Apple Silicon · Pre-beta
+## Bentriarch 0.57 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[Slip beat](build/Slip-Beat.wav) · [Isolated bass](build/Slip-808.wav) · [Blind test](build/Slip-808-ABX.html) · [Presets and audio](build/Bentriarch-Slip.zip)
+
+**Slip** plays two bars with separate attacks, then repeats at 3.75 seconds with five tied slides. In Arp, record overlapping mono notes or press Tie between steps. Shift-click Tie to extend the last note or chord. [Playing guide](docs/TESTING.md#sequencer-ties) · [Checks](evidence/sequence-ties.txt)
 
 [Fathom beat](build/Fathom-Beat.wav) · [Isolated 808](build/Fathom-808.wav) · [Blind test](build/Fathom-808-ABX.html) · [Two presets, MIDI and audio](build/Bentriarch-Fathom.zip)
 
@@ -104,7 +108,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.56.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.57.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

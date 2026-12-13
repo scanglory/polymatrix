@@ -46,6 +46,10 @@ cmake --build build --config Release --target PluginCheck -j 6 >"$scratch/clock-
 for mode in deep-tone slow-delay sequence-seeds tuning waves mixer-dc midi-clock panel-cc programs midi-out clock-out; do
   build/PluginCheck_artefacts/Release/PluginCheck "$plugin" "$mode" | tee "$scratch/$mode.log"
 done
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined tie_test.cpp -o "$scratch/tie-test"
+"$scratch/tie-test" | tee "$scratch/tie-engine.log"
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" atlanta >"$scratch/tie-stems.log"
+"$python" tie_beat.py "$plugin" | tee "$scratch/tie-audio.log"
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" pulse-clock | tee "$scratch/pulse-clock.log"
 grep -E '^(Clock menu|Found Bentriarch|[0-9]+ Hz 24 PPQN)' "$scratch/pulse-clock.log" >evidence/pulse-clock-host.txt
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined clock_route_test.cpp -o "$scratch/clock-route"

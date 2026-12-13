@@ -1,0 +1,75 @@
+2c177dc5dcde84fc3eca6b5b3c4feceaee68b7c4a263aafd97a252347221836e  build/Bentriarch-0.57.0-Apple-Silicon.zip
+cf432897a4fb7402998ac227880aba988600194934add2aa46c583d64fedd458  build/Bentriarch-Slip.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.57.0
+SUCCESS
+Mono overlap, linked octave, held pitch and rest PASS
+Duo and four voice shared tone, explicit tie, legacy hold PASS
+Late external edge, panic and mono recording at capacity PASS
+Leading rest, chord transpose, overlap ownership, ties, ratchets, CV, panic and live mode changes PASS
+120000 frames of randomized live keys, mode changes, external edges, resets and panic PASS
+Internal restart, resume, transpose, panic, cancel, replace and 3 cycle modes PASS
+External restart, resume, transpose, panic, cancel, replace and 3 cycle modes PASS
+Random duplicate pitches, reordered chords, MIDI 127 and 256 identical steps PASS
+44100 Hz autonomous, live overlay, two transpose modes, CV isolation, filter patch, panic and 127/512 recall PASS
+48000 Hz autonomous, live overlay, two transpose modes, CV isolation, filter patch, panic and 127/512 recall PASS
+96000 Hz autonomous, live overlay, two transpose modes, CV isolation, filter patch, panic and 127/512 recall PASS
+44100 Hz restart/resume, queue timing 127/512, random repeated pitch, VST3 recall PASS
+48000 Hz restart/resume, queue timing 127/512, random repeated pitch, VST3 recall PASS
+96000 Hz restart/resume, queue timing 127/512, random repeated pitch, VST3 recall PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.57.0
+44100 / 127 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+44100 / 127 key overlap, reroute, shared pitch, arp, receiver audio PASS
+44100 / 512 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+44100 / 512 key overlap, reroute, shared pitch, arp, receiver audio PASS
+48000 / 127 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+48000 / 127 key overlap, reroute, shared pitch, arp, receiver audio PASS
+48000 / 512 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+48000 / 512 key overlap, reroute, shared pitch, arp, receiver audio PASS
+96000 / 127 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+96000 / 127 key overlap, reroute, shared pitch, arp, receiver audio PASS
+96000 / 512 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+96000 / 512 key overlap, reroute, shared pitch, arp, receiver audio PASS
+Underpass / 127 8 balanced notes PASS
+Underpass / 512 8 balanced notes PASS
+Afterglow / 127 17 balanced notes PASS
+Afterglow / 512 17 balanced notes PASS
+Slip-Glide / 127 12 balanced notes PASS
+Slip-Glide / 512 12 balanced notes PASS
+First difference 14626 expected gate 14625.3515625
+44100 Hz, identical opening, five glide transitions, 127/512 recall PASS
+First difference 31838 expected gate 31837.5
+96000 Hz, identical opening, five glide transitions, 127/512 recall PASS
+First difference 15919 expected gate 15918.75
+48000 Hz, identical opening, five glide transitions, 127/512 recall PASS
+Pulse 808 -20.0 LUFS -12.08 dBTP
+Glide 808 -19.99 LUFS -11.93 dBTP
+Blind test audio SHA-256 63c05034319aa577b7bbb0a5e06f34cb058c1135371c68abfc5d32272b0d17b3
+808 PCM loudness, true peaks and blind player PASS [(-20.0, -12.08), (-19.99, -11.93)]
+Pulse Beat -19.99 LUFS -8.19 dBTP
+Glide Beat -20.0 LUFS -7.98 dBTP
+Blind test audio SHA-256 c002f4d30384507af2fd5b7f69ba0806e4b048781af614fedbf35c0b3590bf6d
+Beat PCM loudness, true peaks and blind player PASS [(-19.99, -8.2), (-20.0, -7.98)]
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

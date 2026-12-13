@@ -1,10 +1,10 @@
 # Independent VST3 tests
 
-Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 3 and uv installed.
+Run from the project root on Apple Silicon with Xcode tools, Git, CMake, FFmpeg, Python 3 and uv installed.
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.56.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.57.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -180,6 +180,14 @@ The [archive test](../evidence/independent-pack.txt) uses the actual ZIP as its 
 Run `bash qa-modulation.sh /path/to/0.32/Bentriarch.vst3 /path/to/0.33/Bentriarch.vst3 /path/to/current/Bentriarch.vst3` after extracting the packages. Leave Factory sounds next to each plugin. Generate the Atlanta stems with package-mac.sh first. The [results](../evidence/modulation-ranges.txt) cover 44.1, 48 and 96 kHz. Pitch measurements use the peak of a Hann-windowed steady sine, allowing 0.5 Hz error. Wheel input uses full negative and half positive travel. Changing the pitch range leaves the wheel available to the modulation matrix. The new square mode uses the positive half-cycle and zero. The auxiliary CV test counts edges, allowing one cycle at the observation boundary. The noise test checks that utility and S/H taps follow the same filtered source. Exact hardware gain and frequency response remain open.
 
 The comparison uses the 0.34 factory preset Wide Body 808. The 128 BPM MIDI includes wheel movements. The [beat and solo measurements](../evidence/bend-beat.txt) use fixed gain per clip with integrated loudness within 0.1 LU. The playback switches at 3.75 s. This is a software comparison.
+
+## Sequencer ties
+
+In Arp choose a sequence, press Record and enter a note. Tap Tie before the next note or chord. Tap it again to cancel. A rest cancels a pending tie. In mono, overlap keys to record linked notes directly. In two or four voices, overlapping keys still enter a chord. Shift-click Tie to copy and sustain the last step without repeating its ratchets. Outside recording a normal click also extends the last step. Existing hold steps retain their original encoding.
+
+Set Single trigger, enable Legato glide and set Glide to 105 ms. Listen for the octave rise and return in [Slip](../build/Slip-808.wav). At 3.75 seconds the second pass ties steps 4, 5, 15, 24 and 25 to the preceding step. The five transitions use the same notes and tempo as the first pass. A second render sets glide time to zero to check that each slide responds. The [offline ABX player](../build/Slip-Beat-ABX.html) compares two software performances. Neither side contains a hardware recording.
+
+[Tests](../evidence/sequence-ties.txt) include gate timing, MIDI event order at 48 kHz and audio recall at three sample rates. The timed slide test uses forward playback. Reverse traversal and randomized order have no hardware comparison. [Matriarch manual, page 48](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf#page=48)
 
 ## Sequence playback options
 

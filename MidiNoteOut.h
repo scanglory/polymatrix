@@ -88,15 +88,26 @@ struct MidiNoteOut final : MidiBridge::NoteSink {
     }
   }
   void follow(const Arpeggiator &arp) {
-    if (!pattern || (serial == arp.attackSerial && count == arp.noteCount()))
-      return;
-    stopPattern();
-    serial = arp.attackSerial;
-    count = arp.noteCount();
-    for (int i = 0; i < count; ++i) {
-      chord[i] = arp.noteAt(i);
-      change(chord[i], std::clamp(int(arp.lastVelocity * 127 + .5f), 1, 127),
-             2);
+    if (!pattern) return;
+    const int next = arp.noteCount();
+    if (serial != arp.attackSerial)
+      stopPattern();
+    else if (count == next) {
+      int i = 0;
+      while (i < next && chord[i] == arp.noteAt(i)) ++i;
+      if (i == next) return;
     }
+    serial = arp.attackSerial;
+    std::array<int, 4> incoming{};
+    for (int i = 0; i < next; ++i) {
+      incoming[i] = arp.noteAt(i);
+      if (std::find(chord.begin(), chord.begin() + count, incoming[i]) == chord.begin() + count)
+        change(incoming[i], std::clamp(int(arp.lastVelocity * 127 + .5f), 1, 127), 2);
+    }
+    for (int i = 0; i < count; ++i)
+      if (std::find(incoming.begin(), incoming.begin() + next, chord[i]) == incoming.begin() + next)
+        change(chord[i], 0, 2);
+    chord = incoming;
+    count = next;
   }
 };

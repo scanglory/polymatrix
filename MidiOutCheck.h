@@ -199,7 +199,7 @@ inline void midiOutCheck(AudioPluginFormatManager &manager,
                    "receiver audio PASS\n";
     }
   }
-  for (String name : {"Underpass", "Afterglow"}) {
+  for (String name : {"Underpass", "Afterglow", "Slip-Glide"}) {
     auto path = File::getCurrentWorkingDirectory().getChildFile(
         "build/independent/" + name + ".vstpreset");
     MemoryBlock preset;
@@ -212,11 +212,11 @@ inline void midiOutCheck(AudioPluginFormatManager &manager,
       p->prepareToPlay(48000, block);
       check(p->getVST3Client()->setPreset(preset), "sequence load");
       set(p, "Send arp / seq", 1);
-      int end = name == "Underpass" ? 180000 : 90000;
+      int end = name == "Afterglow" ? 90000 : 180000;
       AudioBuffer<float> x(2, block);
       MidiBuffer m;
       String csv;
-      int count = 0, active = -1;
+      int count = 0, active = -1, releasing = -1, links = 0, at = -1;
       for (int n = 0; n < end; n += block) {
         x.clear();
         m.clear();
@@ -229,9 +229,21 @@ inline void midiOutCheck(AudioPluginFormatManager &manager,
           auto msg = event.getMessage();
           int key = msg.getNoteNumber();
           if (msg.isNoteOn()) {
-            check(active == -1, "missing release");
+            if (active != -1) {
+              constexpr int steps[] = {3,4,14,23,24};
+              check(name == "Slip-Glide" && links < 5 && releasing < 0 &&
+                    key != active && n + event.samplePosition == steps[links] * 5625,
+                    "unexpected overlapping note");
+              at = n + event.samplePosition;
+              releasing = active;
+              ++links;
+            }
             active = key;
             ++count;
+          } else if (releasing >= 0) {
+            check(msg.isNoteOff() && releasing == key && n + event.samplePosition == at,
+                  "late legato release");
+            releasing = -1;
           } else {
             check(msg.isNoteOff() && active == key, "unmatched release");
             active = -1;
@@ -240,7 +252,8 @@ inline void midiOutCheck(AudioPluginFormatManager &manager,
               << (msg.isNoteOn() ? int(msg.getVelocity()) : 0) << "\n";
         }
       }
-      check(active == -1 && count == (name == "Underpass" ? 8 : 17),
+      check(active == -1 && releasing == -1 && links == (name == "Slip-Glide" ? 5 : 0) &&
+            count == (name == "Underpass" ? 8 : name == "Slip-Glide" ? 12 : 17),
             "sequence ties/rests/ratchets");
       check(previous.isEmpty() || previous == csv, "sequence output mismatch");
       previous = csv;
