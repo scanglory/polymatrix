@@ -1,4 +1,8 @@
-Bentriarch 0.31.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.32.0 | Apple Silicon Mac | Private development test
+
+In Arp, select a sequence and press Record. Play a note or chord and release all keys to write one step. Press Stop to finish recording. Choose Independent under Keyboard and turn on Run to loop at the original pitch while you play over it. The keyboard and sequence share voices, filters and envelopes. Use Run to stop the loop. After All Notes Off, cycle Run to resume.
+
+Choose First note to make the first recorded pitch follow your trigger key. Middle C keeps earlier projects working. CV only sends the running pattern to the Step pitch, Step gate and Step velocity sources in CV > More routes. Live keys still play directly. Turn CV only off to hear the pattern itself.
 
 To follow an external pulse train, route audio to the instrument input. Open CV, choose More routes and set Step clock to External L or R. Set External clock to match the source's pulses per quarter note (PPQN). For a sixteenth-note pulse train choose 4 PPQN. In Arp, enable playback and set Division to 1/8. Hold a chord to hear one note per two pulses. One step keeps the original behavior of advancing on every pulse.
 

@@ -1,0 +1,9 @@
+Found Bentriarch 0.32.0
+Trace | 4 steps saved
+Underpass | 32 steps saved
+Afterglow | 16 steps saved
+Leading rest, chord transpose, overlap ownership, ties, ratchets, CV, panic and live mode changes PASS
+120000 frames of randomized live keys, mode changes, external edges, resets and panic PASS
+44100 Hz autonomous, live overlay, two transpose modes, CV isolation, filter patch, panic and 127/512 recall PASS
+48000 Hz autonomous, live overlay, two transpose modes, CV isolation, filter patch, panic and 127/512 recall PASS
+96000 Hz autonomous, live overlay, two transpose modes, CV isolation, filter patch, panic and 127/512 recall PASS

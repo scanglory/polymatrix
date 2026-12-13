@@ -1,4 +1,4 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.31,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.32,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
 Oscillator 1,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
 Oscillator 1,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
@@ -70,9 +70,9 @@ Aux LFO,Rate,In,CV,Oscillation frequency,Rate destination via CV,43-44
 Aux LFO,Tri,Out,CV,Triangle,Simultaneous triangle and square routes,43-44
 Aux LFO,Square,Out,CV,Square,Simultaneous triangle and square routes,43-44
 Arp/Seq,Rate / Div,In,CV,Rate or clock division,Arp speed for internal clock and external PPQN divisions,48-49
-Arp/Seq,Velocity,Out,CV,Step velocity,Step source in More routes,48-49
-Arp/Seq,CV,Out,CV,Step pitch,Step source in More routes,48-49
-Arp/Seq,Gate,Out,Gate,Step duration,Step source in More routes,48-49
+Arp/Seq,Velocity,Out,CV,Step velocity,Step source in More routes including CV only,48-49
+Arp/Seq,CV,Out,CV,Step pitch,Step source in More routes including CV only,48-49
+Arp/Seq,Gate,Out,Gate,Step duration,Step source in More routes including CV only,48-49
 Rear audio,Euro L,Out,Audio,Pre-volume left,Pre-volume stereo bus and Euro utility return,55
 Rear audio,Euro R,Out,Audio,Pre-volume right,Pre-volume stereo bus and Euro utility return,55
 Rear delay,Delay L,Out,Audio,Wet left,Delay bus and wet utility return,56

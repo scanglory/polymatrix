@@ -1,4 +1,4 @@
-# Matriarch functionality audit · Bentriarch VST3 0.31.0
+# Matriarch functionality audit · Bentriarch VST3 0.32.0
 
 **99% goal unmet.** The [task inventory](matriarch-controls.csv) has 66 available and two partial tasks. Strict coverage is 66/68 (97.1%). These figures describe this checklist only. Each row has equal weight. For example, four independent level controls count as one task, as does recording a polyphonic sequence.
 
@@ -7,6 +7,12 @@ I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriar
 The [mixer measurement workflow](MIXER.md#predict-independent-mixer-recordings) now tests a single-input model against independent two-input recordings. The packaged plugin passed the software controls. No controlled Matriarch captures have been supplied for this test.
 
 The [single-take test](VOICE-PROBE.md) identifies candidate assignment behavior in two- and four-note modes. The packaged VST3 passed the [software challenges](../evidence/voice-probe.txt). Hardware recordings are still needed.
+
+## What changed in 0.32
+
+Manual settings 2.4 and 2.5 describe two transposition references and independent sequence playback. Both references are available. The hardware defaults to First note. Existing Bentriarch projects keep Middle C. Choose Independent to run the original notes and play over them. CV only implements the internal routing part of setting 1.8 by leaving the step modulation outputs available without playing the pattern through the oscillators. The plugin does not export pattern MIDI. Keyed resume and master-clock reset options remain outside this implementation.
+
+[Tests](TESTING.md#independent-patterns) check direct notes, gate lifetime, pattern modulation and state. The new modes extend the existing sequencer tasks. No hardware comparison or coverage increase is implied.
 
 ## What changed in 0.31
 
@@ -60,7 +66,7 @@ FM and PWM can use different sources on each oscillator. A 0.001 Hz dead band at
 
 More routes adds LFO reset, a separate noise sample per main cycle, both auxiliary waveforms, pedal and step outputs, rate modulation, and external step clock, reset and run. [Engine tests](../evidence/signals.txt) cover pulses and modulation. [Host tests](../evidence/signal-host.txt) detected CC11 timing differences within a buffer. [Steps](../build/Steps.wav) uses matched MIDI and [measured levels](../evidence/steps-demo.txt).
 
-Internal CV uses normalized audio. Step pitch and velocity hold the last sounding note, including the final member of a chord. Clock out is a fixed internal 2 ms pulse per step. Through 0.30 the only external clock mode advanced one step per edge. The keyboard and sequencer cannot yet drive the oscillators independently. The [sampled oscillator study](SAMPLED-REFERENCES.md) does not resolve the two remaining hardware comparisons.
+Internal CV uses normalized audio. Step pitch and velocity hold the last sounding note, including the final member of a chord. Clock out is a fixed internal 2 ms pulse per step. Through 0.30 the only external clock mode advanced one step per edge. Through 0.31 a playing sequence required a live or latched trigger key. The [sampled oscillator study](SAMPLED-REFERENCES.md) does not resolve the two remaining hardware comparisons.
 
 ## What changed in 0.20
 
@@ -120,7 +126,7 @@ Sixteen more tasks are accessible in Flow. This counts host tempo divisions for 
 
 - [Packaged VST3](../evidence/package-check.txt) passed discovery, audio recall and buffer sweeps at 44.1, 48 and 96 kHz. At 48 kHz, changing each of 26 Sound controls individually changed the render. That checks responsiveness. It does not verify the hardware range, taper or timbre.
 - [Shared patch panel](../evidence/play.txt) passed cable editing in the standalone. The native editor test checks 72 empty routes. The host test checks one signed route and sample-identical recall. A six-by-twelve control matrix cannot substitute for the instrument's 90 inputs, outputs and mult points.
-- [Migration tests](../evidence/plugin.txt) restored an edited 0.11 VST3 state into 0.31 after setting Drone. The audio matched sample for sample at all three test rates. This was a JUCE host test using the old binary. No FLP was opened.
+- [Migration tests](../evidence/plugin.txt) restored an edited 0.11 VST3 state into 0.32 after setting Drone. The audio matched sample for sample at all three test rates. This was a JUCE host test using the old binary. No FLP was opened.
 - FL Studio on the target Mac, a physical MIDI controller and controlled hardware audio comparison remain untested.
 
 ## Remaining evidence for the 99% target

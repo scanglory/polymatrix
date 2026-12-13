@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.31.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.32.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -156,3 +156,21 @@ build/qa/venv/bin/python pulse_beat.py /path/to/Bentriarch.vst3
 ```
 
 The script writes a 24 PPQN stereo WAV and a MIDI file. PluginCheck reads both into a loaded instance, exports two VST3 presets and reloads each in a separate instance. The repeated render must match sample for sample. The [clock pack](../build/Bentriarch-Clock.zip) includes the inputs, presets, matched mixes, offline blind tests and three aligned stems. The stem test checks both summed true peaks and the maximum error against the matched mix after a constant level adjustment.
+
+## Independent patterns
+
+Run from the project root after building PluginCheck and rendering the Atlanta stems.
+
+```sh
+bash qa-independent.sh /path/to/Bentriarch.vst3
+build/qa/venv/bin/python independent_beat.py /path/to/Bentriarch.vst3
+build/qa/venv/bin/python test_independent_pack.py /path/to/Bentriarch.vst3
+```
+
+[Sequence tests](../evidence/independent-sequence.txt) cover leading rests, first-note transposition of a chord, ties, ratchets, overlapping live and generated notes, panic and CV-only playback. A deterministic 120,000-frame stress test checks the set of pitches after random mode changes, held keys and external clock events under address and undefined-behavior sanitizers. The plugin test sets up the editor controls and writes presets via a separately loaded VST3. Pedalboard loads them and checks pitch and rest windows at 44.1, 48 and 96 kHz. It verifies live notes over a sequence, first-note and middle-C transposition, silent pattern playback until a CV path is connected or a key is pressed, and exact state recall at 127 and 512 frames. CC120 and CC123 stop independent playback until Run is cycled.
+
+The [bank check](../evidence/independent-legacy.txt) starts the new instance in Independent and CV only. Each 0.31 preset must restore Middle C with CV only off, and reproduce six seconds of the old MIDI example sample for sample.
+
+The [performance pack](../build/Bentriarch-Independent.zip) contains Underpass and Afterglow with the matching MIDI, five time-aligned stems and four 12-trial ABX tests. The [render log](../evidence/independent-beat.txt) measures the bass and live lead in two windows and reports the fixed-gain stem combinations. Only the live MIDI changes between the Underpass passes. In Afterglow only Run changes. Instrument playback uses the audio callback and the patch's 128 BPM tempo, without a DAW playhead position. Restart Run for a fresh downbeat. FL Studio transport and controller behavior remain unverified.
+
+The [archive test](../evidence/independent-pack.txt) uses the actual ZIP as its only performance input. It renders the presets and MIDI at 256 frames, applies the same fades and ducking and fits a single gain for each stem. It compares the summed stems to the final PCM16 audio and verifies each ABX audio ID against the embedded WAVs. All four comparisons have the same PCM samples in the linear and blind versions.

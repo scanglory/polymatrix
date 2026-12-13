@@ -13,6 +13,7 @@ inline StringArray patternNames() {
     names.add("Sequence " + String(i));
   return names;
 }
+const StringArray keyModes{"Middle C", "First note", "Independent"};
 struct ArpPanel final : Component {
   SequenceBank &bank;
   ToggleButton hold{"Hold"}, repeat{"Repeat ends"};
@@ -48,7 +49,10 @@ struct ArpPanel final : Component {
       sum += intervals[i];
     setTempo(float(60000. * n / sum));
   }
-  ComboBox pattern, ratchet;
+  ComboBox pattern, ratchet, keyMode;
+  ToggleButton cvOnly{"CV only"};
+  std::unique_ptr<State::ComboBoxAttachment> keyLink;
+  std::unique_ptr<State::ButtonAttachment> cvLink;
   TextButton record{"Record"}, rest{"Rest"}, tie{"Tie"}, back{"Back"},
       prev{"<"}, next{">"};
   std::unique_ptr<State::ComboBoxAttachment> patternBind;
@@ -65,6 +69,13 @@ struct ArpPanel final : Component {
   ~ArpPanel() override { bank.recording.store(-1); }
   ArpPanel(State &s, SequenceBank &data) : bank(data) {
     addAndMakeVisible(pattern);
+    addAndMakeVisible(cvOnly);
+    cvOnly.setTitle("Send pattern to CV only and play live keys directly");
+    cvLink = std::make_unique<State::ButtonAttachment>(s, "arpCVOnly", cvOnly);
+    addChildComponent(keyMode);
+    keyMode.setTitle("Sequence keyboard control");
+    keyMode.addItemList(keyModes, 1);
+    keyLink = std::make_unique<State::ComboBoxAttachment>(s, "seqKeys", keyMode);
     addAndMakeVisible(hold);
     addAndMakeVisible(repeat);
     addAndMakeVisible(tap);
@@ -172,6 +183,7 @@ struct ArpPanel final : Component {
       for (auto *b : {&record, &rest, &tie, &back, &prev, &next})
         b->setVisible(slot >= 0);
       ratchet.setVisible(slot >= 0);
+      keyMode.setVisible(slot >= 0);
       repaint();
     }
     if (slot >= 0) {
@@ -215,6 +227,8 @@ struct ArpPanel final : Component {
   }
   void resized() override {
     on.setBounds(20, 28, 88, 34);
+    keyMode.setBounds(418, 244, 157, 32);
+    cvOnly.setBounds(810, 244, 112, 32);
     pattern.setBounds(112, 28, 174, 34);
     ratchet.setBounds(496, 28, 93, 34);
     record.setBounds(320, 77, 91, 32);
@@ -279,11 +293,12 @@ struct ArpPanel final : Component {
             label(String(reps) + " x", x, 214, 70, mint);
         }
       }
-      label(record.getToggleState() ? "Release all keys to write a step"
-            : on.getToggleState()
-                ? "Hold C4 for original pitch or another key to transpose"
-                : "Record steps, then turn on Run and hold a key",
-            308, 248, 615, ink);
+      label("Keyboard", 313, 249, 100, gold);
+      label(record.getToggleState() ? "Release keys to write"
+            : keyMode.getSelectedId() == 3 ? "Run and play along"
+            : keyMode.getSelectedId() == 2 ? "Key sets first pitch"
+                                           : "C4 plays original pitch",
+            580, 249, 220, ink);
       return;
     }
     g.setColour(base);

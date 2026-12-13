@@ -57,6 +57,7 @@ struct MidiBridge final : juce::MidiInputCallback {
     hold = enabled;
   }
   void release(Engine &engine) noexcept {
+    engine.arp.panic(engine);
     depth = {};
     pressed = {};
     sustained = {};

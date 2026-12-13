@@ -236,6 +236,10 @@ State::ParameterLayout parameters() {
         ParameterID{returnId(i), 22}, returnName(i), returnChoices, 0));
   result.add(std::make_unique<AudioParameterChoice>(
       ParameterID{"clockPPQN", 23}, "Clock input pulses", pulseOptionsList(), 0));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"seqKeys", 24}, "Sequence keyboard", keyModes, 0));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"arpCVOnly", 24}, "Pattern CV only", false));
   return result;
 }
 #include "TonePair.h"
@@ -244,6 +248,8 @@ public:
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
   TonePair pair;
+  std::atomic<float> *seqKeys = state.getRawParameterValue("seqKeys");
+  std::atomic<float> *arpCVOnly = state.getRawParameterValue("arpCVOnly");
   std::atomic<float> *clockPPQN = state.getRawParameterValue("clockPPQN");
   std::atomic<float> *oversampling =
       state.getRawParameterValue("utilityOversampling");
@@ -656,7 +662,8 @@ public:
       run = e.runHigh;
     bridge.setHold(e, ar[6]->load() > .5f && !recording,
                    run != e.arp.active || recording);
-    e.arp.configure(e, int(pattern->load()) - 1, run);
+    e.arp.configure(e, int(pattern->load()) - 1, run, int(seqKeys->load()),
+                    arpCVOnly->load() > .5f);
     bridge.drain(e);
     auto *l = buffer.getWritePointer(0);
     auto *r = buffer.getWritePointer(1);

@@ -1,0 +1,8 @@
+Sequence maximum error after gain 7.469099616574937e-09
+Sequence with lead maximum error after gain 7.454938999451599e-09
+Chords maximum error after gain 3.726864261643925e-09
+Chords with CV maximum error after gain 3.730892789155504e-09
+Keys PCM16 matches ABX, reconstruction peak error 1.533426249319958e-05 loudness difference 0.0 LU
+CV PCM16 matches ABX, reconstruction peak error 1.5328161972832932e-05 loudness difference 0.0 LU
+Beat PCM16 matches ABX, reconstruction peak error 1.532692252831369e-05 loudness difference 0.02 LU
+Motion PCM16 matches ABX, reconstruction peak error 1.5280499150283067e-05 loudness difference 0.01 LU

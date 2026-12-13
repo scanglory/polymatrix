@@ -418,3 +418,107 @@ void toneDemo(AudioPluginFormatManager &manager,
   std::cout << "VST3 808 endpoints, repeat sweep and project restore PASS"
             << std::endl;
 }
+
+// Produce portable examples through the same processor state path as project
+// recall. The host renders and reloads the resulting VST3 presets separately.
+void sequenceSeeds(AudioPluginFormatManager &manager,
+                   const PluginDescription &description) {
+  auto dir =
+      File::getCurrentWorkingDirectory().getChildFile("build/independent");
+  if (!dir.createDirectory().wasOk())
+    throw std::runtime_error("sequence folder");
+  for (int type : {0, 1, 2}) {
+    Instrument source;
+    Editor editor(source);
+    auto &panel = editor.arpPanel;
+    auto set = [&](String id, float v) {
+      auto *p = source.state.getParameter(id);
+      if (!p)
+        throw std::runtime_error(id.toStdString());
+      p->setValueNotifyingHost(p->convertTo0to1(v));
+    };
+    auto &seq = source.sequences.slots[0];
+    auto add = [&](int key, int velocity = 100, int repeats = 1) {
+      seq.append(key == -2   ? Sequence::tie
+                 : key == -1 ? 0
+                             : uint64_t(key + 1) | (uint64_t(velocity) << 41) |
+                                   (uint64_t(repeats) << 32));
+    };
+    if (type == 0) {
+      add(48);
+      add(55);
+      add(-1);
+      add(60);
+      set("wave", 3);
+      set("voices", 2);
+      set("allocation", 1);
+      set("spread", 0);
+      set("ampSustain", 1);
+      set("release", 10);
+      set("attack", 2);
+      set("arpClock", 0);
+      set("arpRate", 4);
+      set("arpGate", 80);
+      for (int i = 1; i <= 4; ++i)
+        set("osc" + String(i) + "Level", .45f);
+    } else if (type == 1) {
+      editor.strip.load(3);
+      set("voices", 1);
+      set("allocation", 3);
+      set("glide", 0);
+      set("osc3Level", .4f);
+      set("osc4Level", .18f);
+      set("osc3Range", 2);
+      set("osc4Range", 2);
+      set("arpGate", 86);
+      set("tapBpm", 128);
+      for (int k :
+           {30, -2, -2, -2, -2, -2, -2, -2, -1, -1, 30, -2, -1, 42, 30, -2,
+            30, -2, -2, -2, -1, -1, 33, -2, -1, -1, 31, -2, 30, -2, -2, -1})
+        add(k);
+    } else {
+      editor.strip.load(14);
+      set("tapBpm", 128);
+      set("attack", 35);
+      set("release", 210);
+      set("arpGate", 64);
+      for (int k :
+           {48, 55, 60, 69, 48, 72, 57, 64, 48, 55, 60, 66, 57, 60, 72, 69})
+        add(k, 100, k == 66 ? 2 : 1);
+      set("signal4", 24); // Step gate
+      set("signal6", 1);
+      set("signal7", .46f);
+      set("signal8", 23); // Step pitch
+      set("signal10", 2);
+      set("signal11", .8f);
+    }
+    panel.pattern.setSelectedId(2, sendNotificationSync);
+    panel.update(-1, 8);
+    panel.keyMode.setSelectedId(3, sendNotificationSync);
+    panel.on.setToggleState(true, sendNotificationSync);
+    panel.cvOnly.setToggleState(type == 2, sendNotificationSync);
+    if (!panel.keyMode.isVisible() || source.seqKeys->load() != 2 ||
+        (source.arpCVOnly->load() > .5f) != (type == 2))
+      throw std::runtime_error("sequence UI");
+    MemoryBlock bytes, state;
+    source.getStateInformation(bytes);
+    XmlElement xml("VST3PluginState");
+    xml.createNewChildElement("IComponent")
+        ->addTextElement(bytes.toBase64Encoding());
+    AudioProcessor::copyXmlToBinary(xml, state);
+    String error;
+    auto p = manager.createPluginInstance(description, 48000, 512, error);
+    if (!p || !p->getVST3Client())
+      throw std::runtime_error("sequence VST3");
+    p->prepareToPlay(48000, 512);
+    p->setStateInformation(state.getData(), int(state.getSize()));
+    auto preset = p->getVST3Client()->getPreset();
+    auto name = type == 0 ? "Trace" : type == 1 ? "Underpass" : "Afterglow";
+    if (preset.getSize() < 48 ||
+        !dir.getChildFile(String(name) + ".vstpreset")
+             .replaceWithData(preset.getData(), preset.getSize()))
+      throw std::runtime_error("sequence export");
+    std::cout << name << " | " << seq.length.load() << " steps saved"
+              << std::endl;
+  }
+}

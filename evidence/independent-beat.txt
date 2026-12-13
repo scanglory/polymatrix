@@ -1,0 +1,19 @@
+0.3 s independent fundamental and melody 46 371 Hz
+0.61 s independent fundamental and melody 46 440 Hz
+Both patches reloaded, 127/512 frames identical. Live entrance and CV change PASS
+Bass -20.0 LUFS -11.15 dBTP
+Bass with lead -20.0 LUFS -11.08 dBTP
+Blind test audio SHA-256 da73ceb0c8d5dd33bc16509e6a0ed472af732481a448bf5a9a841711faa399cc
+Pad -20.01 LUFS -12.99 dBTP
+Moving pad -20.01 LUFS -13.1 dBTP
+Blind test audio SHA-256 e2678b03aa79feaeeaa629782890fe97a7f13838eee47d321767a6c3cf5c9f89
+Sequence -19.99 LUFS -7.87 dBTP
+Play along -20.01 LUFS -8.18 dBTP
+Blind test audio SHA-256 62f5224c5be0563dd69474c7add9b5ba0f97c1e1ed44a90555e07b307798fa22
+Fixed -20.0 LUFS -8.28 dBTP
+Modulated -20.01 LUFS -8.18 dBTP
+Blind test audio SHA-256 9a2dfb473e72a1f62bc5e0376fee6a91ec596d99c4dd464e6e2a09e6e2d2370a
+Sequence + Chords -6.21 dBTP
+Sequence + Chords with CV -6.0 dBTP
+Sequence with lead + Chords -6.03 dBTP
+Sequence with lead + Chords with CV -6.0 dBTP

@@ -1,4 +1,4 @@
-Software controls only 35a8f2f89e7218c7ba01dcd15c3c4bba596369ab8620057c0d90c2886fd202b7
+Software controls only 85d02b621f294dc92dc8ee48b1170e843d4aa7be414c0c7c4e2c3a9021b83bbc
 Duo Paired + recall 64 windows, float and noisy PCM16 PASS
 Duo Paired 64 windows, float and noisy PCM16 PASS
 Duo Reset + recall 64 windows, float and noisy PCM16 PASS

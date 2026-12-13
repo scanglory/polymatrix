@@ -7,18 +7,48 @@
 struct Arpeggiator {
   SequenceBank *bank = nullptr;
   int slot = -1;
-  template <class Voice> void configure(Voice &v, int selected, bool run) {
+  enum Keyboard { middleC, firstNote, independent };
+  int keyboard = middleC;
+  bool cvOnly = false, suspended = false;
+  bool autonomous() const { return slot >= 0 && keyboard == independent; }
+  bool direct() const { return !active || autonomous() || cvOnly; }
+  bool running() const { return active && !suspended && (count || autonomous()); }
+  bool contains(int key) const {
+    return std::find(keys.begin(), keys.begin() + count, key) != keys.begin() + count;
+  }
+  template <class Voice>
+  void configure(Voice &v, int selected, bool run, int mode = middleC,
+                 bool disconnected = false) {
     int record = bank ? bank->recording.load() : -1;
-    if (selected != slot || record != armed) {
+    bool next = run && record < 0;
+    if (selected < 0)
+      mode = middleC;
+    if (selected != slot || record != armed || mode != keyboard ||
+        disconnected != cvOnly || next != active) {
+      const bool wasDirect = direct();
       release(v);
       restart();
+      if (record != armed || selected != slot) {
+        chord = 0;
+        captured = 0;
+      }
       slot = selected;
       armed = record;
-      chord = 0;
-      captured = 0;
+      keyboard = mode;
+      cvOnly = disconnected;
+      active = next;
+      suspended = false;
+      if (wasDirect != direct()) {
+        for (int i = 0; i < count; ++i) {
+          if (direct()) {
+            v.velocity = levels[keys[i]];
+            v.on(keys[i]);
+          } else
+            v.off(keys[i]);
+        }
+      }
     }
-    enable(v, run && armed < 0);
-    if (bank && (!active || slot < 0 || !count))
+    if (bank && (!running() || slot < 0))
       bank->playhead.store(-1);
   }
   int order = 0, octaves = 1, sounding = -1;
@@ -41,30 +71,30 @@ struct Arpeggiator {
     restart();
   }
   template <class Voice> void release(Voice &v) {
+    // A live key and a step can own the same physical oscillator pitch.
     for (int i = 0; i < playingCount; ++i)
-      v.off(playing[i]);
+      if (!cvOnly && !(direct() && contains(playing[i])))
+        v.off(playing[i]);
     playingCount = 0;
     sounding = -1;
   }
+  template <class Voice> void panic(Voice &v) {
+    release(v);
+    if (active && autonomous())
+      suspended = true;
+    clockSamples = 0;
+    if (bank)
+      bank->playhead.store(-1);
+  }
   template <class Voice> void enable(Voice &v, bool on) {
-    if (active == on)
-      return;
-    if (on) {
-      for (int i = 0; i < count; ++i)
-        v.off(keys[i]);
-      restart();
-    } else {
-      release(v);
-      for (int i = 0; i < count; ++i)
-        v.on(keys[i]);
-    }
-    active = on;
+    if (on != active)
+      configure(v, slot, on, keyboard, cvOnly);
   }
   template <class Voice> void press(Voice &v, int key, float velocity) {
     if (key < 0 || key > 127)
       return;
     erase(key);
-    if (!count)
+    if (!count && !autonomous())
       restart();
     if (armed >= 0 && bank && bank->recording.load() == armed && captured < 4) {
       bool duplicate = false;
@@ -80,12 +110,14 @@ struct Arpeggiator {
     }
     keys[count++] = key;
     levels[key] = velocity;
-    if (!active) {
+    if (direct()) {
       v.velocity = velocity;
       v.on(key);
     }
   }
   template <class Voice> void lift(Voice &v, int key) {
+    if (!contains(key))
+      return;
     erase(key);
     if (!count && armed >= 0 && captured && bank &&
         bank->recording.load() == armed) {
@@ -96,9 +128,10 @@ struct Arpeggiator {
       captured = 0;
       chord = 0;
     }
-    if (!active)
+    if (direct() && (cvOnly || std::find(playing.begin(), playing.begin() + playingCount,
+                                         key) == playing.begin() + playingCount))
       v.off(key);
-    else if (!count)
+    if (active && !count && !autonomous())
       release(v);
   }
   template <class Voice>
@@ -116,10 +149,10 @@ struct Arpeggiator {
     }
     bool force = reset && !resetHigh;
     resetHigh = reset;
-    if (!active || !count)
+    if (!running()) {
       clockSamples = 0;
-    if (!active || !count)
       return;
+    }
     if (force) {
       restart();
     }
@@ -167,9 +200,22 @@ struct Arpeggiator {
         bank->playhead.store(pos);
         word = sequence->data[pos].load();
         tied = sequence->data[position(cursor)].load() == Sequence::tie;
-        transpose = keys[count - 1] - 60;
+        transpose = 0;
+        if (!autonomous()) {
+          int root = 60;
+          if (keyboard == firstNote) {
+            for (int i = 0; i < length; ++i) {
+              int stored = int(sequence->data[i].load() & 255);
+              if (stored) {
+                root = stored - 1;
+                break;
+              }
+            }
+          }
+          transpose = keys[count - 1] - root;
+        }
         int saved = int((word >> 41) & 127);
-        level = saved ? saved / 127.f : levels[keys[count - 1]];
+        level = saved ? saved / 127.f : autonomous() ? 1.f : levels[keys[count - 1]];
       } else {
         int key = keys[pos % count];
         word = uint64_t(key + 1);
@@ -198,8 +244,10 @@ struct Arpeggiator {
           playing[playingCount++] = sounding = note;
           lastPitch = std::clamp((note - 60) / 60.f, -1.f, 1.f);
           lastVelocity = level;
-          v.velocity = level;
-          v.on(note);
+          if (!cvOnly && !(direct() && contains(note))) {
+            v.velocity = level;
+            v.on(note);
+          }
         }
       }
     }

@@ -60,7 +60,7 @@ for tag,clips in (("Beat",[bed+gain*x for x in pads]),("Solo",pads)):
         clip[-960:] *= np.linspace(1,0,960)[:,None]
     export(dest,"Clock-"+tag,[tag+" "+label for label in names],*compare(clips))
 
-readme = """Bentriarch 0.31 | Clock study | 128 BPM | 48 kHz
+readme = """Bentriarch 0.32 | Clock study | 128 BPM | 48 kHz
 
 Start with Clock-Beat.wav. At 3.75 seconds the arpeggio switches from
 sixteenths to eighth-note triplets. Clock-Solo.wav isolates the synth.
@@ -70,7 +70,7 @@ To arrange the audio, set your session to 128 BPM. Align Stem Backing with
 either Stem Sixteenth or Stem Triplet on the same downbeat. Use just one
 synth stem at a time. The files share a common gain and last two bars.
 
-To play the synth, use the Bentriarch 0.31 Apple Silicon VST3 in a host
+To play the synth, use the Bentriarch 0.32 Apple Silicon VST3 in a host
 that supports audio input to instruments. Load one of the two VST3 presets.
 Put Clock-Chords.mid on the instrument track. Route Clock-24PPQN.wav to the
 instrument's left input at unity, aligned with the MIDI. Send the pulse

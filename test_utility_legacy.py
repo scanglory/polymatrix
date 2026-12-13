@@ -33,7 +33,12 @@ for preset in presets:
         setattr(b, name, "Euro R")
     if "clock_input_pulses" in b.parameters:
         b.clock_input_pulses = "48 PPQN"
+    if "sequence_keyboard" in b.parameters:
+        b.sequence_keyboard,b.pattern_cv_only = "Independent",True
     b.load_preset(str(preset))
+    if "sequence_keyboard" in b.parameters:
+        assert b.sequence_keyboard == getattr(a,"sequence_keyboard","Middle C")
+        assert b.pattern_cv_only == getattr(a,"pattern_cv_only",False)
     if "clock_input_pulses" in b.parameters:
         assert b.clock_input_pulses == getattr(a, "clock_input_pulses", "One step")
     for name in returns:

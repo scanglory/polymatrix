@@ -11,6 +11,7 @@ void check(bool pass, const char *label) {
 #include "PulseClockCheck.h"
 #include "TrapCheck.h"
 void checkSequenceEditor();
+void sequenceSeeds(AudioPluginFormatManager &, const PluginDescription &);
 void checkSoundStrip();
 void toneDemo(AudioPluginFormatManager &, const PluginDescription &);
 void checkRack();
@@ -104,6 +105,10 @@ int main(int argc, char **argv) try {
   manager.addFormat(std::move(format));
   std::cout << "Found " << list[0]->name << " " << list[0]->version
             << std::endl;
+  if (argc == 3 && String(argv[2]) == "sequence-seeds") {
+    sequenceSeeds(manager, *list[0]);
+    return 0;
+  }
   if (argc == 3 && String(argv[2]) == "pulse-demo") {
     pulseClockDemo(manager, *list[0],
                    File::getCurrentWorkingDirectory().getChildFile(argv[1]));

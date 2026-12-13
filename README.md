@@ -1,10 +1,16 @@
-# Bentriarch Sound Lab · PM0.31 · 2026-12-12
+# Bentriarch Sound Lab · PM0.32 · 2026-12-12
 
-## Bentriarch 0.31 · Apple Silicon
+## Bentriarch 0.32 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.31.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.32.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
+
+[Play over a bass sequence](build/Independent-Beat.wav) · [Isolated part](build/Independent-Keys.wav) · [Hear the filter sequence](build/Independent-Motion.wav) · [Download both presets, MIDI, stems and blind tests](build/Bentriarch-Independent.zip)
+
+**Underpass** runs a two-bar bass line at 128 BPM. At 3.75 seconds the comparison repeats with live keys over the bass. **Afterglow** uses a second instance to move two filters with Step gate and Step pitch. In its comparison the movement starts at 3.75 seconds. [Measurements](evidence/independent-beat.txt) cover both demos. The two patches are in a separate performance pack. Load them on new instances because VST3 presets replace the recorded sequences.
+
+In **Arp**, choose a sequence. **Middle C** plays the original pitches on MIDI 60. **First note** makes the first recorded pitch follow your trigger key. **Independent** starts on Run and leaves the keyboard available. The four oscillators, filters and envelopes are shared. **CV only** disconnects the pattern from the notes while keeping its modulation sources active. Live keys play directly. Run controls playback independently of the DAW transport. Cycle Run after All Notes Off to resume an independent loop.
 
 [Clock pack with stems and presets](build/Bentriarch-Clock.zip) · [Clocked trap beat](build/Clock-Beat.wav) · [Arpeggio solo](build/Clock-Solo.wav) · [Blind beat test](build/Clock-Beat-ABX.html) · [Clock tests](docs/TESTING.md#external-clock-input)
 
@@ -125,7 +131,7 @@ To regenerate the comparison, run PluginCheck against the same VST3 with each of
 After Hours is an original 128 BPM instrumental in F-sharp minor. The beat enters at 3.75 seconds. Rebuild with PluginCheck and the extra argument `atlanta`, then `.venv/bin/python atlanta_mix.py`. The test uses the loaded VST3 for all four pitched tracks and synthesizes the percussion separately.
 
 - **Mod** controls the main and auxiliary LFOs. Wheel min auditions modulation without hardware. Staircase samples the main triangle at the Arp clock. Velocity and channel pressure each drive a signed destination. Expression starts at zero. Ember scales the auxiliary rate and adds to the cutoff and width amounts.
-- **Arp** follows held keys. Hold latches a chord until you release all keys and play a replacement. With Run off, Hold sustains the keyboard. Tap at least twice to set tempo. Host restores DAW sync. Swing ranges from 22% to 78% with 50% straight. Repeat ends controls whether Forward / back plays each turning point twice. New steps save the last key velocity of each chord. Run enables playback. Choose a sequence slot, press Record and release each chord to append it. Set Ratchet before entering a chord. Rest and Tie append steps. Back removes the final step after recording stops. The arrows page through eight steps. Stop recording and hold MIDI 60 for the original key or play another note to transpose. Closing the page disarms recording. The clock starts with the first note and uses host tempo with a 120 BPM fallback or a free rate.
+- **Arp** follows held keys. Hold latches a chord until you release all keys and play a replacement. With Run off, Hold sustains the keyboard. Tap at least twice to set tempo. Host restores DAW sync. Swing ranges from 22% to 78% with 50% straight. Repeat ends controls whether Forward / back plays each turning point twice. New steps save the last key velocity of each chord. Run enables playback. Choose a sequence slot, press Record and release each chord to append it. Set Ratchet before entering a chord. Rest and Tie append steps. Back removes the final step after recording stops. The arrows page through eight steps. Stop recording and choose the keyboard mode. Closing the page disarms recording. Keyed playback starts with the first note. The internal clock uses host tempo with a 120 BPM fallback, tapped tempo or a free rate.
 - **Audio** routes oscillators or external stereo input to mixer channels and linear FM or width modulation. FM is a signed frequency offset with a positive lower frequency limit. The preceding oversample supplies feedback. Gain depth blends the selected control with unity, with negative polarity available. Optional extra stereo buses carry envelope-gated oscillator pairs and delay taps. Host support is required.
 - **Flow** adds Wide filter for 20 Hz to 20 kHz and low-pass self-oscillation at high resonance. Start with low volume. Stack all preserves old patches. Reset restarts rotation after all keys lift, Rotate continues it, First free uses the lowest free slot and recall variants restore stolen held notes.
 

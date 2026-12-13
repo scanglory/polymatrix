@@ -1,4 +1,4 @@
-Found Bentriarch 0.31.0
+Found Bentriarch 0.32.0
 128 BPM, 24 PPQN, 1/16 preset recall at 127/512 samples identical PASS
 128 BPM, 24 PPQN, 1/8 triplet preset recall at 127/512 samples identical PASS
 Beat Sixteenth -20.01 LUFS -7.17 dBTP
