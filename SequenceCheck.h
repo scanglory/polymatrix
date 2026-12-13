@@ -625,7 +625,7 @@ void checkSoundStrip() {
 // Wrap the editor's saved component in the JUCE host state format. From
 // here on the demo runs through the separately loaded VST3 binary.
 void toneDemo(AudioPluginFormatManager &manager,
-              const PluginDescription &description) {
+              const PluginDescription &description, bool deep) {
   Instrument source;
   Editor editor(source);
   auto &strip = editor.strip;
@@ -634,6 +634,31 @@ void toneDemo(AudioPluginFormatManager &manager,
   strip.load(2);
   auto *cut = source.state.getParameter("cutoff");
   cut->setValueNotifyingHost(cut->convertTo0to1(2060));
+  if (deep) {
+    auto change = [&](String id, float value) {
+      auto *p = source.state.getParameter(id);
+      if (!p)
+        throw std::runtime_error("Deep Tone parameter missing");
+      p->setValueNotifyingHost(p->convertTo0to1(value));
+    };
+    editor.fxPanel.deep.setToggleState(true, sendNotificationSync);
+    change("routing",1);
+    change("link",1);
+    change("resB",.42f);
+    change("tracking",.35f);
+    change("envDepth",1.4f);
+    change("attack",12);
+    change("ampDecay",300);
+    change("ampSustain",.75f);
+    change("release",332);
+    change("filterAttack",8);
+    change("filterDecay",288);
+    change("filterRelease",800);
+    change("filterSustain",.3f);
+    change("osc2Level",.72f);
+    change("osc3Level",.31f);
+    change("noise",.005f);
+  }
   auto save = [&] {
     MemoryBlock bytes, state;
     source.getStateInformation(bytes);
@@ -646,6 +671,25 @@ void toneDemo(AudioPluginFormatManager &manager,
   auto b = save();
   strip.a.onClick();
   auto a = save();
+  if (deep) {
+    if (source.deepTone->load()!=1 || !source.pair.valid)
+      throw std::runtime_error("Deep Tone lost on side change");
+    source.prepareToPlay(48000,128);
+    strip.tone.setValue(50,sendNotificationSync);
+    AudioBuffer<float> buffer(2,128);
+    buffer.clear();
+    MidiBuffer notes;
+    source.processBlock(buffer,notes);
+    auto &e = *source.engine;
+    if (e.route != 2 || e.otherRoute != 1 || e.routeAmount != .5f ||
+        std::abs(e.amp.attack-.006f)>.00001f || std::abs(e.amp.release-.166f)>.00001f ||
+        std::abs(e.amp.decay-.6f)>.00001f || std::abs(e.contour.attack-.004f)>.00001f ||
+        std::abs(e.contour.decay-.144f)>.00001f || std::abs(e.res2-.235f)>.0001f ||
+        std::abs(e.tracking-.175f)>.0001f || std::abs(e.gain[1]-.6f)>.0001f)
+      throw std::runtime_error("Deep Tone midpoint");
+    source.releaseResources();
+    std::cout << "Deep Tone midpoint, timing, resonance, tracking and levels PASS" << std::endl;
+  }
   constexpr int step = 5625, length = 32 * step;
   MidiBuffer score;
   atlantaPart(
@@ -677,6 +721,15 @@ void toneDemo(AudioPluginFormatManager &manager,
       inst = create();
       inst->setStateInformation(host.getData(), int(host.getSize()));
     }
+    if (deep && position < 0 && position != -2) {
+      auto dir = File::getCurrentWorkingDirectory().getChildFile("build/deep");
+      if (!dir.createDirectory().wasOk() || !inst->getVST3Client())
+        throw std::runtime_error("Deep Tone folder");
+      auto preset = inst->getVST3Client()->getPreset();
+      if (!dir.getChildFile(&state == &a ? "Fathom A.vstpreset" : "Fathom B.vstpreset")
+              .replaceWithData(preset.getData(),preset.getSize()))
+        throw std::runtime_error("Deep Tone preset");
+    }
     AudioProcessorParameter *tone = nullptr;
     for (auto *param : inst->getParameters())
       if (param->getName(64) == "Tone A to B")
@@ -703,7 +756,7 @@ void toneDemo(AudioPluginFormatManager &manager,
   };
   auto dry = render(a, 128, -1, false), wet = render(b, 128, -1, false),
        sweep = render(a, 128, -2, true);
-  auto compare = [](auto &ref, auto test) {
+  auto compare = [](const auto &ref, auto test) {
     float peak = 0;
     for (size_t i = 0; i < ref.size(); ++i) {
       if (!std::isfinite(test[i]) || !std::isfinite(ref[i]))
@@ -717,11 +770,15 @@ void toneDemo(AudioPluginFormatManager &manager,
   compare(dry, render(b, 512, 0, true));
   compare(wet, render(a, 127, 1, true));
   compare(sweep, render(a, 128, -2, false));
+  if (deep) {
+    compare(render(a,127,.5f,true),render(b,512,.5f,true));
+    compare(render(a,512,.25f,false),render(b,127,.25f,true));
+  }
   if (dry == wet || dry == sweep || wet == sweep)
     throw std::runtime_error("Inactive morph");
   auto folder = File::getCurrentWorkingDirectory().getChildFile("build");
   for (auto *data : {&dry, &sweep})
-    if (!folder.getChildFile(data == &dry ? "Tone-A.f32" : "Tone-Sweep.f32")
+    if (!folder.getChildFile(String(deep ? "Fathom" : "Tone") + (data == &dry ? "-A.f32" : "-Sweep.f32"))
              .replaceWithData(data->data(), data->size() * sizeof(float)))
       throw std::runtime_error("Tone export");
   std::cout << "VST3 808 endpoints, repeat sweep and project restore PASS"

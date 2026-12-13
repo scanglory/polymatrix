@@ -14,7 +14,7 @@ Clock menu, 14 PPQN choices, external rate and return to internal PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.55.0
+Found Bentriarch 0.56.0
 Stereo external drums, no MIDI, sparse buses, main muted, identical pre-volume at 512 and 127 frames PASS
 0.0s Dry -20.02 LUFS -6.87 dBTP
 7.5s Filtered -20.00 LUFS -6.56 dBTP

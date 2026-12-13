@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.55.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.56.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -523,4 +523,27 @@ Rebuild the software example with the QA Python environment and a fresh output d
 
 ```sh
 "$python" test_repeat_abx.py "$plugin" --out build/new-repeat-example
+```
+
+## Deep Tone
+
+Open [Fathom](../build/Bentriarch-Fathom.zip) in a fresh instance. The presets replace the sequence bank. Both contain the same two sounds. Start with Fathom A, play Fathom.mid at 128 BPM and automate Tone A to B from 0 to 100% during bar one. Hold it at 100% in bar two. The [beat](../build/Fathom-Beat.wav) repeats at 3.75 seconds with that automation. The [solo](../build/Fathom-808.wav) makes the changing attack and upper harmonics easier to hear.
+
+For your own sound, choose A, load a patch, then Copy A to B. Select B, change the filter mode and adjust the two envelopes. Enable Deep Tone on the FX page and sweep Tone A to B. The switch applies to both sides and works with the production rack bypassed. It starts off in old projects. With no saved comparison the knob stays on the selected sound.
+
+- Both filter types run concurrently when the modes differ. The mix can take up to 6 ms to follow an abrupt change. The two VCF taps follow the same blend. Different phases can change perceived loudness. Keep an eye on the output meter.
+- Attack, decay and release durations interpolate geometrically after applying each side’s extended range. A stage keeps its duration once started. Sustain follows smoothly after decay. The macro also blends filter envelope depth, key tracking, the effective second resonance, the four oscillator levels and noise.
+- Pitch, waveforms, filter range, resonance boost, Ember, cables, VCA mode, delay clock and circuit, Bass Anchor, master volume and sequence remain on the selected side. Differences in those controls can still make A and B sound different at the same knob position. Use Copy before editing when you want matching endpoints.
+
+[Results](../evidence/deep-tone.txt) cover all nine filter mode pairs, five fixed positions in both directions, project recall, held notes, macro changes and the two exported presets. On the test Mac, rendering a 3.75 second phrase at the midpoint with different filter modes took a median 0.191 seconds with Deep Tone and 0.131 seconds without it. These offline timings describe one patch. Real-time performance in FL Studio is unverified.
+
+Run after building PluginCheck and rendering the Atlanta stems. The exported MIDI contains notes only. Host automation follows processing blocks.
+
+```sh
+plugin=build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3
+python=build/qa/venv/bin/python
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" deep-tone
+"$python" test_deep_tone.py "$plugin"
+"$python" deep_tone_beat.py
+"$python" test_fathom.py "$plugin"
 ```

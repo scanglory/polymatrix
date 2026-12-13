@@ -7,12 +7,15 @@ StringArray anchorOptions() {
 }
 struct RackPanel final : Component {
   std::array<Slider, 16> knobs;
-  ToggleButton power{"Rack on"};
+  ToggleButton power{"Rack on"}, deep{"Deep Tone"};
+  State::ButtonAttachment deepLink;
   State::ButtonAttachment on;
   ComboBox anchor;
   std::unique_ptr<State::ComboBoxAttachment> anchorLink;
   std::vector<std::unique_ptr<State::SliderAttachment>> links;
-  RackPanel(State &s) : on(s, "fxOn", power) {
+  RackPanel(State &s) : deepLink(s,"deepTone",deep), on(s, "fxOn", power) {
+    addAndMakeVisible(deep);
+    deep.setTooltip("Extend Tone A to B to the filter modes, both envelopes, tracking, oscillator levels and noise. Works with the rack off.");
     addAndMakeVisible(power);
     addAndMakeVisible(anchor);
     anchor.setTitle("Bass anchor");
@@ -49,6 +52,7 @@ struct RackPanel final : Component {
     }
   }
   void resized() override {
+    deep.setBounds(322, 3, 134, 30);
     power.setBounds(9, 3, 106, 30);
     anchor.setBounds(806, 3, 121, 29);
     for (int i = 0; i < 16; i++)

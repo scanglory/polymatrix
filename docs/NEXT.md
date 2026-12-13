@@ -4,7 +4,7 @@ Keep a reference sound that can be tested against a Matriarch. Put extensions be
 
 ## 1. Move between two sounds with one gesture
 
-In 0.24 both sides survive project recall. Tone moves the filter, drive, delay mix and feedback and the production rack while keeping the current performance running. The first test uses two related bass sounds. A broader transition between unrelated sounds remains open.
+In 0.24 both sides survive project recall. Tone moves the filter, drive, delay mix and feedback and the production rack while keeping the current performance running. The first test uses two related bass sounds. In 0.56 Deep Tone extends this to independent resonance, tracking, envelope contours, source levels and filter mode. Switching unrelated cable layouts remains open.
 
 - Interpolate cutoff and envelope times on musical scales. Keep tuning stable by default. Let players lock the bass fundamental and output level.
 - Fade routing changes without pitch jumps or loud feedback bursts. Keep notes, envelope stages, delay tails and the playhead running.
@@ -28,4 +28,4 @@ Record several instruments at the same settings. Measure oscillator shapes acros
 
 ## Decision rule
 
-The next performance test is a transition between patches with different routing. The next fidelity milestone is a level-matched test against controlled hardware takes. Track those objectives separately. Extra features earn no credit toward Matriarch equivalence.
+The next performance test is a transition between patches with different cable layouts. The next fidelity milestone is a level-matched test against controlled hardware takes. Track those objectives separately. Extra features earn no credit toward Matriarch equivalence.

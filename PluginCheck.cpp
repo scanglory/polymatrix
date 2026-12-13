@@ -26,7 +26,7 @@ void checkSequenceEditor();
 void tuningSeed(AudioPluginFormatManager &, const PluginDescription &);
 void sequenceSeeds(AudioPluginFormatManager &, const PluginDescription &);
 void checkSoundStrip();
-void toneDemo(AudioPluginFormatManager &, const PluginDescription &);
+void toneDemo(AudioPluginFormatManager &, const PluginDescription &, bool);
 void checkRack();
 int main(int argc, char **argv) try {
   ScopedJuceInitialiser_GUI init;
@@ -189,8 +189,8 @@ int main(int argc, char **argv) try {
     mixerTapCheck(manager, *list[0]);
     return 0;
   }
-  if (argc == 3 && String(argv[2]) == "tone") {
-    toneDemo(manager, *list[0]);
+  if (argc == 3 && (String(argv[2]) == "tone" || String(argv[2]) == "deep-tone")) {
+    toneDemo(manager, *list[0], String(argv[2]) == "deep-tone");
     return 0;
   }
   if (argc == 3 && String(argv[2]) == "external") {

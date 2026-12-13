@@ -332,6 +332,8 @@ State::ParameterLayout parameters() {
     result.add(std::make_unique<AudioParameterChoice>(
         ParameterID{clockRowId(i), 45}, (i == 4 ? String("Delay sync") : signalName(i)) + " utility",
         waveRows, 0));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"deepTone", 46}, "Deep Tone", false));
   return result;
 }
 #include "MidiSync.h"
@@ -379,6 +381,7 @@ public:
   std::atomic<float> *clockPPQN = state.getRawParameterValue("clockPPQN");
   std::atomic<float> *oversampling =
       state.getRawParameterValue("utilityOversampling");
+  std::atomic<float> *deepTone = state.getRawParameterValue("deepTone");
   std::atomic<float> *tone = state.getRawParameterValue("toneAB");
   std::array<std::atomic<float> *, 11> p{};
   std::array<std::atomic<float> *, 72> cables{};
@@ -725,6 +728,10 @@ public:
     for (int i = 0; i < 6; ++i)
       e.cv.audio[i] = int(utilityAudio[i]->load());
     const float t = pair.fraction(tone->load());
+    const bool deep = deepTone->load() > .5f && pair.valid.load();
+    auto morph = [deep,t](float v, const std::atomic<float> &other) {
+      return deep ? TonePair::interpolate(v,other.load(),t) : v;
+    };
     Rack::Values target{};
     for (int i = 0; i < 16; i++)
       target[i] =
@@ -826,7 +833,11 @@ public:
       e.hardSync[i] = enabled && syncParams[i + 1]->load() > .5f;
     e.route = int(mode[0]->load());
     e.res2 = mode[1]->load() > 0 ? dial[0]->load() : -1;
-    e.tracking = dial[1]->load();
+    if (deep)
+      e.res2 = morph(e.res2 < 0 ? p[1]->load() : e.res2, pair.resonance2);
+    e.tracking = morph(dial[1]->load(),pair.tracking);
+    e.otherRoute = deep ? pair.route.load() : e.route;
+    e.routeAmount = deep ? t : 0.f;
     e.vcaMode = int(mode[2]->load());
     e.multiTrigger = mode[3]->load() > 0;
     e.glideMs = dial[3]->load();
@@ -897,23 +908,27 @@ public:
           (i ? MixerModel::tune(row[2]->load(), int(mix[2]->load()),
                                 mix[6]->load() > .5f, e.hardSync[i - 1])
              : row[2]->load());
-      e.gain[i] *= row[3]->load();
+      e.gain[i] *= morph(row[3]->load(),pair.levels[i]);
     }
     const bool longTimes = extended->load() > .5f;
     auto seconds = [&](int i) {
-      return float(envelopeMs(env[i]->load(), details[i].hi, longTimes)) *
-             .001f;
+      const float current = float(envelopeMs(env[i]->load(), details[i].hi, longTimes));
+      if (!deep)
+        return current * .001f;
+      const float other = float(envelopeMs(pair.contour[i].load(), details[i].hi, pair.extended.load()));
+      return TonePair::interpolate(current,other,t,true) * .001f;
     };
     auto setEnvelope = [&](Engine::ADSR &a, int index) {
       a.attack = seconds(index);
       a.decay = seconds(index + 1);
-      a.sustain = env[index + 2]->load();
+      a.morphing = deep;
+      a.sustain = morph(env[index + 2]->load(),pair.contour[index + 2]);
       a.release = seconds(index + 3);
     };
     setEnvelope(e.contour, 0);
     setEnvelope(e.amp, 5);
-    e.envAmount += env[4]->load();
-    e.noise = env[9]->load();
+    e.envAmount += morph(env[4]->load(),pair.contour[4]);
+    e.noise = morph(env[9]->load(),pair.contour[9]);
     e.delay = val(6);
     e.feedback = val(7);
     e.wave = int(val(8));

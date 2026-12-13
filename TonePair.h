@@ -9,6 +9,11 @@ struct TonePair {
   std::array<std::atomic<float>, 8> core{};
   std::array<std::atomic<float>, 16> rack{};
   std::atomic<float> power{0};
+  std::array<std::atomic<float>, std::size(details)> contour{};
+  std::array<std::atomic<float>, 4> levels{};
+  std::atomic<float> resonance2{0}, tracking{0};
+  std::atomic<int> route{2};
+  std::atomic<bool> extended{false};
   ValueTree snapshot() {
     const ScopedLock lock(mutex);
     return stored.createCopy();
@@ -29,6 +34,14 @@ struct TonePair {
     for (size_t i = 0; i < rack.size(); ++i)
       rack[i].store(raw(fxDials[i].id));
     power.store(raw("fxOn"));
+    for (size_t i = 0; i < contour.size(); ++i)
+      contour[i].store(raw(details[i].id));
+    for (int i = 0; i < 4; ++i)
+      levels[i].store(raw(osc(i) + "Level"));
+    resonance2.store(raw("link") > .5f ? raw("resB") : raw("res"));
+    tracking.store(raw("tracking"));
+    route.store(int(raw("routing")));
+    extended.store(raw("extended") > .5f);
     valid.store(true);
   }
   static float value(const ValueTree &scene, RangedAudioParameter &p) {

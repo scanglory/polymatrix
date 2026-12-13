@@ -77,7 +77,11 @@ for preset in presets:
     for key in clock_jacks:
         if key in b.parameters:
             setattr(b,key,"Route 3")
+    if "deep_tone" in b.parameters:
+        b.deep_tone = True
     b.load_preset(str(preset))
+    if "deep_tone" in b.parameters:
+        assert b.deep_tone == getattr(a,"deep_tone",False)
     for key in clock_jacks:
         if key in b.parameters:
             assert getattr(b,key)==getattr(a,key,"Direct")

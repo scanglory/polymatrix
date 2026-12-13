@@ -1,0 +1,58 @@
+540a6629c127cae6b0b6e102b2bde2052da75b2800ba7ed7e2e04af8cf8371c4  build/Bentriarch-0.56.0-Apple-Silicon.zip
+70587e5c5cbf87ab3d4828f35e2a1a078f7291d0487077ff7506d6dde0339a43  build/Bentriarch-Fathom.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.56.0
+SUCCESS
+Deep Tone midpoint, timing, resonance, tracking and levels PASS
+Endpoint peak error 1.04308e-07
+Endpoint peak error 3.20375e-07
+Endpoint peak error 0
+Endpoint peak error 3.7998e-07
+Endpoint peak error 1.04308e-07
+VST3 808 endpoints, repeat sweep and project restore PASS
+44100 Hz nine topology pairs, independent tap sums, rapid reversal and sustain transition PASS
+48000 Hz nine topology pairs, independent tap sums, rapid reversal and sustain transition PASS
+96000 Hz nine topology pairs, independent tap sums, rapid reversal and sustain transition PASS
+44100 Hz five positions A/B direction peak errors [8.940696716308594e-08, 8.940696716308594e-08, 3.203749656677246e-07, 2.8312206268310547e-07, 2.5331974029541016e-07] 64/127 recall null, 512 reverse and scope change PASS
+44100 Hz held bass, slow sweep and endpoint jumps across 127/512 PASS
+48000 Hz five positions A/B direction peak errors [1.043081283569336e-07, 9.685754776000977e-08, 3.2782554626464844e-07, 3.0547380447387695e-07, 2.980232238769531e-07] 64/127 recall null, 512 reverse and scope change PASS
+48000 Hz held bass, slow sweep and endpoint jumps across 127/512 PASS
+96000 Hz five positions A/B direction peak errors [1.043081283569336e-07, 1.7881393432617188e-07, 5.960464477539062e-07, 6.780028343200684e-07, 5.923211574554443e-07] 64/127 recall null, 512 reverse and scope change PASS
+96000 Hz held bass, slow sweep and endpoint jumps across 127/512 PASS
+weight audible change and state recall PASS
+bite audible change and state recall PASS
+motion_fx audible change and state recall PASS
+bloom audible change and state recall PASS
+Static 808 -20.0 LUFS -11.9 dBTP
+Sweep 808 -20.01 LUFS -8.12 dBTP
+Blind test audio SHA-256 bb1038fba7953f12cbc2d9fb7e451b1c5382619d08c3899932dc34198651c920
+808 offline player, measured PCM loudness and true peaks PASS [(-20.0, -11.9), (-20.01, -8.12)]
+Static Beat -20.0 LUFS -7.8 dBTP
+Sweep Beat -20.01 LUFS -7.16 dBTP
+Blind test audio SHA-256 2c3b34d91e97701992f4048639e9325de18c8202747c60a60df94c93865af9de
+Beat offline player, measured PCM loudness and true peaks PASS [(-20.0, -7.8), (-20.01, -7.16)]
+ZIP, two presets, eight-note MIDI, direct endpoint nulls and midpoint peak error 3.799796e-07 PASS
+Deep Tone False offline median for 3.75 s at 48 kHz / 128 frames 0.1314 s, five renders
+Deep Tone True offline median for 3.75 s at 48 kHz / 128 frames 0.1905 s, five renders
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

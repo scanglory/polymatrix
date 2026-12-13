@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.55 · 2026-12-12
+# Bentriarch Sound Lab · PM0.56 · 2026-12-12
 
-## Bentriarch 0.55 · Apple Silicon · Pre-beta
+## Bentriarch 0.56 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[Fathom beat](build/Fathom-Beat.wav) · [Isolated 808](build/Fathom-808.wav) · [Blind test](build/Fathom-808-ABX.html) · [Two presets, MIDI and audio](build/Bentriarch-Fathom.zip)
+
+**Fathom** holds the first two bars steady. At 3.75 seconds, Tone A to B sweeps from a dry stereo bass to a parallel filter patch with Weight and Bite. Select FX → Deep Tone to move the filter modes, resonance, tracking, both envelopes, oscillator levels and noise with the same gesture. [Performance guide](docs/TESTING.md#deep-tone) · [Checks](evidence/deep-tone.txt)
 
 [Three-pass blind test](build/Repeat-055-final/Listen.zip) · [Recording kit](build/Bentriarch-Reference.zip) · [Method and scoring](docs/TESTING.md#repeat-listening-test)
 
@@ -100,7 +104,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.55.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.56.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 
@@ -168,7 +172,7 @@ Each row in CV and More routes has separate CV Out and Audio Out menus. Choose o
 
 Choose After Hours 808 on A and Weight 808 on B. Set B’s cutoff to 2060 Hz. Switch to A and automate **Tone A to B** from 0% to 100% over one bar. The example plays two bars at a fixed setting and repeats at 3.75 seconds with the sweep. Both clips use the same MIDI at 128 BPM.
 
-Tone moves cutoff and rack EQ frequency logarithmically. It blends resonance, spacing, mixer drive, delay mix and feedback, the rack controls and rack bypass. The knobs edit the selected side. Tuning, oscillator levels, envelopes, the second independent resonance, filter range, delay clock, routing and sequencer stay on that side. Click A or B for the full sound at that end. Use Copy or select a sound to initialize a pair in older projects. Automation runs at host block boundaries.
+With Deep Tone off, Tone moves cutoff and rack EQ frequency logarithmically. It blends resonance, spacing, mixer drive, delay mix and feedback, the rack controls and rack bypass. The knobs edit the selected side. Tuning, oscillator levels, envelopes, the second independent resonance, filter range, delay clock, routing and sequencer stay on that side. Click A or B for the full sound at that end. Use Copy or select a sound to initialize a pair in older projects. Automation runs at host block boundaries.
 
 [Listen to five matched pairs](build/Factory-Reel.wav) · [Track timings](evidence/factory-reel.txt) · [Sound browser](build/Sound.png) · [Preset tests](evidence/factory.txt) · [Future design priorities](docs/NEXT.md)
 

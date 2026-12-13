@@ -115,12 +115,14 @@ struct Engine {
       assign();
   }
   float currentPitch(int i) const noexcept { return glidePitch[i]; }
+  int otherRoute = -1;
+  float routeAmount = 0;
   bool resetPhase = false; // first note after complete release only
 
   struct ADSR {
     float attack, decay, sustain,
         release; // times in seconds, sustain normalized
-    bool curved = false;
+    bool curved = false, morphing = false;
     float value = 0, step = 0;
     int remaining = 0;
     double multiplier = 0, accumulator = 0, destination = 0;
@@ -159,7 +161,10 @@ struct Engine {
             stage = fall;
             segment(decay, dt, sustain, 4);
           } else if (stage == fall) {
-            value = sustain;
+            // The decay target was latched at the end of attack. If the
+            // macro moved, approach the current sustain through hold's slew.
+            if (!morphing || std::abs(value-sustain) < 1.e-6f)
+              value = sustain;
             stage = hold;
           } else {
             value = 0;
@@ -814,17 +819,19 @@ struct Engine {
     mixTap = x;
     float in1 = select(1, x);
     auto filtered = [&](Filter &filter1, Filter &filter2, int mode,
-                        bool active) {
+                        bool active, std::array<float,2> *taps = nullptr) {
       float a = filter1.tick(in1 + seed1, std::clamp(f, 20.f, ceiling), r, rate,
                              candidate, factor, mode != 2, wideFilter, boostMix);
       float normal = mode == 0 ? a : x;
       float in2 = active ? select(2, normal, a)
                          : audioBus.feed(UtilityAudio::filter2,
-                                         jack[2] ? lastJack[2] : normal);
+                                         taps && jack[2] == 9 ? a : jack[2] ? lastJack[2] : normal);
       float b = filter2.tick(in2 + seed2, std::clamp(g, 20.f, ceiling), r2, rate,
                              candidate, factor, false, wideFilter, boostMix);
       if (active)
         vcfTap = {a, b};
+      if (taps)
+        *taps = {a,b};
       if (mode == 0)
         a = b;
       // Identical oversampling on both branches gives matched FIR delay.
@@ -838,6 +845,25 @@ struct Engine {
       float blend = float(fadeRemaining--) / fadeLength;
       a = std::lerp(a, old[0], blend);
       b = std::lerp(b, old[1], blend);
+    }
+    // Keep both topologies running during a sweep. When a scene changes,
+    // fade out its old path before assigning the second pair a new role.
+    if ((otherRoute >= 0 && otherRoute != route) || routeMix > 0) {
+      if (routeMix == 0 && parallelRoute != otherRoute) {
+        parallelRoute = otherRoute;
+        parallelLeft = {};
+        parallelRight = {};
+      }
+      float target = parallelRoute == otherRoute && route != otherRoute ? routeAmount : 0.f;
+      routeMix = first ? target : routeMix + std::clamp(target-routeMix,-1.f/fadeLength,1.f/fadeLength);
+      std::array<float,2> taps{};
+      auto second = filtered(parallelLeft, parallelRight, parallelRoute, false, &taps);
+      a = std::lerp(a,second[0],routeMix);
+      b = std::lerp(b,second[1],routeMix);
+      for (int i=0;i<2;++i)
+        vcfTap[i] = std::lerp(vcfTap[i],taps[i],routeMix);
+    } else {
+      parallelRoute = -1;
     }
     a = select(3, a, vcfTap[0], vcfTap[1]);
     b = select(4, b, vcfTap[0], vcfTap[1]);
@@ -1154,6 +1180,9 @@ private:
   } guard;
   Decimator sourceInner, sourceMiddle, sourceOuter;
   Filter left{}, right{}, oldLeft{}, oldRight{};
+  Filter parallelLeft{}, parallelRight{};
+  float routeMix = 0;
+  int parallelRoute = -1;
   const int fadeLength = std::max(1, int(rate * .006f));
   int activeRoute = 2, previousRoute = 2, fadeRemaining = 0;
   int trackingNote = 57;
