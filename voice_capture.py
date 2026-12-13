@@ -37,11 +37,44 @@ for i, (third, fifth, sixth, seventh, last) in enumerate([
          (7.5, "AAAA"), (8, "AABB"), (9, last), (10, "----")])
 
 
-def render(bundle, folder):
+# Separate extensions let older 32-take sets remain analyzable.
+EXTRA = {}
+for case, policy, third, alone, fourth in (
+    ("Reset", "Reset", "-BC-", "--C-", "D---"),
+    ("Rotate", "Rotate", "-BC-", "--C-", "---D"),
+    ("FirstFree", "First free", "CB--", "C---", "D---"),
+):
+    EXTRA[case] = ("Rotation", "Four notes", policy, 0, [48,55,63,70],
+                   [(1,"A---"),(1.5,"AB--"),(2,"-B--"),(2.5,third),
+                    (3,alone),(3.5,"----"),(4,fourth),(4.5,"----")])
+
+for index,(after_steal,after_second) in enumerate((
+    ("--BB","----"), ("BBBB","----"), ("AABB","AA--"), ("AABB","AAAA")
+),1):
+    EXTRA[f"DuoPairs{index}"] = (
+        "Duo", "Duo", "Reset", index, [48,55,63,60],
+        [(1,"AAAA"),(1.5,"AABB"),(2,"CCBB"),(3.5,after_steal),
+         (4.5,after_second),(5,"----"),(6,"DDDD"),(7,"----")])
+
+
+def case_options(parser):
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--extended", action="store_true", help="Include Rotation and DuoPairs takes")
+    selection.add_argument("--case", choices=sorted({**CASES, **EXTRA}), help="Analyze just four oscillator solos")
+
+
+def selected_cases(args):
+    all_cases = {**CASES, **EXTRA}
+    if args.case:
+        return {args.case: all_cases[args.case]}
+    return all_cases if args.extended else CASES
+
+
+def render(bundle, folder, cases=CASES):
     from pedalboard import load_plugin
     import mido
     folder.mkdir(exist_ok=True, parents=True)
-    for case, (clip, mode, policy, pair, _, _) in CASES.items():
+    for case, (clip, mode, policy, pair, _, _) in cases.items():
         midi = mido.MidiFile(f"build/Reference/{clip}.mid")
         events, time = [], 0
         for msg in midi:
@@ -80,12 +113,12 @@ def decode(rate, data, at):
     return str(round(note)) if abs(note-round(note))<.35 else "?"
 
 
-def analyze(folder, out):
+def analyze(folder, out, cases=CASES):
     mismatches=total=0
     with out.open("w",newline="") as file:
         writer=csv.writer(file,lineterminator="\n")
         writer.writerow(["case","event_s","oscillator","software_target_midi","detected_midi"])
-        for case, (_,_,_,_,notes,rows) in CASES.items():
+        for case, (_,_,_,_,notes,rows) in cases.items():
             for osc in range(1,5):
                 rate,x=wavfile.read(folder/f"{case}-{osc}.wav")
                 if x.dtype.kind=='i':
@@ -108,11 +141,13 @@ if __name__=="__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("--plugin",type=Path)
     parser.add_argument("--out",type=Path,required=True)
+    case_options(parser)
     args=parser.parse_args()
+    cases = selected_cases(args)
     if args.out.suffix!=".csv":
         parser.error("Choose a CSV results path")
     if args.plugin:
         if args.folder.exists() and any(args.folder.iterdir()):
             parser.error("Use an empty directory for plugin renders")
-        render(args.plugin,args.folder)
-    raise SystemExit(bool(analyze(args.folder,args.out)))
+        render(args.plugin,args.folder,cases)
+    raise SystemExit(bool(analyze(args.folder,args.out,cases)))

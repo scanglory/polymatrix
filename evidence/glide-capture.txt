@@ -1,0 +1,21 @@
+Fixed rate 10/50/90% ms [[ 60.04 280.18 500.31]
+ [ 60.07 280.2  500.34]
+ [ 32.53 142.6  252.67]
+ [ 32.55 142.62 252.69]] ratio 0.5 midpoint fractions [0.5 0.5 0.5 0.5]
+Fixed rate 44100 resampled PCM24 maximum difference 0.00136 ms
+Fixed rate 96000 resampled PCM24 maximum difference 0.0004 ms
+Fixed rate duration ratio, direction, shape and bad input checks PASS
+Fixed time 10/50/90% ms [[ 60.07 279.99 500.28]
+ [ 59.74 280.02 500.3 ]
+ [ 59.72 280.   499.81]
+ [ 59.64 279.63 500.3 ]] ratio 1.0 midpoint fractions [0.5   0.5   0.501 0.499]
+Fixed time 44100 resampled PCM24 maximum difference 0.00096 ms
+Fixed time 96000 resampled PCM24 maximum difference 0.00058 ms
+Fixed time duration ratio, direction, shape and bad input checks PASS
+Exponential 10/50/90% ms [[ 16.47  80.62 252.04]
+ [ 16.57  80.68 252.06]
+ [ 16.5   80.64 252.05]
+ [ 16.53  80.67 252.05]] ratio 1.0 midpoint fractions [0.272 0.272 0.272 0.272]
+Exponential 44100 resampled PCM24 maximum difference 0.00173 ms
+Exponential 96000 resampled PCM24 maximum difference 0.00111 ms
+Exponential duration ratio, direction, shape and bad input checks PASS

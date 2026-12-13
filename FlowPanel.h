@@ -53,11 +53,16 @@ inline double cutoffHz(double baseHz, bool wide) {
     return 12000 + (baseHz - 12000) * (8000. / 6000.);
   return baseHz;
 }
+const StringArray priorityModes{"Last note", "Low note", "High note"};
+const StringArray glideModes{"Fixed time", "Fixed rate", "Exponential"};
 const StringArray polyModes{
     "Stack all",      "Reset",           "Rotate",        "First free",
     "Reset + recall", "Rotate + recall", "First + recall"};
 struct FlowPanel final : Component {
-  ComboBox poly;
+  ComboBox poly, priority, curve;
+  ToggleButton gated{"Gated glide"};
+  std::atomic<float> *voiceMode;
+  std::unique_ptr<State::ButtonAttachment> gatedLink;
   std::array<ComboBox, 4> echo;
   int leftMs = 0;
   std::array<Slider, 9> dials;
@@ -111,6 +116,17 @@ struct FlowPanel final : Component {
       combos.push_back(
           std::make_unique<State::ComboBoxAttachment>(state, spec.id, m));
     }
+    voiceMode = state.getRawParameterValue("voices");
+    addAndMakeVisible(priority);
+    priority.setTitle("Mono priority");
+    priority.addItemList(priorityModes, 1);
+    combos.push_back(std::make_unique<State::ComboBoxAttachment>(state, "monoPriority", priority));
+    addAndMakeVisible(curve);
+    curve.setTitle("Glide type");
+    curve.addItemList(glideModes, 1);
+    combos.push_back(std::make_unique<State::ComboBoxAttachment>(state, "glideType", curve));
+    addAndMakeVisible(gated);
+    gatedLink = std::make_unique<State::ButtonAttachment>(state, "gatedGlide", gated);
     poly.addItemList(polyModes, 1);
     poly.setTitle("Voice allocation");
     addAndMakeVisible(poly);
@@ -131,8 +147,10 @@ struct FlowPanel final : Component {
       leftMs = left;
       repaint();
     }
-    if (poly.isVisible() == paired) {
-      poly.setVisible(!paired);
+    const bool mono = voiceMode->load() == 0.f;
+    if (priority.isVisible() != mono || poly.isVisible() != (!mono && !paired)) {
+      priority.setVisible(mono);
+      poly.setVisible(!mono && !paired);
       repaint();
     }
     bool linked = menus[1].getSelectedId() == 1;
@@ -159,14 +177,19 @@ struct FlowPanel final : Component {
     }
   }
   void resized() override {
-    for (int i = 0; i < 4; ++i)
-      menus[i].setBounds(111 + 316 * (i / 2), 40 + (i % 2) * 39, 184, 32);
+    for (int i = 0; i < 2; ++i)
+      menus[i].setBounds(111, 40 + i * 39, 184, 32);
     for (int i = 0; i < 9; ++i)
       dials[i].setBounds(6 + 316 * (i / 3) + 99 * (i % 3), 149, 99, 96);
     wide.setBounds(15, 249, 133, 30);
     longTimes.setBounds(146, 249, 156, 30);
     legato.setBounds(326, 249, 134, 30);
     poly.setBounds(461, 249, 154, 30);
+    priority.setBounds(poly.getBounds());
+    menus[2].setBounds(326, 36, 151, 30);
+    menus[3].setBounds(484, 36, 130, 30);
+    curve.setBounds(326, 79, 151, 30);
+    gated.setBounds(484, 79, 130, 30);
   }
   void paint(Graphics &g) override {
     auto label = [&](String name, Colour c, int x, int y, int w) {
@@ -180,13 +203,17 @@ struct FlowPanel final : Component {
     for (int i = 0; i < 3; i++) {
       int x = i * 316;
       faceplate(g, {float(x), 0, 308, 286});
-      label(title[i], tint[i], x, 8, i == 2 ? 150 : 308);
+      if (i == 1) {
+        label("VCA MODE", gold, 326, 8, 151);
+        label("TRIGGER", gold, 484, 8, 130);
+      } else
+        label(title[i], tint[i], x, 8, i == 2 ? 150 : 308);
       g.setColour(base);
       g.drawHorizontalLine(119, x + 12, x + 296);
     }
     label(syncedMs >= 0 ? "Clock source" : "Right clock", ink, 644, 66, 140);
     label(syncedMs >= 0 ? "Left division" : "Feedback path", ink, 790, 66, 140);
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 2; i++)
       label(i == 1 ? String("Resonance") : flowMenus[i].name, ink,
             316 * (i / 2) + 3, 45 + (i % 2) * 39, 108);
     for (int i = 0; i < 9; i++)
@@ -199,7 +226,7 @@ struct FlowPanel final : Component {
       label("to Res 1", ink, 6, 198, 99);
     }
     auto baseTime = syncedMs > 0 ? float(syncedMs) : float(dials[6].getValue());
-    if (!poly.isVisible())
+    if (!poly.isVisible() && !priority.isVisible())
       label("Unison in Mix", gold, 461, 253, 154);
     int l = syncedMs > 0 ? leftMs
                          : int(std::clamp(baseTime + float(dials[7].getValue()),

@@ -1,0 +1,2 @@
+Rate -20.0 LUFS -8.51 dBTP
+Exponential -20.0 LUFS -8.37 dBTP

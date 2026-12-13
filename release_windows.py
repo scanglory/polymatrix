@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.io import wavfile
-from voice_capture import CASES
+from voice_capture import CASES, case_options, selected_cases
 
 
 def tail(rate, x, at):
@@ -38,9 +38,9 @@ def tail(rate, x, at):
     return "released", round(ms, 3)
 
 
-def analyze(folder, out):
+def analyze(folder, out, cases=CASES):
     results = []
-    for case, (_, _, _, _, _, targets) in CASES.items():
+    for case, (_, _, _, _, _, targets) in cases.items():
         for i in range(4):
             path = folder/f"{case}-{i+1}.wav"
             rate, x = wavfile.read(path)
@@ -67,10 +67,11 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--check", action="store_true", help="Fail on missing or ambiguous software releases")
+    case_options(parser)
     args = parser.parse_args()
     if args.output.suffix.lower() != ".csv":
         parser.error("Supply a CSV output")
-    rows = analyze(args.folder, args.output)
+    rows = analyze(args.folder, args.output, selected_cases(args))
     print(len(rows), "expected closures,", sum(r[-2] == "released" for r in rows), "observed")
     if args.check and any(r[-2] != "released" for r in rows):
         raise SystemExit("Unexpected software release")

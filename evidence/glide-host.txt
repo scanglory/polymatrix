@@ -1,0 +1,24 @@
+44100 Last note [60. 72. 67. 67. 67.]
+44100 Low note [60. 60. 60. 67. 67.]
+44100 High note [60. 72. 72. 72. 67.]
+44100 Fixed time gated False mid and tail 62.92 66.0
+44100 Fixed rate gated False mid and tail 65.74 66.0
+44100 Exponential gated False mid and tail 65.5 66.0
+44100 Fixed time gated True mid and tail 62.25 62.25
+44100 Hz priority, glide, gate, recall and buffer check PASS
+48000 Last note [60. 72. 67. 67. 67.]
+48000 Low note [60. 60. 60. 67. 67.]
+48000 High note [60. 72. 72. 72. 67.]
+48000 Fixed time gated False mid and tail 62.93 66.0
+48000 Fixed rate gated False mid and tail 65.74 66.0
+48000 Exponential gated False mid and tail 65.5 66.0
+48000 Fixed time gated True mid and tail 62.25 62.25
+48000 Hz priority, glide, gate, recall and buffer check PASS
+96000 Last note [60. 72. 67. 67. 67.]
+96000 Low note [60. 60. 60. 67. 67.]
+96000 High note [60. 72. 72. 72. 67.]
+96000 Fixed time gated False mid and tail 62.93 66.0
+96000 Fixed rate gated False mid and tail 65.76 66.0
+96000 Exponential gated False mid and tail 65.5 66.0
+96000 Fixed time gated True mid and tail 62.25 62.25
+96000 Hz priority, glide, gate, recall and buffer check PASS

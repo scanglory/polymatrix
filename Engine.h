@@ -82,7 +82,16 @@ struct Engine {
   bool pingPong = false, multiTrigger = false;
   int vcaMode = 0;
   float volume = 1, glideMs = 0;
-  bool legatoGlide = false;
+  bool legatoGlide = false, gatedGlide = false;
+  int glideType = 0;
+  void setPriority(int policy) noexcept {
+    if (priority == policy)
+      return;
+    priority = policy;
+    if (held && voicesMode == 1)
+      assign();
+  }
+  float currentPitch(int i) const noexcept { return glidePitch[i]; }
   bool resetPhase = false; // first note after complete release only
 
   struct ADSR {
@@ -403,8 +412,17 @@ struct Engine {
                      wander * std::sin(tau * lfo[i]);
       offset += noteVariation[int(pitch[i])];
       if (remainingGlide[i] > 0 && glideMs > 0) {
-        glidePitch[i] += (pitch[i] - glidePitch[i]) / remainingGlide[i];
-        --remainingGlide[i];
+        if (!gatedGlide || held) {
+          if (curve[i] == 0)
+            glidePitch[i] += (pitch[i] - glidePitch[i]) / remainingGlide[i];
+          else {
+            // Evaluate from the original interval to avoid rounding drift on slow slides.
+            double t = double(duration[i] - remainingGlide[i] + 1) / duration[i];
+            double fraction = curve[i] == 1 ? t : (1. - std::exp(-5. * t)) / (1. - std::exp(-5.));
+            glidePitch[i] = float(origin[i] + (pitch[i] - origin[i]) * fraction);
+          }
+          --remainingGlide[i];
+        }
       } else {
         remainingGlide[i] = 0;
         glidePitch[i] = pitch[i];
@@ -763,7 +781,7 @@ private:
     return t * t * t / 3;
   }
   std::array<int, 128> notes{};
-  int held = 0, voicesMode = 4;
+  int held = 0, voicesMode = 4, priority = 0;
   void erase(int midi) noexcept {
     for (int i = 0; i < held; ++i)
       if (notes[i] == midi) {
@@ -880,20 +898,28 @@ private:
         allocate(notes[j]);
   }
   void assign(bool connected = true) noexcept {
-    // Last-note priority, duplicate active pitches across spare oscillators.
     trackingNote = notes[held - 1];
+    if (voicesMode == 1 && priority)
+      for (int j = 0; j < held; ++j)
+        trackingNote = priority == 1 ? std::min(trackingNote, notes[j])
+                                     : std::max(trackingNote, notes[j]);
     int voices = std::min({held, voicesMode, std::clamp(count, 1, 4)});
     for (int i = 0; i < 4; ++i) {
       int slot = voicesMode == 2 && voices == 2 ? i / 2 : i % voices;
       if (!voiceActive(i))
         continue;
-      float target = allocation && voicesMode > 1
+      float target = voicesMode == 1 ? trackingNote : allocation
                          ? assigned[voicesMode == 2 && !paired() ? i / 2 : i]
                          : notes[held - voices + slot];
       if (!played || target != pitch[i] || (!connected && legatoGlide)) {
         remainingGlide[i] = played && (!legatoGlide || connected)
                                 ? int(rate * glideMs * .001f)
                                 : 0;
+        curve[i] = glideType;
+        origin[i] = glidePitch[i];
+        if (curve[i] == 1)
+          remainingGlide[i] = int(std::round(remainingGlide[i] * std::abs(target - origin[i]) / 12.));
+        duration[i] = remainingGlide[i];
         pitch[i] = target;
         if (!remainingGlide[i])
           glidePitch[i] = target;
@@ -904,7 +930,8 @@ private:
     played = true;
   }
   bool played = false;
-  std::array<int, 4> remainingGlide{};
+  std::array<int, 4> remainingGlide{}, duration{}, curve{};
+  std::array<float, 4> origin{};
   std::array<float, 4> glidePitch{69, 69, 69, 69};
   float splitMix = 0, droneMix = 0, master = 1;
   std::array<float, 4> pitch{69, 69, 69, 69}, increment{}, lfo{}, level{};

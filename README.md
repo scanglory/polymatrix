@@ -1,14 +1,20 @@
-# Bentriarch Sound Lab · PM0.27 · 2026-12-12
+# Bentriarch Sound Lab · PM0.28 · 2026-12-12
 
-## Bentriarch 0.27 · Apple Silicon
+## Bentriarch 0.28 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.27.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.28.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 
 [Offline blind listening kit](build/Bentriarch-Listening.zip) · [Start the beat test](build/listening/03-Beat.html) · [Hardware capture MIDI](build/Bentriarch-Reference.zip) · [Comparison protocol](docs/ABX.md)
 
-The standalone listening kit adds result export to six software comparisons. Extract the ZIP and open a single HTML file in a desktop browser. Play each clip to the end and choose the match for X. Save results after the 12th trial.
+The standalone listening kit adds result export to seven software comparisons. Extract the ZIP and open a single HTML file in a desktop browser. Play each clip to the end and choose the match for X. Save results after the 12th trial.
+
+[Hear the glide comparison](build/Glide-Beat.wav) · [Play blind](build/listening/07-Glide.html) · [MIDI](build/glide/Slides.mid) · [Flow controls](build/Flow.png)
+
+In Mono, open **Flow** and choose Last note, Low note or High note. Hold the root and play above it. Low note keeps the bass on the root. High note lets the upper melody take over. The same menu controls allocation in Duo and Four notes unless Mix unison is active.
+
+Try Wide Body 808 at 128 BPM with Legato glide and Gated glide on. The comparison uses 185 ms of Glide and starts with Fixed rate. At 3.75 s the same phrase repeats with Exponential. [Both mixes](evidence/glide-beat.txt) measure −20 LUFS. Fixed time takes the displayed duration for each interval. Fixed rate uses that time per octave. Exponential covers more of the distance at the start. Gated glide freezes the slide during the release tail. The new choices are optional and older patches keep their settings.
 
 [Hear the 808 in a beat](build/Anchor-Beat.wav) · [Solo and mono playback](build/Bass-Anchor.wav) · [Blind beat comparison](build/listening/06-Anchor-Beat.html) · [Levels](evidence/anchor.txt)
 

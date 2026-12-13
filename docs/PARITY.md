@@ -1,8 +1,14 @@
-# Matriarch functionality audit · Bentriarch VST3 0.27.0
+# Matriarch functionality audit · Bentriarch VST3 0.28.0
 
 **99% goal unmet.** The [task inventory](matriarch-controls.csv) has 66 available and two partial tasks. Strict coverage is 66/68 (97.1%). These figures describe this checklist only. Each row has equal weight. For example, four independent level controls count as one task, as does recording a polyphonic sequence.
 
 I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) with the [verified reference hash](REFERENCE.md), and inspected the VST3 parameters, editor, MIDI path and DSP. Page numbers refer to printed pages. Available means a player can perform the stated task. Partial means limited range, coupled controls, a workaround, or unresolved behavior. Missing includes engine-only controls, even when the command-line instrument supports them. FL Studio features earn no credit. This first inventory groups related actions and excludes physical connectors as hardware, servicing and global setup. It does not certify the complete instrument or measure how closely it sounds like a Matriarch.
+
+## What changed in 0.28
+
+Flow adds mono priority, glide type and gate control as described in the manual under global settings 0.1–0.3. [Software pitch tests](../evidence/glide-host.txt) verify selection, pitch motion and release. Fixed rate and gated glide are manual options in Bentriarch. The hardware defaults to those two choices, while the plugin preserves Fixed time and ungated glide. The exponent and milliseconds per octave are software choices pending measurement.
+
+The [extended solo tests](TESTING.md) exercise round-robin behavior and two-note unison. The expected targets come from the software model. Physical behavior during steals and releases still requires recordings, as does the mixer response. No checklist score change.
 
 ## What changed in 0.27
 
@@ -98,7 +104,7 @@ Sixteen more tasks are accessible in Flow. This counts host tempo divisions for 
 
 - [Packaged VST3](../evidence/package-check.txt) passed discovery, audio recall and buffer sweeps at 44.1, 48 and 96 kHz. At 48 kHz, changing each of 26 Sound controls individually changed the render. That checks responsiveness. It does not verify the hardware range, taper or timbre.
 - [Shared patch panel](../evidence/play.txt) passed cable editing in the standalone. The native editor test checks 72 empty routes. The host test checks one signed route and sample-identical recall. A six-by-twelve control matrix cannot substitute for the instrument's 90 inputs, outputs and mult points.
-- [Migration tests](../evidence/plugin.txt) restored an edited 0.11 VST3 state into 0.27 after setting Drone. The audio matched sample for sample at all three test rates. This was a JUCE host test using the old binary. No FLP was opened.
+- [Migration tests](../evidence/plugin.txt) restored an edited 0.11 VST3 state into 0.28 after setting Drone. The audio matched sample for sample at all three test rates. This was a JUCE host test using the old binary. No FLP was opened.
 - FL Studio on the target Mac, a physical MIDI controller and controlled hardware audio comparison remain untested.
 
 ## Remaining evidence for the 99% target

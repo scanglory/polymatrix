@@ -1,0 +1,5 @@
+Rotate substituted for Reset: first difference 4 s, 2 mismatched windows, release error detected PASS
+FirstFree substituted for Reset: first difference 2.5 s, 4 mismatched windows, release error detected PASS
+DuoPairs2 substituted for DuoPairs1: first difference 3.5 s, 2 mismatched windows, release error detected PASS
+DuoPairs3 substituted for DuoPairs1: first difference 3.5 s, 4 mismatched windows, release error detected PASS
+DuoPairs4 substituted for DuoPairs3: first difference 4.5 s, 2 mismatched windows, release error detected PASS

@@ -1,4 +1,4 @@
-Bentriarch 0.27.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.28.0 | Apple Silicon Mac | Private development test
 
 Choose a factory sound directly above the main knobs. For the trap demo, try Weight 808, Glass dark echo or Steps in motion. Play a chord for Steps. The 808 MIDI starts with two bars of silence in the After Hours versions.
 
@@ -78,3 +78,7 @@ Report macOS and FL Studio versions, sample rate, buffer size, plugin scan resul
 Image-Line manuals
 https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/basics_externalplugins.htm
 https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/envsettings_midi.htm
+
+On Flow choose Mono at the top of the instrument. Hold a low note and tap a higher one. Low note keeps the bass in place. High note follows the upper key and Last note follows the newest key. Duo and Four notes show allocation options instead.
+
+For slides, try 400 ms of Glide. Fixed time takes the same duration for every interval. Fixed rate uses the displayed time per octave. Exponential starts quickly and slows down. Gated glide freezes pitch when all keys lift. Try a long release to hear this. Legato glide starts slides on overlapping keys only. The curve and duration apply at the next pitch change. Existing patches use Last note, Fixed time and Gated glide off.

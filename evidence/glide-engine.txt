@@ -1,0 +1,3 @@
+44100 Hz priorities, mode switch, 9 intervals, gate, retarget and legato PASS
+48000 Hz priorities, mode switch, 9 intervals, gate, retarget and legato PASS
+96000 Hz priorities, mode switch, 9 intervals, gate, retarget and legato PASS

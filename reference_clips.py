@@ -38,6 +38,9 @@ clip("Four", [(48,960,5760),(55,1440,3840),(63,1920,5280),(70,2400,4800),
               (77,2880,4320),(60,6720,7680)])
 clip("Pairs", [(48,960,6240),(55,1440,3840),(60,1920,5280),(64,2400,4800),
                (72,2880,4320),(48,7200,8640),(55,7680,9600)])
+clip("Glide", [(60,960,2016),(72,1920,3936),(60,3840,5856),
+               (66,5760,7776),(60,7680,9600)])
+clip("Rotation", [(48,960,1920),(55,1440,2880),(63,2400,3360),(70,3840,4320)])
 clip("Mixer", [(57,960+2880*i,2400+2880*i) for i in range(3)])
 (folder/"Read me.txt").write_text("""Bentriarch comparison clips | 120 BPM | no quantization or effects
 Keep leading and trailing silence. Capture stereo line outputs with a fixed gain and no normalization.
@@ -51,8 +54,12 @@ Pairs uses staggered entries to identify the assignment of each oscillator. Enab
 
 Optional analyzer takes are separate from the stereo passes. Use 8 ft triangles in tune with high sustain and short release. Record one mono output with only one mixer channel up per take. Keep the leading silence. Name each file CASE-N.wav with N from 1 to 4 for the oscillator number. Cases are Duo, DuoRecall, Four, FourRecall, Pairs1 (neither option), Pairs2 (update only), Pairs3 (restore only), Pairs4 (both). Use Four mode for all Pairs takes. Keep round-robin reset on. Align each pass to the MIDI timeline.
 
+Additional solo tests use the same triangle setup. For DuoPairs1 through DuoPairs4 use Duo.mid in two-note mode with paraphonic unison on. Use the same four combinations as Pairs1 through Pairs4 respectively. For Reset, Rotate and FirstFree use Rotation.mid in four-note mode with paraphonic unison and restoration off. Select Round-Robin Mode On with Reset, On, and Off respectively. Start the Rotate take with oscillator 1 next. If needed, record the initial oscillator number so a cyclic offset can be distinguished from a different rotation rule. The third key tests reuse of a free slot and the fourth tests a new phrase.
+
+Glide.mid: for glide_capture.py, use a single mono line output. Select Mono, Last note, 8 ft triangle oscillator 1 only, open filter, high sustain, single trigger, legato glide, no modulation, delay or effects. Set Glide for roughly a half second on a one-octave transition. Keep this knob setting and record separately in LCT, LCR and EXP. Preserve the 1 second lead and export all 11 seconds. The jumps at 2, 4, 6 and 8 s are +12, -12, +6 and -6 semitones. Document the physical knob setting and record at least two independent passes.
+
 Mixer: mono, triangle oscillator 1 at 8 ft, other mixer inputs down, open filters, low resonance, no tracking or effects. Capture one pass per mixer level at 9, 11, 1, 3 and 5 o'clock. Repeat with a second triangle at 8 ft tuned up seven semitones and matched mixer level. Name mono-oscillator stereo recordings Mixer-1-09.wav, Mixer-1-11.wav, Mixer-1-13.wav, Mixer-1-15.wav and Mixer-1-17.wav respectively. For two oscillators use Mixer-2-09.wav through Mixer-2-17.wav. Keep both stereo channels. Preserve absolute gain. Compare relative RMS gain, harmonics and intermodulation across levels before fitting the transfer function.
 """)
 with ZipFile("build/Bentriarch-Reference.zip","w",ZIP_DEFLATED) as z:
-    for name in ("three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Mixer.mid","Read me.txt"):
+    for name in ("three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Rotation.mid","Glide.mid","Mixer.mid","Read me.txt"):
         z.write(folder/name,name)

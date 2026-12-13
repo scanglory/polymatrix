@@ -16,6 +16,7 @@ Open a single HTML file locally in a desktop browser. Set a comfortable monitori
 04  Bright Glass Alloy variation with 1x and 4x audio processing
 05  Wide Body 808 with Bass Anchor off and at 160 Hz
 06  The same two bass settings in a trap beat
+07  Fixed rate and exponential glide with identical keys and accompaniment
 
 All clips are software. Use one uninterrupted session per comparison. The result estimates how well you can distinguish this pair, not which version you prefer. Keep each result, including scores near chance. Repeated attempts increase the chance of a high score. The audio ID links the result to the matching HTML. The included score_abx.py is optional and runs with Python 3.9 or newer.
 
@@ -28,6 +29,7 @@ clips = [
     ("04-Ring","Ring-1x","Ring-4x"),
     ("05-Anchor","anchor/Wide","anchor/Anchor"),
     ("06-Anchor-Beat","anchor/wide-beat","anchor/anchor-beat"),
+    ("07-Glide","glide/Rate","glide/Exponential"),
 ]
 with ZipFile("build/Bentriarch-Listening.zip","w",ZIP_DEFLATED) as z:
     z.writestr("Read me.txt",readme)

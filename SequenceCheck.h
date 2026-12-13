@@ -8,6 +8,24 @@ void checkSequenceEditor() {
   processor.prepareToPlay(48000, 512);
   Editor editor(processor);
   editor.cvButton.setToggleState(true, sendNotificationSync);
+  auto &flow = editor.routing;
+  require(flow.poly.isVisible() && !flow.priority.isVisible());
+  editor.voices.setSelectedId(1, sendNotificationSync);
+  flow.update(0, true);
+  require(!flow.poly.isVisible() && flow.priority.isVisible());
+  flow.priority.setSelectedId(2, sendNotificationSync);
+  flow.curve.setSelectedId(3, sendNotificationSync);
+  flow.gated.setToggleState(true, sendNotificationSync);
+  require(processor.priority->load() == 1 && processor.curve->load() == 2 &&
+          processor.gated->load() == 1);
+  editor.voices.setSelectedId(3, sendNotificationSync);
+  flow.update(0, true);
+  require(!flow.poly.isVisible() && !flow.priority.isVisible());
+  flow.update(0);
+  require(flow.poly.isVisible());
+  flow.priority.setSelectedId(1, sendNotificationSync);
+  flow.curve.setSelectedId(1, sendNotificationSync);
+  flow.gated.setToggleState(false, sendNotificationSync);
   auto &anchor = editor.fxPanel.anchor;
   require(anchor.getSelectedId() == 1);
   anchor.setSelectedId(6, sendNotificationSync);

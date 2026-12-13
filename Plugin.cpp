@@ -225,6 +225,12 @@ State::ParameterLayout parameters() {
       ParameterID{"utilityOversampling", 19}, "Utility oversampling", true));
   result.add(std::make_unique<AudioParameterChoice>(
       ParameterID{"fxAnchor", 20}, "Bass anchor", anchorOptions(), 0));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"monoPriority", 21}, "Mono priority", priorityModes, 0));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"glideType", 21}, "Glide type", glideModes, 0));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"gatedGlide", 21}, "Gated glide", false));
   return result;
 }
 #include "TonePair.h"
@@ -245,6 +251,9 @@ public:
   std::array<std::atomic<float> *, 4> syncParams{};
   std::array<std::atomic<float> *, 9> md{};
   std::array<std::atomic<float> *, 5> mm{};
+  std::atomic<float> *priority = state.getRawParameterValue("monoPriority");
+  std::atomic<float> *curve = state.getRawParameterValue("glideType");
+  std::atomic<float> *gated = state.getRawParameterValue("gatedGlide");
   std::atomic<float> *legato = nullptr;
   std::atomic<float> *extended = nullptr;
   std::array<std::atomic<float> *, 11> ar{};
@@ -539,6 +548,8 @@ public:
     e.vcaMode = int(mode[2]->load());
     e.multiTrigger = mode[3]->load() > 0;
     e.glideMs = dial[3]->load();
+    e.glideType = int(curve->load());
+    e.gatedGlide = gated->load() > .5f;
     e.legatoGlide = legato->load() > .5f;
     e.detune = dial[4]->load();
     e.volume = dial[5]->load();
@@ -613,6 +624,7 @@ public:
     int voices = 1 << std::clamp(int(val(9)), 0, 2);
     if (e.voiceLimit() != voices)
       e.setVoices(voices);
+    e.setPriority(int(priority->load()));
     int pairedMode = int(unison->load());
     e.setAllocation(pairedMode ? 6 + pairedMode : int(allocation->load()));
     bool recording = sequences.recording.load() >= 0, run = ar[3]->load() > .5f;

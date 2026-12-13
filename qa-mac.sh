@@ -39,10 +39,11 @@ grep 'tests passed, 0 tests failed' "$scratch/steinberg.log"
 "$pv" --strictness-level 10 --random-seed 1742 --timeout-ms 120000 --block-sizes 32,64,127,128,256,512,1024 --vst3validator "$validator" "$plugin" > "$scratch/pluginval.log" 2>&1
 grep '^SUCCESS' "$scratch/pluginval.log"
 python3 reference_clips.py
-"$python" voice_capture.py "$scratch/voices" --plugin "$plugin" --out "$scratch/voices.csv" | tee "$scratch/voices.log"
+"$python" voice_capture.py --extended "$scratch/voices" --plugin "$plugin" --out "$scratch/voices.csv" | tee "$scratch/voices.log"
 "$python" test_release_windows.py
-"$python" release_windows.py "$scratch/voices" "$scratch/releases.csv" --check | tee "$scratch/releases.log"
+"$python" release_windows.py --extended "$scratch/voices" "$scratch/releases.csv" --check | tee "$scratch/releases.log"
 cp "$scratch/releases.csv" evidence/release-windows.csv
+"$python" test_voice_cases.py "$scratch/voices" | tee evidence/voice-negative.txt
 "$python" test_performance_host.py "$plugin" | tee "$scratch/performance.log"
 "$python" test_delay_host.py "$plugin" | tee "$scratch/delay.log"
 cp "$scratch/delay.log" evidence/delay-host.txt
@@ -78,3 +79,8 @@ clang++ -std=c++20 -O2 -Wall -Wextra -Werror utility_audio_test.cpp -o "$scratch
 cp "$scratch/anchor-host.log" evidence/anchor-host.txt
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined bass_anchor_test.cpp -o "$scratch/bass_anchor_test"
 "$scratch/bass_anchor_test" | tee evidence/anchor-filter.txt
+"$python" test_glide_host.py "$plugin" | tee "$scratch/glide-host.log"
+cp "$scratch/glide-host.log" evidence/glide-host.txt
+clang++ -std=c++20 -O2 -fsanitize=address,undefined glide_test.cpp -o "$scratch/glide_test"
+"$scratch/glide_test" | tee evidence/glide-engine.txt
+"$python" test_glide_capture.py "$plugin" | tee evidence/glide-capture.txt

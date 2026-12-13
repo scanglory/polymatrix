@@ -4,12 +4,12 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.27.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.28.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
 
-[Pedalboard](https://github.com/spotify/pedalboard) hosts the VST3 and renders 32 oscillator solos. The [CSV](../evidence/voice-windows.csv) compares measured MIDI pitches and silence with hand-written software expectations. The analyzer removes DC and checks a 240 ms window starting 210 ms after each event. RMS below 0.0001 counts as silence. A dominant spectral peak determines the nearest note. This checks stable assignments. It cannot establish transition timing, tuning accuracy or timbral similarity.
+[Pedalboard](https://github.com/spotify/pedalboard) hosts the VST3 and renders 60 oscillator solos with `--extended`. The [CSV](../evidence/voice-windows.csv) compares measured MIDI pitches and silence with hand-written software expectations. The analyzer removes DC and checks a 240 ms window starting 210 ms after each event. RMS below 0.0001 counts as silence. A dominant spectral peak determines the nearest note. This checks stable assignments. It cannot establish transition timing, tuning accuracy or timbral similarity.
 
 A separate test measures oscillator 2 over a held bass, using the first 8 ms rolling RMS drop below half the pre-release reference. Each result subtracts the zero-hold baseline at that sample rate, with 2 ms tolerance. It also checks arpeggiator sustain pedal release and replacement of a latched pitch. A [community firmware report](https://github.com/benjamindehli/matriarch-firmware-fixes) motivated the 5, 50 and 125 ms probes. Those settings are experimental. We have no measurements from a physical unit.
 
@@ -31,7 +31,7 @@ The [37.5-second reel](../build/Factory-Reel.wav) uses the extracted plugin and 
 
 ## Compare a Matriarch
 
-Run `python3 reference_clips.py` and follow the optional mono recording instructions in [the MIDI kit](../build/Bentriarch-Reference.zip). Use 32 aligned mono WAVs and a consistent recording level. Noise, bleed, excessive release or clipping can invalidate the comparison. Check discrepancies by ear and inspect the waveform before changing allocation rules.
+Run `python3 reference_clips.py` and follow the optional mono recording instructions in [the MIDI kit](../build/Bentriarch-Reference.zip). The original bank uses 32 aligned mono WAVs. Add `--extended` for all 60, or use `--case Rotate` for just Rotate-1.wav through Rotate-4.wav. Both analyzers accept the same flags. Keep a consistent recording level. For continuous rotation, verify the first assigned oscillator before comparing the four solos. Noise, bleed, excessive release or clipping can invalidate the comparison. Check discrepancies by ear and inspect the waveform before changing allocation rules.
 
 ```sh
 build/qa/venv/bin/python voice_capture.py /path/to/mono-takes --out build/hardware.csv
@@ -75,7 +75,7 @@ The [Glass comparison](../evidence/alloy.txt) uses the same MIDI and two softwar
 
 ### Release timing
 
-The stable-note test includes the 6-second key-up in Four and FourRecall and all final note-offs. The [timing analyzer](../release_windows.py) checks the same 32 solo recordings for 54 transitions where the software expects a sounding oscillator to go silent. Run it on aligned solo WAVs with `build/qa/venv/bin/python release_windows.py /path/to/solos build/releases.csv`. Keep the leading and trailing silence. For hardware, review all rows including unexpected holds and recovered levels. Use the pitch analysis separately to check which note was present before and after the change.
+The stable-note test includes the 6-second key-up in Four and FourRecall and all final note-offs. The [timing analyzer](../release_windows.py) checks 98 transitions in 60 solo recordings with `--extended`, or 54 transitions in the original 32 recordings, where the software expects a sounding oscillator to go silent. Run it on aligned solo WAVs with `build/qa/venv/bin/python release_windows.py /path/to/solos build/releases.csv`. Keep the leading and trailing silence. For hardware, review all rows including unexpected holds and recovered levels. Use the pitch analysis separately to check which note was present before and after the change.
 
 The [software measurements](../evidence/release-windows.csv) report the center of a 16 ms RMS window that falls below half of the previous note's RMS and stays there for 20 ms. A subsequent recovery within the analysis interval is flagged. The local reference must exceed the initial noise by 20 dB. Even an abrupt cut reads around 4 ms because of windowing. These offsets include the envelope, smoothing and filter response. They do not directly measure MIDI latency. [Synthetic cases](../test_release_windows.py) include known 0, 5, 50 and 125 ms gate holds, early releases, short dips, missing notes and sustained signals.
 
@@ -108,3 +108,15 @@ build/qa/venv/bin/python test_utility_legacy.py /path/to/0.25/Bentriarch.vst3 /p
 Run package-mac.sh before qa-mac.sh. [Filter tests](../evidence/anchor-filter.txt) cover the crossover in isolation. The [host test](../evidence/anchor-host.txt) measures a fixed-gain Wide Body 808 phrase at 44.1, 48 and 96 kHz. Mid is half the sum and side is half the difference. The analysis uses sixth-order Butterworth filters below 90 Hz and above 350 Hz. At 160 Hz the low mid must land within 0.5 dB of the centered version, low side must drop by over 18 dB, and high side must stay within 1 dB of the wide version. High side level alone cannot establish perceived width. [Legacy recall](../evidence/anchor-legacy.txt) uses test_utility_legacy.py with 0.26 and 0.27.
 
 [Listening excerpts](../evidence/anchor.txt) use one gain per stereo excerpt. Fold-down reuses those gains. Run `.venv/bin/python anchor_beat.py` for the [two-bar mix](../evidence/anchor-beat.txt). Both versions share the same kick ducking and bass fader before whole-mix loudness matching.
+
+## Keyboard and glide checks
+
+[Engine tests](../evidence/glide-engine.txt) check rising and falling intervals, mode changes, gate pauses, redirection and legato at three rates. [VST3 measurements](../evidence/glide-host.txt) estimate MIDI pitches from sine zero crossings after reloading state. A 400 ms glide starts at 0.2 s and moves up six semitones. The last key lifts 150 ms into the slide. At 0.4 s Fixed time should be halfway, Fixed rate should have reached its endpoint and Exponential should be close to its target. A gated fixed-time slide stays at MIDI 62.25 through release. The estimate averages a 48 ms window and includes oscillator smoothing. [Migration](../evidence/glide-legacy.txt) compares six seconds of each 0.27 preset with 0.28 after preloading other priority and glide choices.
+
+Rotation.mid leaves a hole in the oscillator assignments. FirstFree should reuse oscillator 1 at 2.5 s while Reset and Rotate should use oscillator 3. The next phrase at 4 s separates Reset and Rotate. DuoPairs1–4 use Duo.mid to expose the effect of updating unison and restoring a stolen key. [Negative controls](../evidence/voice-negative.txt) deliberately pair five wrong recordings with software expectations, requiring the first detected discrepancy at the correct event and a separate closure error. These cases validate the analysis process. They have no physical recording as ground truth.
+
+### Measuring the glide curve from audio
+
+Follow the Glide.mid instructions in the [reference kit](../build/Bentriarch-Reference.zip). Keep at least ten seconds of aligned mono audio at 44.1, 48 or 96 kHz including the one-second lead. For each take, use `build/qa/venv/bin/python glide_capture.py /path/to/take.wav`. The script filters a clean triangle and estimates pitch from the interval between successive positive zero crossings. It checks settled tuning, missing cycles and large pitch reversals, then reports elapsed milliseconds at 10%, 50% and 90% of the measured semitone interval. The times include MIDI and interface delay. Compare the differences between crossings to cancel fixed latency.
+
+[Software controls](../evidence/glide-capture.txt) use the extracted VST3. With Fixed rate the six-semitone slide takes half the 10–90% time of the octave. Fixed time and Exponential take the same time across intervals, but Exponential reaches the midpoint much earlier. Inspect individual upward and downward measurements before averaging. A single panel setting cannot calibrate the full knob range. This analyzer assumes a monophonic, in-tune triangle without vibrato or processing and rejects slides too short to measure or too long to settle. It does not authenticate the source.
