@@ -1,0 +1,8 @@
+Source SHA-256 6355585909f263ea4e83c6f627661a6181c5ab30334843ea3701b222000e144b
+Stereo float32 44100 Hz 110.5 seconds. Absolute peak 0.9885
+19 separated notes at three thresholds. Onsets use 10 ms RMS above -43 dBFS.
+C3 127/512 preset recall exact. PCM16 LUFS and dBTP [(-20.0, -9.49), (-20.0, -10.27)]
+C4 127/512 preset recall exact. PCM16 LUFS and dBTP [(-20.01, -7.4), (-20.0, -10.84)]
+C5 127/512 preset recall exact. PCM16 LUFS and dBTP [(-19.99, -10.09), (-19.99, -11.07)]
+Local exploratory ABX PCM hash 11c2289b6594637d22fa46e55850964b5306481290ad6c454fe445820232a894
+Decoded six embedded four-second stereo clips and verified session hash PASS

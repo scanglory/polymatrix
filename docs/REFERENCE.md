@@ -1,6 +1,6 @@
 # Sound Lab reference ledger · 2026-12-12
 
-**Hardware fidelity unverified.** No controlled direct-output recording passed intake. Keep the development comparisons separate from hardware comparisons. No source code from the five filter candidates below was integrated.
+**Hardware fidelity unverified.** The [Filter Bloom session](#filter-bloom-public-session) supports exploratory listening. No controlled direct-output recording passed calibration intake. Keep the development comparisons separate from hardware comparisons. No source code from the five filter candidates below was integrated.
 
 ## Source material
 
@@ -64,3 +64,19 @@ The Sing-Saw, Sing-Square, Sing-Pulse and Sing-Tri files are mono float32, tagge
 Run the standard tests, then run `.venv/bin/python shape_check.py` with the cached archive. [Harmonic profiles](../evidence/shapes.csv) compare each cycle’s harmonics relative to its fundamental against the engine’s stereo left channel at 96 kHz, 220 Hz, 250–750 ms after onset. [Shape summary](../evidence/shape-check.txt). Mean absolute dB difference across H2–H8 relative to the median profile was 0.18 dB for saw. The pulse table spent about 84.5% above its own mean. Testing the complementary duty of 15.5% reduced the pulse difference from 19.77 to 0.80 dB. The original quarter-cycle pulse has deep fourth and eighth harmonic nulls, which dominate this metric. This is an in-sample descriptive fit only. The square and triangle tables contain even harmonics missing from the symmetric software models. The origin of that asymmetry is unknown.
 
 The PM0.4 high-note stress test (commit 3c69f5e) uses the PM0.3 A7 setup with drive 7. The second column of each pair doubles the whole engine rate then decimates, also changing the oscillator taper relative to pitch. Neither configuration passed the −43 dBc gate across all rates. Keep 25% as the live default. The extra narrow WAVs are original mathematical pulse renders for comparison only.
+
+## Filter Bloom public session
+
+[semi-oddular's Filter Bloom demonstration](https://www.youtube.com/watch?v=zSZen_rYzjw) links a [shared recording folder](https://drive.google.com/drive/folders/1RJ7kNWywWP33qhuZwpGpPtDH91q5PJ33?usp=sharing). The WAV subfolder has 19 individual notes covering C1 through C7 in major thirds and a [continuous take](https://drive.google.com/file/d/1zbWsoBzS5yQAfSQ_xUbM1toqjw-kRt7P/view). The recording is attributed to a Matriarch by the creator. The all-notes file is stereo 44.1 kHz float32, 110.5 seconds. The WAV reader skips an unrecognized non-audio chunk. The file hash, dimensions, peak and spectral checks apply to the decoded audio and original file as appropriate. Keep the source audio and the local player containing excerpts out of releases.
+
+This is a **partially controlled patch reference**. The repeated note pattern and audible filter motion support patch matching across registers. It is missing synchronized input MIDI, verified patch settings, calibrated gain, known processing and isolated module outputs. Peaks occur near the note labels and at other octaves. Inferring individual oscillator waveforms, filter transfer curves, mixer drive or drift from this recording would be unreliable.
+
+To reproduce with Bentriarch 0.71, save the original all-notes file as `build/bloom/session.wav` and run the following from the project root.
+
+```sh
+build/qa/venv/bin/python bloom_reference.py build/bloom/session.wav "$plugin"
+```
+
+The script verifies the original SHA-256, checks 19 sustained regions at three thresholds, then checks a spectral peak near every expected pitch. It resamples to 48 kHz and compares the first four seconds of each note with a single estimated mono-mode patch played at velocity 100. For each stereo window it sums the left and right Hann FFT powers before computing the power-weighted mean frequency. [Note measurements](../evidence/bloom-notes.csv) report the opening quarter second, the brightest quarter second and the mean over seconds three to four. A higher centroid usually means a brighter sound. These are descriptive measures from the same notes used for tuning.
+
+[Local blind test](../build/bloom/Bloom-ABX.html) uses C3, C4 and C5. Both sides have a 10 ms fade in and 50 ms fade out and one fixed loudness adjustment per stereo clip. The [replay checks](../evidence/bloom.txt) cover preset recovery, buffer sizes 127 and 512, and loudness after quantization. The player tests whether a listener can tell the clips apart. Any cue could reflect the patch, input timing or recording chain. No hardware similarity score follows from this test.
