@@ -33,6 +33,20 @@ struct PatchPanel final : Component, private Timer {
   static int endJack(int id, bool upper) { return upper ? id / 12 : 6 + id % 12; }
   double seatedAt = 0;
   float swingX = 0, contact = 0;
+  // Keep the rubber tangent to both sleeves. Only the free span swings.
+  static void flex(Path &p, float x, float top, float y, float bottom,
+                   float waist, float sway) {
+    const float radius = std::min(32.f, .22f * std::abs(y-x) + 8.f);
+    const float run = std::clamp((y-x)*.32f,-radius,radius);
+    const float a = std::max(top+12.f,waist);
+    const float b = std::min(bottom-12.f,waist);
+    const float left = x+run+sway, right = y-run+sway;
+    const float mid = (left+right)*.5f;
+    const float rise = (b-a)*.25f;
+    p.startNewSubPath(x,top);
+    p.cubicTo(x,top+(a-top)*.78f,left,a-rise,mid,(a+b)*.5f);
+    p.cubicTo(right,b+rise,y,b+(bottom-b)*.22f,y,bottom);
+  }
   // The sleeve ends remain pinned. Two bending modes dissipate over 420 ms.
   void shapeLead(int k, float seconds) {
     auto &p = paths[k];
@@ -43,9 +57,7 @@ struct PatchPanel final : Component, private Timer {
     const float decay = seconds >= .42f ? 0.f : std::exp(-12.f * seconds);
     const float dx = swingX * decay * std::cos(24.f * seconds);
     const float dy = 24.f * decay * std::sin(33.f * seconds);
-    p.startNewSubPath(x, 75);
-    p.cubicTo(x + (seatedSource ? dx : .25f * dx), 75 + bend + dy,
-              y + (seatedSource ? .25f * dx : dx), 156 - (84 - bend) + dy, y, 156);
+    flex(p,x,75,y,156,75+bend*.7f+dy,dx*.6f);
   }
   void settle(float seconds) {
     if (swinging < 0) return;
@@ -515,13 +527,10 @@ struct PatchPanel final : Component, private Timer {
           jacks[endJack(lifted,liftingSource)]->getBounds().getCentreX() - pointer.x, -115.f, 115.f);
       if (liftingSource && lifted >= 0) {
         float y = jacks[6 + lifted % 12]->getBounds().getCentreX();
-        line.startNewSubPath(pointer.x, pointer.y + 34);
-        line.cubicTo(pointer.x + lag, pointer.y + 87, y + .25f * lag, 128, y, 156);
+        flex(line,pointer.x,pointer.y+34,y,156,(pointer.y+190)*.5f,lag*.32f);
       } else {
         float x = jacks[dragSource]->getBounds().getCentreX();
-        line.startNewSubPath(x, 75);
-        line.cubicTo(x + .25f * lag, 131, pointer.x + lag, pointer.y - 64, pointer.x,
-                     pointer.y - 34);
+        flex(line,x,75,pointer.x,pointer.y-34,(pointer.y+41)*.5f,lag*.32f);
       }
       lead(g, colors[dragSource], line, true);
     } else if (std::none_of(values.begin(), values.end(),

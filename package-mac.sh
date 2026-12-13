@@ -117,6 +117,9 @@ unzip -q build/Bentriarch-Ripple.zip -d "$folder/Ripple"
 build/qa/venv/bin/python staircase_beat.py "$plugin" > "$stage/staircase.log"
 cp "$stage/staircase.log" evidence/staircase-beat.txt
 unzip -q build/Bentriarch-Staircase.zip -d "$folder/Staircase"
+build/qa/venv/bin/python drive_beat.py "$plugin" > "$stage/kiln.log"
+cp "$stage/kiln.log" evidence/kiln.txt
+unzip -q build/Bentriarch-Kiln.zip -d "$folder/Kiln"
 cp docs/Mac-test.txt "$folder/Read me.txt"
 cp vendor/JUCE/LICENSE.md "$folder/JUCE-LICENSE.md"
 ditto -c -k --keepParent "$folder" "$stage/$name.zip"

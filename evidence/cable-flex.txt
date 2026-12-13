@@ -1,0 +1,11 @@
+Bentriarch 0.69.0 Apple Silicon
+48 Blender plug tiles, transparent pose boundaries and lift range PASS
+27 cable positions, continuous tangent and sleeve alignment PASS
+Source drag, signed depth, state restore, fan-out and occupied socket protection PASS
+Cable drag, negative depth, moving hit test, settling, undo/redo, cancel and fan-in PASS
+Found Bentriarch 0.69.0
+Front socket mouse drag and processor light capture PASS
+[STREAM]
+duration=4.000000
+nb_frames=240
+[/STREAM]

@@ -15,6 +15,20 @@ void checkInstrumentPanel() {
   }
   require(PatchPanel::plugPose(500)==7);
   std::cout<<"48 Blender plug tiles, transparent pose boundaries and lift range PASS"<<std::endl;
+  for(float end : {-480.f,0.f,480.f})
+    for(float height : {-18.f,24.f,81.f})
+      for(float sway : {-69.f,0.f,69.f}) {
+        Path cable;
+        PatchPanel::flex(cable,0,0,end,height,height*.5f,sway);
+        Path::Iterator it(cable);
+        require(it.next() && it.elementType==Path::Iterator::startNewSubPath);
+        require(it.next() && it.elementType==Path::Iterator::cubicTo && it.x1==0 && it.y1>0);
+        auto x=2*it.x3-it.x2, y=2*it.y3-it.y2;
+        require(it.next() && it.elementType==Path::Iterator::cubicTo);
+        require(it.x1==x && it.y1==y && it.x2==end && it.y2<height);
+        require(it.x3==end && it.y3==height && !it.next());
+      }
+  std::cout<<"27 cable positions, continuous tangent and sleeve alignment PASS"<<std::endl;
   require(f.isVisible() && f.ports.size()==18);
   auto layout=[&] { for(auto *child:f.getChildren()) {
     require(child->getBottom()<=690);

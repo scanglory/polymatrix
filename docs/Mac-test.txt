@@ -1,6 +1,7 @@
 Bentriarch 0.69.0 | Apple Silicon Mac | Pre-beta development test
 
 HQ drive in Mix
+Open Kiln/Kiln-Keys.wav for a matched example. HQ drive switches on for the repeat at 3.75 seconds. Kiln also includes the beat, MIDI, both patches and blind listening pages.
 Try a bright pulse or saw chord with Drive near 7x. Toggle HQ drive in Mix to reduce aliasing in the saturation stage. Both mixer curves support it. This option starts off and saves with the patch. Its effect can be subtle at low pitch or low drive.
 
 Stereo Delay in Panel

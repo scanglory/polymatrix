@@ -20,7 +20,7 @@ The 128 BPM arpeggio stays fixed. At 3.75 seconds the echoes start crossing betw
 
 In **Stereo Delay**, press **Sync/Tap** to follow a clock. Turn **Time** for the right division and **Spacing** for the left. Hold **Sync/Tap** for 0.8 seconds, release and tap three steady beats for an independent tempo. Hold again to exit. **Ping Pong** sends feedback across the stereo field. [Panel](build/Delay-Panel.png) · [Timing checks](evidence/delay-panel.txt)
 
-[Watch the plug move](build/Bentriarch-Plugs.mp4) · [Editable Blender scene](build/Bentriarch-Plugs.blend) · [Artwork](artwork/Plugs.png) · [Checks](evidence/blender-plugs.txt)
+[Watch the cable flex](build/Bentriarch-Flex.mp4) · [Front panel gesture](build/Bentriarch-Plugs.mp4) · [Editable Blender scene](build/Bentriarch-Plugs.blend) · [Artwork](artwork/Plugs.png) · [Checks](evidence/blender-plugs.txt)
 
 Drag a plug slowly away from its socket in **Panel** or **Patch**. The barrel tips forward and the gold pin emerges. The cable bends below the sleeve. Release over a compatible socket to move the connection. The sound stays on the original route until release.
 
