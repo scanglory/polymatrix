@@ -4,7 +4,7 @@ Keep a reference sound that can be tested against a Matriarch. Put extensions be
 
 ## 1. Move between two sounds with one gesture
 
-In 0.23, A and B let the player switch between two sets of parameters. A future performance control could move continuously between them. Start with a held bass under a verse and bring in extra harmonics, stereo echoes and a wider upper layer for the hook.
+In 0.24 both sides survive project recall. Tone moves the filter, drive, delay mix and feedback and the production rack while keeping the current performance running. The first test uses two related bass sounds. A broader transition between unrelated sounds remains open.
 
 - Interpolate cutoff and envelope times on musical scales. Keep tuning stable by default. Let players lock the bass fundamental and output level.
 - Fade routing changes without pitch jumps or loud feedback bursts. Keep notes, envelope stages, delay tails and the playhead running.

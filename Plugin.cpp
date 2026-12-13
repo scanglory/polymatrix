@@ -214,12 +214,17 @@ State::ParameterLayout parameters() {
     result.add(std::make_unique<AudioParameterChoice>(
         ParameterID{osc(i) + "PWMSource", 16},
         "Osc " + String(i + 1) + " PWM source", pwmChoices, 0));
+  result.add(std::make_unique<AudioParameterFloat>(
+      ParameterID{"toneAB", 17}, "Tone A to B", 0.f, 100.f, 0.f));
   return result;
 }
+#include "TonePair.h"
 class Instrument final : public AudioProcessor {
 public:
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
+  TonePair pair;
+  std::atomic<float> *tone = state.getRawParameterValue("toneAB");
   std::array<std::atomic<float> *, 11> p{};
   std::array<std::atomic<float> *, 72> cables{};
   std::array<std::array<std::atomic<float> *, 4>, 4> bank{};
@@ -359,6 +364,8 @@ public:
   }
   void getStateInformation(MemoryBlock &data) override {
     auto saved = state.copyState();
+    if (auto other = pair.snapshot(); other.isValid())
+      saved.appendChild(other, nullptr);
     for (int i = 0; i < 12; i++) {
       auto &slot = sequences.slots[i];
       StringArray words;
@@ -394,6 +401,10 @@ public:
             slot.data[j].store(uint64_t(words[j].getHexValue64()));
           slot.length.store(n);
         }
+        auto other = tree.getChildWithName("Comparison");
+        if (other.isValid())
+          tree.removeChild(other, nullptr);
+        pair.replace(other, state);
         state.replaceState(tree);
         ++stateGeneration;
       }
@@ -410,9 +421,11 @@ public:
       return;
     }
     auto &e = *engine;
+    const float t = pair.fraction(tone->load());
     Rack::Values target{};
     for (int i = 0; i < 16; i++)
-      target[i] = fx[i]->load();
+      target[i] =
+          TonePair::interpolate(fx[i]->load(), pair.rack[i].load(), t, i == 8);
     for (int i = 0; i < 7; i++)
       e.jack[i] = int(jacks[i]->load());
     for (int i = 0; i < 2; i++)
@@ -433,8 +446,11 @@ public:
                            std::round(signals[j + 3]->load() * 1000.f) /
                                1000.f};
     }
-    bool powered = fxOn->load() > .5f;
-    auto val = [&](int i) { return p[i]->load(std::memory_order_relaxed); };
+    float powered = TonePair::interpolate(fxOn->load(), pair.power.load(), t);
+    auto val = [&](int i) {
+      float v = p[i]->load(std::memory_order_relaxed);
+      return i < 8 ? TonePair::interpolate(v, pair.core[i].load(), t) : v;
+    };
     for (int k = 0; k < 72; ++k)
       e.matrix.depth[k / 12][k % 12] = depth(k);
     const float spacingOffset = e.matrix.depth[1][7],
@@ -507,7 +523,9 @@ public:
     if (path)
       e.pingPong = path == 2;
     e.wideFilter = wide->load() > .5f;
-    e.cutoff = float(cutoffHz(val(0), e.wideFilter));
+    e.cutoff = TonePair::interpolate(
+        float(cutoffHz(p[0]->load(), e.wideFilter)),
+        float(cutoffHz(pair.core[0].load(), e.wideFilter)), t, true);
     e.res = val(1);
     e.spacing = val(2);
     e.drive = val(3);

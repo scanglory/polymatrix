@@ -163,6 +163,10 @@ void checkSoundStrip() {
     if (!ok)
       throw std::runtime_error("sound selector regression");
   };
+  require(strip.tone.getTextFromValue(100) == "100%" &&
+          strip.tone.getTextFromValue(0) == "0%");
+  MemoryBlock empty;
+  processor.getStateInformation(empty);
   auto &seq = processor.sequences.slots[3];
   seq.append(62);
   for (int i = 1; i <= int(strip.bank.size()); i++) {
@@ -182,9 +186,161 @@ void checkSoundStrip() {
   require(strip.snapshot() == baseline);
   strip.b.onClick();
   require(strip.snapshot() == edited);
+  MemoryBlock state;
+  strip.tone.setValue(37, sendNotificationSync);
+  processor.getStateInformation(state);
+  {
+    Instrument fresh;
+    fresh.setStateInformation(state.getData(), int(state.getSize()));
+    Editor reopened(fresh);
+    auto &ui = reopened.strip;
+    auto matches = [&](const auto &expected) {
+      auto got = ui.snapshot();
+      for (size_t i = 0; i < got.size(); ++i)
+        require(std::abs(got[i] - expected[i]) < 1.e-5f);
+    };
+    require(ui.sideB && std::abs(fresh.tone->load() - 37) < .001f);
+    matches(edited);
+    ui.a.onClick();
+    matches(baseline);
+    require(fresh.tone->load() == 0 &&
+            fresh.sequences.slots[3].data[0].load() == 62 &&
+            fresh.sequences.slots[3].length.load() == 1);
+    ui.b.onClick();
+    matches(edited);
+    fresh.setStateInformation(empty.getData(), int(empty.getSize()));
+    ui.refresh();
+    require(!ui.sideB && !fresh.pair.valid && fresh.tone->load() == 0 &&
+            ui.identify() == 0);
+  }
   strip.prev.onClick();
   require(strip.identify() == int(strip.bank.size()) - 2);
   strip.next.onClick();
   strip.next.onClick();
   require(strip.identify() == 0);
+
+  strip.a.onClick();
+  strip.load(1);
+  strip.b.onClick();
+  strip.load(2);
+  cut->setValueNotifyingHost(cut->convertTo0to1(2060));
+  strip.a.onClick();
+  AudioBuffer<float> buffer(2, 512);
+  MidiBuffer midi;
+  midi.addEvent(MidiMessage::noteOn(1, 30, .9f), 0);
+  for (float percent : {0.f, 50.f, 100.f, 50.f, 0.f}) {
+    strip.tone.setValue(percent, sendNotificationSync);
+    buffer.clear();
+    processor.processBlock(buffer, midi);
+    float expected = 515.f * std::pow(4.f, percent * .01f);
+    require(std::abs(processor.engine->cutoff - expected) < .1f &&
+            std::abs(processor.rack->blend - percent * .01f) < .001f &&
+            buffer.getMagnitude(0, 512) > .0001f);
+  }
+}
+
+// Wrap the editor's saved component in the JUCE host state format. From
+// here on the demo runs through the separately loaded VST3 binary.
+void toneDemo(AudioPluginFormatManager &manager,
+              const PluginDescription &description) {
+  Instrument source;
+  Editor editor(source);
+  auto &strip = editor.strip;
+  strip.load(1);
+  strip.b.onClick();
+  strip.load(2);
+  auto *cut = source.state.getParameter("cutoff");
+  cut->setValueNotifyingHost(cut->convertTo0to1(2060));
+  auto save = [&] {
+    MemoryBlock bytes, state;
+    source.getStateInformation(bytes);
+    XmlElement xml("VST3PluginState");
+    xml.createNewChildElement("IComponent")
+        ->addTextElement(bytes.toBase64Encoding());
+    AudioProcessor::copyXmlToBinary(xml, state);
+    return state;
+  };
+  auto b = save();
+  strip.a.onClick();
+  auto a = save();
+  constexpr int step = 5625, length = 32 * step;
+  MidiBuffer score;
+  atlantaPart(
+      0, [](String, float) {},
+      [&](double pos, int note, double duration) {
+        if (pos < 32 || pos >= 64)
+          return;
+        int start = roundToInt((pos - 32) * step);
+        score.addEvent(MidiMessage::noteOn(1, note, .9f), start);
+        score.addEvent(MidiMessage::noteOff(1, note),
+                       start + roundToInt(duration * step));
+      });
+  auto render = [&](const MemoryBlock &state, int size, float position,
+                    bool recall) {
+    String err;
+    auto create = [&] {
+      auto instance =
+          manager.createPluginInstance(description, 48000, size, err);
+      if (!instance)
+        throw std::runtime_error(err.toStdString());
+      instance->prepareToPlay(48000, size);
+      return instance;
+    };
+    auto inst = create();
+    inst->setStateInformation(state.getData(), int(state.getSize()));
+    if (recall) {
+      MemoryBlock host;
+      inst->getStateInformation(host);
+      inst = create();
+      inst->setStateInformation(host.getData(), int(host.getSize()));
+    }
+    AudioProcessorParameter *tone = nullptr;
+    for (auto *param : inst->getParameters())
+      if (param->getName(64) == "Tone A to B")
+        tone = param;
+    if (!tone)
+      throw std::runtime_error("No tone control");
+    AudioBuffer<float> audio(2, size);
+    std::vector<float> out;
+    for (int start = 0; start < length; start += size) {
+      MidiBuffer notes;
+      notes.addEvents(score, start, size, -start);
+      audio.clear();
+      if (position >= 0)
+        tone->setValueNotifyingHost(position);
+      if (position == -2)
+        tone->setValueNotifyingHost(std::min(1.f, float(start) / (16 * step)));
+      inst->processBlock(audio, notes);
+      for (int i = 0; i < std::min(size, length - start); ++i)
+        for (int c = 0; c < 2; ++c)
+          out.push_back(audio.getSample(c, i));
+    }
+    inst->releaseResources();
+    return out;
+  };
+  auto dry = render(a, 128, -1, false), wet = render(b, 128, -1, false),
+       sweep = render(a, 128, -2, true);
+  auto compare = [](auto &ref, auto test) {
+    float peak = 0;
+    for (size_t i = 0; i < ref.size(); ++i) {
+      if (!std::isfinite(test[i]) || !std::isfinite(ref[i]))
+        throw std::runtime_error("Nonfinite tone");
+      peak = std::max(peak, std::abs(test[i] - ref[i]));
+    }
+    std::cout << "Endpoint peak error " << peak << std::endl;
+    if (peak > 1.e-4f)
+      throw std::runtime_error("Tone endpoint mismatch");
+  };
+  compare(dry, render(b, 512, 0, true));
+  compare(wet, render(a, 127, 1, true));
+  compare(sweep, render(a, 128, -2, false));
+  if (dry == wet || dry == sweep || wet == sweep)
+    throw std::runtime_error("Inactive morph");
+  auto folder = File::getCurrentWorkingDirectory().getChildFile("build");
+  for (auto *data : {&dry, &sweep})
+    if (!folder.getChildFile(data == &dry ? "Tone-A.f32" : "Tone-Sweep.f32")
+             .replaceWithData(data->data(), data->size() * sizeof(float)))
+      throw std::runtime_error("Tone export");
+  std::cout << "VST3 808 endpoints, repeat sweep and project restore PASS"
+            << std::endl;
 }

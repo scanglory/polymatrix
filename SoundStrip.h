@@ -8,6 +8,8 @@ struct SoundStrip final : Component {
   std::vector<RangedAudioParameter *> params;
   std::array<Values, std::size(Factory::bank)> bank;
   ComboBox selector;
+  Slider tone;
+  std::unique_ptr<State::SliderAttachment> toneLink;
   TextButton prev{"<"}, next{">"}, a{"A"}, b{"B"}, copy{"Copy A to B"};
   int selected = -1, origin = -1;
   unsigned generation = 0;
@@ -36,7 +38,8 @@ struct SoundStrip final : Component {
   }
   explicit SoundStrip(Instrument &s, PatchPanel &panel) : synth(s), bay(panel) {
     for (auto *p : s.getParameters())
-      if (auto *v = dynamic_cast<RangedAudioParameter *>(p))
+      if (auto *v = dynamic_cast<RangedAudioParameter *>(p);
+          v && v->paramID != "toneAB")
         params.push_back(v);
     String group;
     for (size_t i = 0; i < bank.size(); i++) {
@@ -59,6 +62,17 @@ struct SoundStrip final : Component {
           },
           [](double, int, double) {});
     }
+    addAndMakeVisible(tone);
+    tone.setTitle("Tone A to B");
+    tone.setSliderStyle(Slider::LinearHorizontal);
+    tone.setTextBoxStyle(Slider::TextBoxRight, false, 48, 24);
+    tone.setTextValueSuffix("%");
+    tone.setColour(Slider::trackColourId, mint);
+    tone.setColour(Slider::thumbColourId, gold);
+    toneLink =
+        std::make_unique<State::SliderAttachment>(s.state, "toneAB", tone);
+    tone.textFromValueFunction = [](double x) { return String(roundToInt(x)); };
+    tone.updateText();
     addAndMakeVisible(selector);
     selector.setTitle("Factory sound");
     for (auto *button : {&prev, &next, &a, &b, &copy})
@@ -76,27 +90,63 @@ struct SoundStrip final : Component {
     a.onClick = [this] {
       if (sideB)
         swap();
+      else
+        endpoint();
     };
     b.onClick = [this] {
       if (!sideB)
         swap();
+      else
+        endpoint();
     };
     copy.onClick = [this] {
       other = snapshot();
       otherOrigin = origin;
+      publish();
       refresh();
     };
     resetComparison();
   }
   void resetComparison() {
     generation = synth.stateGeneration.load();
-    sideB = false;
+    auto scene = synth.pair.snapshot();
+    sideB = bool(scene.getProperty("editingB", false));
+    origin = identify();
     other = snapshot();
-    otherOrigin = origin = identify();
+    otherOrigin = origin;
+    if (scene.isValid()) {
+      otherOrigin = -1;
+      for (size_t i = 0; i < params.size(); ++i)
+        other[i] = TonePair::value(scene, *params[i]);
+      for (size_t i = 0; i < bank.size(); ++i)
+        if (scene.getProperty("factory").toString() == Factory::bank[i].name)
+          otherOrigin = int(i);
+    }
     selected = -2;
     refresh();
   }
+  void publish() {
+    ValueTree scene("Comparison");
+    scene.setProperty("editingB", sideB, nullptr);
+    if (otherOrigin >= 0)
+      scene.setProperty("factory", Factory::bank[otherOrigin].name, nullptr);
+    for (size_t i = 0; i < params.size(); ++i)
+      scene.setProperty(params[i]->paramID, other[i], nullptr);
+    synth.pair.replace(scene, synth.state);
+    synth.updateHostDisplay(
+        AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));
+  }
+  void endpoint() {
+    auto *param = synth.state.getParameter("toneAB");
+    float dest = sideB ? 1.f : 0.f;
+    if (param->getValue() == dest)
+      return;
+    param->beginChangeGesture();
+    param->setValueNotifyingHost(dest);
+    param->endChangeGesture();
+  }
   void apply(const Values &v) {
+    endpoint();
     synth.sequences.recording.store(-1);
     for (size_t j = 0; j < v.size(); j++) {
       auto *p = params[j];
@@ -114,6 +164,8 @@ struct SoundStrip final : Component {
   void load(int index) {
     if (index < 0 || index >= int(bank.size()))
       return;
+    if (!synth.pair.valid.load())
+      publish();
     origin = index;
     apply(bank[index]);
   }
@@ -121,8 +173,9 @@ struct SoundStrip final : Component {
     auto outgoing = snapshot();
     std::swap(origin, otherOrigin);
     sideB = !sideB;
-    apply(other);
-    other = std::move(outgoing);
+    other.swap(outgoing);
+    publish();
+    apply(outgoing);
     refresh();
   }
   void refresh() {
@@ -151,12 +204,14 @@ struct SoundStrip final : Component {
         differs = true;
         break;
       }
-    copy.setEnabled(differs);
+    copy.setEnabled(differs || !synth.pair.valid.load());
+    tone.setEnabled(synth.pair.valid.load());
   }
   void resized() override {
     prev.setBounds(110, 3, 34, 30);
     selector.setBounds(150, 3, 262, 30);
     next.setBounds(418, 3, 34, 30);
+    tone.setBounds(512, 3, 168, 30);
     a.setBounds(686, 3, 42, 30);
     b.setBounds(733, 3, 42, 30);
     copy.setBounds(786, 3, 144, 30);
@@ -166,6 +221,6 @@ struct SoundStrip final : Component {
     g.setColour(gold);
     g.drawText("FACTORY", 8, 0, 96, 36, Justification::centred);
     g.setColour(mint);
-    g.drawText("COMPARE", 580, 0, 100, 36, Justification::centred);
+    g.drawText("TONE", 456, 0, 56, 36, Justification::centred);
   }
 };

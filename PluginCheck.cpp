@@ -10,6 +10,7 @@ void check(bool pass, const char *label) {
 #include "TrapCheck.h"
 void checkSequenceEditor();
 void checkSoundStrip();
+void toneDemo(AudioPluginFormatManager &, const PluginDescription &);
 void checkRack();
 int main(int argc, char **argv) try {
   ScopedJuceInitialiser_GUI init;
@@ -76,9 +77,9 @@ int main(int argc, char **argv) try {
               << std::endl;
   }
   checkSoundStrip();
-  std::cout
-      << "18 factory entries, A/B edit recovery and sequence preservation PASS"
-      << std::endl;
+  std::cout << "18 factory entries, A/B project recall, held 808 tone sweep "
+               "and sequence preservation PASS"
+            << std::endl;
   checkSequenceEditor();
   std::cout << "Tap and host tempo, swing timing, endpoint order and recorded "
                "velocity PASS"
@@ -100,6 +101,10 @@ int main(int argc, char **argv) try {
   manager.addFormat(std::move(format));
   std::cout << "Found " << list[0]->name << " " << list[0]->version
             << std::endl;
+  if (argc == 3 && String(argv[2]) == "tone") {
+    toneDemo(manager, *list[0]);
+    return 0;
+  }
   if (argc == 3 && String(argv[2]) == "external") {
     externalCheck(manager, *list[0]);
     return 0;

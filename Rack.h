@@ -59,7 +59,7 @@ struct Rack {
     rising = false;
     cursor = 0;
   }
-  void process(float &l, float &r, const Values &target, bool enabled) {
+  void process(float &l, float &r, const Values &target, float enabled) {
     if (!enabled && blend == 0) {
       v = target;
       return;

@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.23.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.24.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -38,3 +38,16 @@ build/qa/venv/bin/python voice_capture.py /path/to/mono-takes --out build/hardwa
 ```
 
 A difference returns a nonzero exit code and appears in the CSV. Keep the original stereo passes for level-matched blind listening. FL Studio project recall and live controller response still need separate testing.
+
+## Tone recall and sweep
+
+The editor test saves an edited B side at 37%, opens the state on a new processor, checks both parameter sets and a recorded note, then loads a state without a pair. A held 808 tests 0%, 50%, 100%, 50%, 0% against the expected cutoff (515, 1030, 2060 Hz) and rack blend. The [test source](../SequenceCheck.h) also generates a component state with After Hours 808 and a brighter Weight 808. The JUCE host loads this into the compiled VST3 and saves and reloads it through the host interface.
+
+Run the following from the project root after building both targets.
+
+```sh
+build/PluginCheck_artefacts/Release/PluginCheck build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3 tone
+.venv/bin/python tone_compare.py
+```
+
+The [three peak errors](../evidence/tone.txt) compare A with B turned down to 0% at 512 frames, B with A turned up to 100% at 127 frames, and a repeated 128-frame sweep with and without a host save cycle. The direct references use 128 frames. The two patches differ only in supported controls. Other pairs can retain different pitches, routing and envelope settings at the same Tone position. The test does not establish identical sweep timing across buffer sizes. The ABX file uses software on both sides.

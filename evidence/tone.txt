@@ -1,0 +1,13 @@
+Native editor expansion and 72 zero-depth defaults PASS
+18 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.24.0
+Endpoint peak error 1.04308e-07
+Endpoint peak error 1.19209e-07
+Endpoint peak error 0
+VST3 808 endpoints, repeat sweep and project restore PASS
+0.00s After Hours 808 A -20.00 LUFS -11.90 dBTP
+3.75s After Hours 808 Sweep -20.00 LUFS -12.19 dBTP
+ABX integrated LUFS and true peak dBTP [(-20.0, -11.9), (-20.0, -12.19)]

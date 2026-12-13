@@ -1,8 +1,12 @@
-Bentriarch 0.23.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.24.0 | Apple Silicon Mac | Private development test
 
 Choose a factory sound directly above the main knobs. For the trap demo, try Weight 808, Glass dark echo or Steps in motion. Play a chord for Steps. The 808 MIDI starts with two bars of silence in the After Hours versions.
 
-Use Copy A to B before altering B. Switch between A and B to compare the two sets of controls. The asterisk means the current controls differ from a factory sound. The inactive side is temporary while the editor is open. Only the active sound is saved in the project. Switching sounds stops sequence recording and keeps the recorded notes. Use the selector on the instrument for this workflow.
+Use Copy A to B before altering B. Switch between A and B to compare the two sets of controls. The asterisk means the current controls differ from a factory sound. Both sides and the Tone position are saved in the project. Switching sounds stops sequence recording and keeps the recorded notes. Use the selector on the instrument for this workflow.
+
+Try After Hours 808 on A and Weight 808 on B. Return to A and automate Tone A to B from 0% to 100%. Tone blends cutoff, resonance, filter spacing, drive, delay mix and feedback, and the effects rack. The selected side still supplies the notes, tuning, oscillators, envelopes, routing, filter range and delay timing. The knobs edit that side. Selecting a sound or switching sides returns Tone to the selected end.
+
+Tone-808.wav plays the original phrase, then at 3.75 seconds repeats it with a one-bar sweep toward Weight 808 with its cutoff raised to 2060 Hz. Tone-ABX.html tests the same two loudness-matched software clips.
 
 The Factory sounds folder has 17 standard VST3 presets with matching MIDI files. Use the MIDI in your DAW at 128 BPM, or 144 BPM for Night Shift. If your host can open .vstpreset files, load them on a fresh instance. They recall full plugin state, including empty sequence slots. Host import support varies.
 

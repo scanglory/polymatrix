@@ -1,14 +1,20 @@
-# Bentriarch Sound Lab · PM0.23 · 2026-12-12
+# Bentriarch Sound Lab · PM0.24 · 2026-12-12
 
-## Bentriarch 0.23 · Apple Silicon
+## Bentriarch 0.24 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.23.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.24.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 
+[Hear the Tone sweep](build/Tone-808.wav) · [Blind 808 test](build/Tone-ABX.html) · [Rendered measurements](evidence/tone.txt)
+
+Choose After Hours 808 on A and Weight 808 on B. Set B’s cutoff to 2060 Hz. Switch to A and automate **Tone A to B** from 0% to 100% over one bar. The example plays two bars at a fixed setting and repeats at 3.75 seconds with the sweep. Both clips use the same MIDI at 128 BPM.
+
+Tone moves cutoff and rack EQ frequency logarithmically. It blends resonance, spacing, mixer drive, delay mix and feedback, the rack controls and rack bypass. The knobs edit the selected side. Tuning, oscillator levels, envelopes, the second independent resonance, filter range, delay clock, routing and sequencer stay on that side. Click A or B for the full sound at that end. Use Copy or select a sound to initialize a pair in older projects. Automation runs at host block boundaries.
+
 [Listen to five matched pairs](build/Factory-Reel.wav) · [Track timings](evidence/factory-reel.txt) · [Sound browser](build/Sound.png) · [Preset tests](evidence/factory.txt) · [Future design priorities](docs/NEXT.md)
 
-Choose one of 17 factory patches or Initial saw. The built-in menu changes parameters without erasing recorded sequences. Switching patches disarms recording. The star marks a modified sound. To compare edits, select a sound on A, copy A to B and switch to B before editing. The inactive side lives only while the editor is open. Your host saves the active controls and sequences. The switch changes parameters without restarting the engine. Existing notes, delay tails and modulation phases can affect the first moments after a change.
+Choose one of 17 factory patches or Initial saw. The built-in menu changes parameters without erasing recorded sequences. Switching patches disarms recording. The star marks a modified sound. To compare edits, select a sound on A, copy A to B and switch to B before editing. The host now saves both sides, the selected side, the Tone position and the shared sequences. The switch changes parameters without restarting the engine. Existing notes, delay tails and modulation phases can affect the first moments after a change.
 
 The release includes a Factory sounds folder with matching MIDI and .vstpreset files. Try After Hours 808 and Weight 808 with the same bass MIDI. Their first note enters after two bars. Use 128 BPM for After Hours and 144 BPM for Night Shift. Steps and Steps in motion accept a held chord. A host-imported preset recalls full state including empty sequences, so use a fresh instance for those files.
 

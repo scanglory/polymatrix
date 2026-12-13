@@ -62,3 +62,5 @@ cp "$scratch/voices.csv" evidence/voice-windows.csv
   tail -1 "$scratch/voices.log"
   cat "$scratch/performance.log"
 } >evidence/independent-hosts.txt
+"$python" test_mixer_sweep.py "$plugin" | tee "$scratch/mixer-sweep.log"
+cp build/mixer-sweep/software.csv evidence/mixer-sweep.csv

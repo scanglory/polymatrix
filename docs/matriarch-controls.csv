@@ -1,4 +1,4 @@
-Section,Manual pages,Player task,Status,0.23 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.24 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets
 Performance,11-13,Bend pitch,Available,MIDI bend with two semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source

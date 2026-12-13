@@ -27,3 +27,22 @@ At unit Drive the new curve scales the tapered sum by 0.8. Its negative and posi
 Use one 8-foot triangle oscillator playing A3, with all other mixer sources down. Record simultaneous oscillator wave output on the left and mixer output on the right. Use matched input gains and polarity, no normalization, no effects and no automatic gain. Keep gain constant across 9, 11, 1, 3 and 5 o'clock positions. Record separate stereo WAVs of at least two seconds each, with a steady center second. Retain photos, firmware, converter settings and original files. This tap comparison is separate from the main-output MIDI kit. Document AC coupling. An AC-coupled recording cannot establish absolute DC.
 
 Run `.venv/bin/python mixer_capture.py --out build/capture.csv capture/*.wav`. The analyzer checks stability, polarity, alignment, headroom and consistent reference level. It estimates small-signal gain near the zero crossing and measures upper and lower extrema against the same reference amplitude, subtracting the fitted intercept. The loss column compares total AC RMS to the linear prediction from that gain. It records file hashes to keep results traceable. Validate the same settings with independent held-out captures before changing the default. Use separate two-tone captures to measure intermodulation. [Analyzer tests](../evidence/mixer-capture.txt) use synthetic fixtures only.
+
+## Measure the final line output with one and two oscillators
+
+Use the [reference MIDI kit](../build/Bentriarch-Reference.zip) and follow the Mixer instructions in its readme. Keep the three A3 notes aligned at 1, 4 and 7 seconds. Capture ten unnormalized stereo WAVs at one fixed gain and sample rate. Use the five clock positions 9, 11, 1, 3 and 5, written as 09, 11, 13, 15 and 17. Name the first series Mixer-1-09.wav through Mixer-1-17.wav. Repeat with the added fifth as Mixer-2-09.wav through Mixer-2-17.wav.
+
+```sh
+.venv/bin/python mixer_sweep.py /path/to/recordings build/line-output.csv
+```
+
+Each row covers one second starting 300 ms into a note. RMS uses both channels after DC removal. Relative level uses the median of the first setting in the same series. Spectral levels are Hann-windowed band powers within five FFT bins of the rounded target frequency, relative to the first oscillator's fundamental. The fifth puts several products near each other. For instance, twice the lower frequency minus the upper frequency is close to the difference frequency. The bands measure their combined energy. The filters and amplifier also affect the result. Use the simultaneous taps above to isolate the mixer.
+
+The [software baseline](../evidence/mixer-sweep.csv) uses the extracted 0.24 VST3 with the asymmetric curve at unity drive, 18 kHz cutoff, zero resonance and zero detune. The two input gains use 20, 40, 60, 80 and 100 percent as reproducible software positions. Their correspondence to panel markings remains unmeasured. The single oscillator gained 39.52 dB from first to last. Two oscillators gained 37.58 dB relative to their own starting level. This is a software prediction awaiting physical recordings.
+
+Run the following to repeat the software test. It includes known 48 and 96 kHz sine mixtures and checks for silence, overloading, displaced audio, short takes and incorrect oscillator count.
+
+```sh
+python3 reference_clips.py
+build/qa/venv/bin/python test_mixer_sweep.py build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3
+```

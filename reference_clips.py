@@ -35,7 +35,7 @@ clip("Four", [(48,960,5760),(55,1440,3840),(63,1920,5280),(70,2400,4800),
 clip("Pairs", [(48,960,6240),(55,1440,3840),(60,1920,5280),(64,2400,4800),
                (72,2880,4320),(48,7200,8640),(55,7680,9600)])
 clip("Mixer", [(57,960+2880*i,2400+2880*i) for i in range(3)])
-(folder/"Read me.txt").write_text("""Bentriarch 0.19 comparison clips | 120 BPM | no quantization or effects
+(folder/"Read me.txt").write_text("""Bentriarch comparison clips | 120 BPM | no quantization or effects
 Keep leading and trailing silence. Capture stereo line outputs with a fixed gain and no normalization.
 Use 48 or 96 kHz WAV. Record device, firmware, settings and a panel photo with each take.
 
@@ -45,7 +45,7 @@ Pairs uses staggered entries to identify the assignment of each oscillator. Enab
 
 Optional analyzer takes are separate from the stereo passes. Use 8 ft triangles in tune with high sustain and short release. Record one mono output with only one mixer channel up per take. Keep the leading silence. Name each file CASE-N.wav with N from 1 to 4 for the oscillator number. Cases are Duo, DuoRecall, Four, FourRecall, Pairs1 (neither option), Pairs2 (update only), Pairs3 (restore only), Pairs4 (both). Use Four mode for all Pairs takes. Keep round-robin reset on. Align each pass to the MIDI timeline.
 
-Mixer: mono, triangle oscillator 1 at 8 ft, other mixer inputs down, open filters, low resonance, no tracking or effects. Capture one pass per mixer level at 9, 11, 1, 3 and 5 o'clock. Repeat with a second triangle at 8 ft tuned up seven semitones and matched mixer level. Preserve absolute gain. Compare relative RMS gain, harmonics and intermodulation across levels before fitting the transfer function.
+Mixer: mono, triangle oscillator 1 at 8 ft, other mixer inputs down, open filters, low resonance, no tracking or effects. Capture one pass per mixer level at 9, 11, 1, 3 and 5 o'clock. Repeat with a second triangle at 8 ft tuned up seven semitones and matched mixer level. Name mono-oscillator stereo recordings Mixer-1-09.wav, Mixer-1-11.wav, Mixer-1-13.wav, Mixer-1-15.wav and Mixer-1-17.wav respectively. For two oscillators use Mixer-2-09.wav through Mixer-2-17.wav. Keep both stereo channels. Preserve absolute gain. Compare relative RMS gain, harmonics and intermodulation across levels before fitting the transfer function.
 """)
 with ZipFile("build/Bentriarch-Reference.zip","w",ZIP_DEFLATED) as z:
     for name in ("Duo.mid","Four.mid","Pairs.mid","Mixer.mid","Read me.txt"):

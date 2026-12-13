@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-name=Bentriarch-0.23.0-Apple-Silicon
+name=Bentriarch-0.24.0-Apple-Silicon
 stage=$(mktemp -d build/package.XXXXXX)
 folder="$stage/$name"
 mkdir "$folder"
@@ -69,6 +69,11 @@ cp "$stage/rack.log" evidence/rack.txt
 cp build/Rack-AB.wav "$folder/"
 cp build/Bentriarch-12.wav "$folder/Flow.wav"
 cp build/Bentriarch-10.wav "$folder/Listen.wav"
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" tone > "$stage/tone.log"
+.venv/bin/python tone_compare.py >> "$stage/tone.log"
+.venv/bin/python blind_test.py build/Tone-A.wav build/Tone-Sweep.wav build/Tone-ABX.html >> "$stage/tone.log"
+cp "$stage/tone.log" evidence/tone.txt
+cp build/Tone-808.wav build/Tone-ABX.html "$folder/"
 python3 factory_pack.py "$folder"
 cp docs/Mac-test.txt "$folder/Read me.txt"
 cp vendor/JUCE/LICENSE.md "$folder/JUCE-LICENSE.md"
