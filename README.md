@@ -10,6 +10,8 @@
 
 The standalone listening kit adds result export to ten software comparisons. Extract the ZIP and open a single HTML file in a desktop browser. Play each clip to the end and choose the match for X. Save results after the 12th trial.
 
+[Mixer calibration protocol](docs/MIXER.md#predict-independent-mixer-recordings) · [Recording checklist](build/Reference/Mixer%20checklist.csv) · [Software validation](evidence/mixer-validation.txt)
+
 [Glass Return in a beat](build/Return-Beat.wav) · [Solo bells](build/Return-Bell.wav) · [Blind beat test](build/listening/09-Return-Beat.html) · [Host measurements](evidence/returns-host.txt)
 
 Load **Glass Return** and open CV. The left and right delay outputs feed the Noise input at 85% and 65%. The mixer and filters color each return before the next pass through the delay. Pull both Amount knobs to zero to hear Glass dark echo. Both examples switch at 7.5 seconds.

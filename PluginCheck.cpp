@@ -7,6 +7,7 @@ void check(bool pass, const char *label) {
     throw std::runtime_error(label);
 }
 #include "ExternalCheck.h"
+#include "MixerTapCheck.h"
 #include "TrapCheck.h"
 void checkSequenceEditor();
 void checkSoundStrip();
@@ -77,7 +78,8 @@ int main(int argc, char **argv) try {
               << std::endl;
   }
   checkSoundStrip();
-  std::cout << "20 factory entries, A/B project recall, held 808 tone sweep "
+  std::cout << std::size(Factory::bank)
+            << " factory entries, A/B project recall, held 808 tone sweep "
                "and sequence preservation PASS"
             << std::endl;
   checkSequenceEditor();
@@ -101,6 +103,10 @@ int main(int argc, char **argv) try {
   manager.addFormat(std::move(format));
   std::cout << "Found " << list[0]->name << " " << list[0]->version
             << std::endl;
+  if (argc == 3 && String(argv[2]) == "mixer-taps") {
+    mixerTapCheck(manager, *list[0]);
+    return 0;
+  }
   if (argc == 3 && String(argv[2]) == "tone") {
     toneDemo(manager, *list[0]);
     return 0;

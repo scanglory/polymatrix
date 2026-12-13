@@ -77,6 +77,8 @@ def fit(folder):
     if np.any(np.diff(values[:5])<=0):
         raise ValueError("Non-increasing mixer gain across clock positions")
     report = {"units":"relative to direct oscillator peak", "fit_condition":float(condition),
+              "sample_rate":metadata[0][2],
+              "direct_peak":float(np.median([row[0][4] for row in training])),
               "negative_limit":-values[5], "positive_limit":values[6],
               "knee_fraction":values[7], "settings":{}}
     for i, (meta, x, y) in enumerate(check):

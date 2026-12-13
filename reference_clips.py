@@ -41,6 +41,7 @@ clip("Pairs", [(48,960,6240),(55,1440,3840),(60,1920,5280),(64,2400,4800),
 clip("Glide", [(60,960,2016),(72,1920,3936),(60,3840,5856),
                (66,5760,7776),(60,7680,9600)])
 clip("Rotation", [(48,960,1920),(55,1440,2880),(63,2400,3360),(70,3840,4320)])
+clip("Mixer-Taps", [(57,960,4800)])
 clip("Mixer", [(57,960+2880*i,2400+2880*i) for i in range(3)])
 (folder/"Read me.txt").write_text("""Bentriarch comparison clips | 120 BPM | no quantization or effects
 Keep leading and trailing silence. Capture stereo line outputs with a fixed gain and no normalization.
@@ -58,8 +59,30 @@ Additional solo tests use the same triangle setup. For DuoPairs1 through DuoPair
 
 Glide.mid: for glide_capture.py, use a single mono line output. Select Mono, Last note, 8 ft triangle oscillator 1 only, open filter, high sustain, single trigger, legato glide, no modulation, delay or effects. Set Glide for roughly a half second on a one-octave transition. Keep this knob setting and record separately in LCT, LCR and EXP. Preserve the 1 second lead and export all 11 seconds. The jumps at 2, 4, 6 and 8 s are +12, -12, +6 and -6 semitones. Document the physical knob setting and record at least two independent passes.
 
+Mixer-Taps.mid is a separate test for the oscillator and mixer jacks. Follow Mixer taps.txt and the recording checklist. Use Mixer.mid below only for the stereo line outputs.
+
 Mixer: mono, triangle oscillator 1 at 8 ft, other mixer inputs down, open filters, low resonance, no tracking or effects. Capture one pass per mixer level at 9, 11, 1, 3 and 5 o'clock. Repeat with a second triangle at 8 ft tuned up seven semitones and matched mixer level. Name mono-oscillator stereo recordings Mixer-1-09.wav, Mixer-1-11.wav, Mixer-1-13.wav, Mixer-1-15.wav and Mixer-1-17.wav respectively. For two oscillators use Mixer-2-09.wav through Mixer-2-17.wav. Keep both stereo channels. Preserve absolute gain. Compare relative RMS gain, harmonics and intermodulation across levels before fitting the transfer function.
 """)
+(folder/"Mixer taps.txt").write_text("""Bentriarch | Mixer measurement session
+
+Use Mixer-Taps.mid for each take. It plays MIDI 57 from 1 to 5 seconds at 120 BPM with silence on both sides. Record one file per row in Mixer checklist.csv. Keep the entire six seconds. Use WAV at 48 or 96 kHz, preferably 24-bit PCM. Keep the rate, simultaneous channel timing and matched input gains fixed throughout. Monitor the loudest combination before recording and leave headroom. Disable processing, normalization and automatic gain. Save the firmware version, warm-up time, levels, interface settings, coupling and photos of knob positions with the session.
+
+Use Mono, no glide, no pitch modulation, oscillator sync off, noise off and all unused mixer inputs down. Set both oscillators to triangle and 8 ft. Tune oscillator 1 to 220 Hz. Tune oscillator 2 to about 337 Hz (approximately 738 cents up) for the two-oscillator takes. This interval is specific to this test. Clock positions 13, 14, 15, 16 and 17 mean 1, 2, 3, 4 and 5 o'clock.
+
+Fit, Check and Between use two simultaneous channels. Put oscillator 1 Wave Out on the left and Mixer Out on the right. Turn mixer channel 2 all the way down. Fit supplies the five settings used to estimate the transfer. Re-record them separately for Check. Between tests the four remaining knob positions. Do not reuse a recording.
+
+Pair and Cross use three simultaneous channels in order. Record oscillator 1 Wave Out, oscillator 2 Wave Out, then Mixer Out together as one three-channel WAV. Pair uses equal knob settings. Cross reverses the order on channel 2. The mark in the filename always specifies channel 1. Keep the oscillator and mixer outputs on the same calibrated scale as before.
+
+The analyzer uses the center second. Keep raw recordings. Do not apply software delay compensation to hardware recordings. A two-input setup can capture Fit and Check for partial analysis, but cannot establish the simultaneous two-oscillator result. Stereo main outputs and modular mixer taps are different tests.
+""")
+rows = ["file,osc_1_clock,osc_2_clock,channels,recorded,notes"]
+marks = ["09","11","13","15","17"]
+for group in ("Fit","Check","Between","Pair","Cross"):
+    for i,a in enumerate(["10","12","14","16"] if group=="Between" else marks):
+        b = a if group=="Pair" else marks[-1-i] if group=="Cross" else "off"
+        rows.append(f"{group}-{a}.wav,{a},{b},{2 if b=='off' else 3},,")
+(folder/"Mixer checklist.csv").write_text("\n".join(rows)+"\n")
 with ZipFile("build/Bentriarch-Reference.zip","w",ZIP_DEFLATED) as z:
-    for name in ("three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Rotation.mid","Glide.mid","Mixer.mid","Read me.txt"):
+    for name in ("three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Rotation.mid","Glide.mid","Mixer.mid","Mixer-Taps.mid",
+                 "Mixer taps.txt","Mixer checklist.csv","Read me.txt"):
         z.write(folder/name,name)

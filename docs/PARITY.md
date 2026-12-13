@@ -4,6 +4,8 @@
 
 I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) with the [verified reference hash](REFERENCE.md), and inspected the VST3 parameters, editor, MIDI path and DSP. Page numbers refer to printed pages. Available means a player can perform the stated task. Partial means limited range, coupled controls, a workaround, or unresolved behavior. Missing includes engine-only controls, even when the command-line instrument supports them. FL Studio features earn no credit. This first inventory groups related actions and excludes physical connectors as hardware, servicing and global setup. It does not certify the complete instrument or measure how closely it sounds like a Matriarch.
 
+The [mixer measurement workflow](MIXER.md#predict-independent-mixer-recordings) now tests a single-input model against independent two-input recordings. The packaged plugin passed the software controls. No controlled Matriarch captures have been supplied for this test.
+
 ## What changed in 0.29
 
 All six utility rows can take a signal from the mixer, VCF 1 or 2, either wet delay channel or either pre-volume output. The same seven taps can control gain. VCF 2 can now drive VCF 1 using a utility row. The direct I/O choices remain forward-only. Feedback uses the previous frame and a bounded internal copy. See the [host and loop checks](TESTING.md). These additions extend the existing patching tasks and leave the two partial tasks open.

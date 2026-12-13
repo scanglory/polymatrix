@@ -1,4 +1,4 @@
-# Bentriarch 0.17 mixer and tuning
+# Bentriarch mixer and tuning
 
 ## Listening
 
@@ -61,6 +61,38 @@ The [estimator](../fit_mixer.py) uses each central second, divides both channels
 Check takes never participate in the fit. For each, the report gives RMS prediction error divided by recorded RMS after centering. It also records file hashes. The analyzer rejects duplicate file hashes, changes in reference level, implausible recordings, non-increasing gain and unresolved parameters. It cannot establish that two different files were genuinely separate performances. Inspect the raw captures, errors and fit conditioning before interpreting any parameters. Confirm the response with separate two-oscillator material before considering a model change.
 
 The [synthetic checks](../evidence/fit-mixer.txt) exercise known gains, limits, a held-out gain mismatch, duplicate data and a linear path without identifiable knees. No hardware coefficients have been inferred or applied.
+
+## Predict independent mixer recordings
+
+Use Mixer-Taps.mid and the 24-row Mixer checklist.csv from the [reference kit](../build/Bentriarch-Reference.zip). Follow Mixer taps.txt. The two-tone test requires simultaneous oscillator 1, oscillator 2 and mixer output, in that order, in one three-channel WAV. Keep the same clock, sample rate and calibrated gain on all channels. This test uses a 337 Hz second triangle to vary relative phase. The separate main-output test above uses a fifth.
+
+| Files | Channels | Purpose |
+| --- | ---: | --- |
+| Fit, 5 | 2 | Estimate the transfer and gain at each mark |
+| Check, 5 | 2 | Check repeatability without updating the fit |
+| Between, 4 | 2 | Test two competing gain curves between marks |
+| Pair, 5 | 3 | Test both inputs at the same setting |
+| Cross, 5 | 3 | Test opposing changes to the two input levels |
+
+```sh
+.venv/bin/python mixer_validation.py /path/to/taps --taper > build/mixer-validation.json
+```
+
+Omit `--taper` if the four Between takes are unavailable. The first channel stays at 220 Hz. Cross-09 uses 9 o'clock on channel 1 and 5 o'clock on channel 2. Cross-17 reverses these. Pair-13 and Cross-13 are separate recordings at the same settings.
+
+The [analyzer](../mixer_validation.py) sums the two recorded oscillators after applying the independently estimated gains. It predicts the mixer waveform with the same shared saturation function used for the single oscillator. It reports the RMS of the centered residual relative to the observed AC RMS, the same error for a purely linear sum, level error and peak residual. There is no gain or time correction on the mixed result. Large errors can indicate unequal channel gains, additional saturation before summing, coupling or a recording problem. A clean fit alone does not show which circuit produced the sound.
+
+The taper test treats 7 and 5 o'clock as the endpoints of the knob travel. It fits a power curve through the full-gain mark using the other four training positions in log space. It compares this with straight segments joining adjacent measured gains. Only the independent intermediate recordings score these curves. Document the real knob travel and check for mechanical differences before applying either model.
+
+### Software control
+
+```sh
+bash qa-mixer-taps.sh /path/to/extracted/Bentriarch.vst3
+```
+
+The [host](../MixerTapCheck.h) records 24 takes at each of 48 and 96 kHz from the VST3's actual oscillator and mixer buses. The software channel levels are 20% through 100% with 10% intermediate steps. The [alignment step](../prepare_mixer_taps.py) delays the oscillator references by 27.125 samples, derived from the 4× signal path. The first decimator contributes 15/4 frames, the odd-phase guard filter contributes (47−1)/2 frames, and averaging the four oscillator subframes contributes 1.5/4 frames of relative offset. This applies only to these software taps. No compensation is baked into the plugin.
+
+The [results](../evidence/mixer-validation.txt) recover a power exponent within 0.001 of the implemented cubic law. The worst relative RMS error was 0.1173% for two inputs and 0.0492% at intermediate settings. This is a software control on a known transfer family. The test also checks that a deliberately changed mixer level affects prediction error without changing the fit. Full per-take measurements and hashes are in `build/mixer-taps/<rate>/validation.json`. No physical instrument contributed to these measurements.
 
 ## Listen for mixer coloration at one setting
 

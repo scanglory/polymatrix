@@ -1,0 +1,49 @@
+Bentriarch VST3 software control only
+ab66efaf35d9fdfc61d0e561fe939d0409407358f98c43e7437fe9af97a8bc1d
+Native editor expansion and 72 zero-depth defaults PASS
+21 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.29.0
+48000 Hz Fit 5 VST3 captures
+48000 Hz Check 5 VST3 captures
+48000 Hz Pair 5 VST3 captures
+48000 Hz Cross 5 VST3 captures
+48000 Hz Between 4 VST3 captures
+96000 Hz Fit 5 VST3 captures
+96000 Hz Check 5 VST3 captures
+96000 Hz Pair 5 VST3 captures
+96000 Hz Cross 5 VST3 captures
+96000 Hz Between 4 VST3 captures
+44100 Hz synthetic slope and extrema, silence, overload, latency, polarity, gain movement and unrelated tone PASS
+48000 Hz synthetic slope and extrema, silence, overload, latency, polarity, gain movement and unrelated tone PASS
+96000 Hz synthetic slope and extrema, silence, overload, latency, polarity, gain movement and unrelated tone PASS
+48000 Hz synthetic gain and knee recovery, held-out max relative RMS 0.00139 PASS
+96000 Hz synthetic gain and knee recovery, held-out max relative RMS 0.00139 PASS
+Held-out gain error detected without changing fitted limit PASS
+Reused WAV and unidentified knees rejected PASS
+48000 Hz 24 software captures. Fitted exponent 2.999899 worst relative RMS pair 0.001173 intermediate 0.000492 PASS
+Pair-09 relative RMS 0.000733 linear 0.000733 level error dB -0.00066
+Pair-11 relative RMS 0.000733 linear 0.000733 level error dB -0.00066
+Pair-13 relative RMS 0.000728 linear 0.000963 level error dB -0.00065
+Pair-15 relative RMS 0.000674 linear 0.196099 level error dB -0.00051
+Pair-17 relative RMS 0.001173 linear 0.573132 level error dB 0.00503
+Cross-09 relative RMS 0.000495 linear 0.26388 level error dB -0.00104
+Cross-11 relative RMS 0.000712 linear 0.028623 level error dB -0.00078
+Cross-13 relative RMS 0.000729 linear 0.000963 level error dB -0.00065
+Cross-15 relative RMS 0.00039 linear 0.028747 level error dB -0.00014
+Cross-17 relative RMS 0.000252 linear 0.264052 level error dB -0.0
+48000 Hz rejected invalid and duplicate inputs, detected wrong gain and swap PASS
+96000 Hz 24 software captures. Fitted exponent 2.999962 worst relative RMS pair 0.000412 intermediate 0.000174 PASS
+Pair-09 relative RMS 0.000261 linear 0.000261 level error dB -7e-05
+Pair-11 relative RMS 0.000261 linear 0.000261 level error dB -7e-05
+Pair-13 relative RMS 0.000259 linear 0.000774 level error dB -7e-05
+Pair-15 relative RMS 0.000246 linear 0.196295 level error dB -0.00031
+Pair-17 relative RMS 0.000412 linear 0.573471 level error dB 0.0019
+Cross-09 relative RMS 0.0002 linear 0.264133 level error dB -0.00061
+Cross-11 relative RMS 0.000254 linear 0.02885 level error dB -0.00022
+Cross-13 relative RMS 0.000259 linear 0.000775 level error dB -6e-05
+Cross-15 relative RMS 0.000139 linear 0.02887 level error dB 3e-05
+Cross-17 relative RMS 9.6e-05 linear 0.264172 level error dB 4e-05
+96000 Hz rejected invalid and duplicate inputs, detected wrong gain and swap PASS
