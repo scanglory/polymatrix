@@ -1,6 +1,10 @@
-# Bentriarch Sound Lab · PM0.72 · 2026-12-13
+# Bentriarch Sound Lab · PM0.73 · 2026-12-13
 
-## Bentriarch 0.72 · Apple Silicon · Pre-beta
+## Bentriarch 0.73 · Apple Silicon · Pre-beta
+
+[Drift trap beat](build/Drift-Beat.wav) · [Isolated chords](build/Drift-Keys.wav) · [Blind test](build/Drift-Keys-ABX.html)
+
+At 3.75 seconds the same MIDI repeats with **Mix → Organic drift** enabled. Both halves use six cents of drift. [Listening notes](docs/MIXER.md#organic-drift) · [19-note recording comparison](docs/REFERENCE.md#sustained-level-movement)
 
 [Relay trap beat](build/Relay-Beat.wav) · [Bells](build/Relay-Bells.wav) · [Blind listening](build/Relay-Bells-ABX.html) · [MIDI, audio and presets](build/Bentriarch-Relay.zip)
 
@@ -180,7 +184,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.72.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.73.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

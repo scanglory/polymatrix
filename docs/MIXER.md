@@ -1,5 +1,13 @@
 # Bentriarch mixer and tuning
 
+## Organic drift
+
+In Mix, raise Drift to 4–8 cents and hold a chord. Enable Organic drift to hear slow changes in how the oscillators beat against each other. The switch defaults off. At zero drift both positions produce identical audio for the test patch.
+
+One shared tuning change and two independent changes per oscillator run at 32 Hz with linear interpolation between updates. A fixed seed gives repeatable renders from a fresh instance. The motion continues between notes. The knob bounds pitch excursion in cents. The two modes have different typical excursions even at equal knob values.
+
+[Atlanta chords](../build/Drift-Keys.wav) and [beat](../build/Drift-Beat.wav) use a Dusk preset with detune zero and Drift at six cents. The second half enables Organic drift. [Blind listening](../build/Drift-Beat-ABX.html) · [Checks](../evidence/drift-audition.txt)
+
 ## HQ drive
 
 Try **Mix → HQ drive** on bright chords at high drive. It defaults off to preserve earlier patches. Both mixer curves use the average of the clipping function along each linear input interval at four times the host rate. A 4 ms fade switches paths. Averaging can soften the top end and shifts the effective sampling point back by about one eighth of a host sample.

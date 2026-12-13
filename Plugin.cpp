@@ -354,6 +354,8 @@ State::ParameterLayout parameters() {
     result.add(std::make_unique<AudioParameterChoice>(
         ParameterID{multGateId(i),52}, "Mult " + String(i/4+1) + " jack " +
         String(i%4+1) + " trigger", multGateChoices, 0));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"organicDrift",53},"Organic drift",false));
   return result;
 }
 #include "MidiSync.h"
@@ -373,6 +375,7 @@ public:
   std::atomic<float> *mixPositive = state.getRawParameterValue("mixPositive");
   std::atomic<float> *mixKnee = state.getRawParameterValue("mixKnee");
   std::atomic<float> *mixerTaper = state.getRawParameterValue("mixerTaper");
+  std::atomic<float> *organicDrift = state.getRawParameterValue("organicDrift");
   std::atomic<float> *hqDrive = state.getRawParameterValue("hqDrive");
   std::atomic<float> *mixerDC = state.getRawParameterValue("mixerDC");
   std::atomic<float> *freeWaves = state.getRawParameterValue("freeWaves");
@@ -771,6 +774,7 @@ public:
       connections[i] = gate ? ControlVoltage::gateBase + gate : wave ? ControlVoltage::waveBase + wave : int(sockets[i]->load());
     }
     e.cv.connectMults(connections);
+    e.organicDrift = organicDrift->load() > .5f;
     e.hqDrive = hqDrive->load() > .5f;
     e.audioBus.mixerDC = mixerDC->load() > .5f;
     e.utilityOversampling = oversampling->load() > .5f;

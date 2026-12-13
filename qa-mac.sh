@@ -41,6 +41,8 @@ grep '^SUCCESS' "$scratch/pluginval.log"
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined filter_switch_test.cpp -o "$scratch/filter-switch"
 "$scratch/filter-switch" | tee "$scratch/filter-switch.log"
 "$python" test_filter_switch.py "$plugin" | tee -a "$scratch/filter-switch.log"
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined drift_test.cpp -o "$scratch/drift-test"
+"$scratch/drift-test" | tee evidence/drift-engine.txt
 clang++ -std=c++20 -O1 -fsanitize=address,undefined tuning_test.cpp -o "$scratch/tuning_test"
 "$scratch/tuning_test" | tee "$scratch/tuning-engine.log"
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined pulse_clock_test.cpp -o "$scratch/pulse_clock_test"

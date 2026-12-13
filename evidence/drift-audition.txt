@@ -1,0 +1,10 @@
+16 Dusk note events, 6 cents drift
+Unmatched LUFS and true peak (-25.63, -17.48) (-25.63, -17.14)
+Repeating Keys -19.99 LUFS -11.85 dBTP
+Organic Keys -20.0 LUFS -11.51 dBTP
+Blind test audio SHA-256 a6d9d596a6c605ad6f2146697a8d5671f6b339f1a87e31258a45ac5aad45edd6
+Keys PCM and blind player PASS [(-19.99, -11.85), (-20.0, -11.51)]
+Repeating Beat -20.0 LUFS -8.19 dBTP
+Organic Beat -20.01 LUFS -8.17 dBTP
+Blind test audio SHA-256 095f3323cda47e6d437861897ba9455e8a52b92382f40536eb67ab5b1ee57a88
+Beat PCM and blind player PASS [(-20.0, -8.19), (-20.01, -8.17)]

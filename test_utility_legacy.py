@@ -55,6 +55,8 @@ for preset in presets:
         b.mixer_taper = 1.12
     if "hq_drive" in b.parameters:
         b.hq_drive=True
+    if "organic_drift" in b.parameters:
+        b.organic_drift=True
     if "mixer_dc_coupling" in b.parameters:
         b.mixer_dc_coupling = True
     if "free_wave_outputs" in b.parameters:
@@ -125,6 +127,8 @@ for preset in presets:
                 assert getattr(b,name)==getattr(a,name,"Direct")
     if "hq_drive" in b.parameters:
         assert b.hq_drive == getattr(a,"hq_drive",False)
+    if "organic_drift" in b.parameters:
+        assert b.organic_drift == getattr(a,"organic_drift",False)
     if "mixer_dc_coupling" in b.parameters:
         assert b.mixer_dc_coupling == getattr(a, "mixer_dc_coupling", False)
     if "release_chord" in b.parameters:

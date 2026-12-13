@@ -6,6 +6,7 @@
 #include "Matrix.h"
 #include "WavePatch.h"
 #include "MixerModel.h"
+#include "OscillatorDrift.h"
 #include "Modulation.h"
 #include "StereoDelay.h"
 #include "UtilityAudio.h"
@@ -69,6 +70,9 @@ struct Engine {
   std::array<float, 2> vcfTap{};
   float mixTap = 0;
   bool hqDrive = false;
+  OscillatorDrift oscillatorDrift;
+  bool organicDrift=false;
+  float driftBlend=0;
   float driveBlend = 0;
   MixerModel::Integral symmetricDrive, asymmetricDrive;
   float asymmetric = 0; // Share of the asymmetric mixer output, 0 to 1.
@@ -546,6 +550,10 @@ struct Engine {
     oscTap = {};
 
     float spread = smooth(det, detune), wander = smooth(driftAmount, drift);
+    oscillatorDrift.tick(rate);
+    smooth(driftBlend,float(organicDrift));
+    if(std::abs(driftBlend-float(organicDrift))<.00005f)
+      driftBlend=float(organicDrift);
     for (int i = 0; i < 4; ++i) {
       int shapeIndex = oscillatorWave[i] < 0 ? wave : oscillatorWave[i];
       for (int j = 0; j < 5; ++j)
@@ -563,9 +571,12 @@ struct Engine {
       lfo[i] += dt * (0.13f + 0.057f * i);
       if (lfo[i] >= 1)
         lfo[i] -= 1;
+      float motionCents=std::sin(tau*lfo[i]);
+      if(driftBlend>0)
+        motionCents=std::lerp(motionCents,oscillatorDrift.value(i,rate),driftBlend);
       float offset = bendCents * (.5f * bendRange) + cents[i] + motion.cents[i] +
                      (n == 1 ? 0 : spread * (2.f * i / (n - 1) - 1)) +
-                     wander * std::sin(tau * lfo[i]);
+                     wander * motionCents;
       offset += noteVariation[int(pitch[i])];
       const float tunedTarget = pitch[i] + soundingTuning[int(pitch[i])];
       if (remainingGlide[i] > 0 && glideMs > 0) {

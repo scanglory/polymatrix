@@ -17,6 +17,8 @@ The producer reports processing a mix of Matriarch, Vermona Perfourmer and acous
 
 [Monosounds Vol. 2](https://monosounds.studio/product/moog-matriarch-samples/) advertises direct recording and a paid royalty-free pack. No purchase or license acquired. Patch state and capture calibration could not be verified. [Quick Patch](https://www.youtube.com/watch?v=pzOytr7fxew) is a compressed demonstration with some settings, for streaming context only. No reuse rights established.
 
+[Robemusic’s filter study](https://robemusic.com/matriarchfilterdeepdivepart2/) gives listening landmarks for the four waveforms starting at 07:58 and series filtering at 27:55. Use it to check routing by ear. [CUCKOO’s Matriarchives](https://www.patreon.com/cuckoomusic/shop/matriarchives-sample-pack-101586) offers multisampled patches for listening across registers. Neither source entered the numerical comparisons. No paid library was acquired.
+
 ## Hardware control map and measurement plan
 
 These are targets from the manual, independent of current software coverage. Clock positions are landmarks, not transfer functions.
@@ -80,3 +82,18 @@ build/qa/venv/bin/python bloom_reference.py build/bloom/session.wav "$plugin"
 The script verifies the original SHA-256, checks 19 sustained regions at three thresholds, then checks a spectral peak near every expected pitch. It resamples to 48 kHz and compares the first four seconds of each note with a single estimated mono-mode patch played at velocity 100. For each stereo window it sums the left and right Hann FFT powers before computing the power-weighted mean frequency. [Note measurements](../evidence/bloom-notes.csv) report the opening quarter second, the brightest quarter second and the mean over seconds three to four. A higher centroid usually means a brighter sound. These are descriptive measures from the same notes used for tuning.
 
 [Local blind test](../build/bloom/Bloom-ABX.html) uses C3, C4 and C5. Both sides have a 10 ms fade in and 50 ms fade out and one fixed loudness adjustment per stereo clip. The [replay checks](../evidence/bloom.txt) cover preset recovery, buffer sizes 127 and 512, and loudness after quantization. The player tests whether a listener can tell the clips apart. Any cue could reflect the patch, input timing or recording chain. No hardware similarity score follows from this test.
+
+## Sustained level movement
+
+Bentriarch 0.73 replayed 19 note starts from Filter Bloom in a single 110.5 s timeline for each mode at 44.1 kHz. Each note lasts 4.5 s at velocity 100. Both modes use the same estimated patch and four cents of drift. Preset reloads at 127 and 512 frames gave identical samples per mode. With Drift at zero the two modes matched over the opening four seconds.
+
+For each note, take the standard deviation of 40 stereo RMS levels in dB over seconds 2–4 (50 ms windows). The [median absolute gap](../evidence/bloom-drift.csv) from the recording was 0.6594 dB for repeating drift and 0.4705 dB for Organic. Organic came closer on 10 of 19 notes. These are whole-patch fluctuations. Filter decay, oscillator phase, tuning and recording effects can all change this result. The single seed and patch limit generalization.
+
+[Repeating against recording](../build/bloom/Repeating-ABX.html) · [Organic against recording](../build/bloom/Organic-ABX.html). Each local test uses C3, C4 and C5. Keep the listening pages and recording out of distribution.
+
+Run after the Bloom analysis and Apple Silicon package build. Set PLUGIN to the VST3 bundle path.
+
+```sh
+build/qa/venv/bin/python bloom_drift.py build/bloom/session.wav "$PLUGIN"
+build/qa/venv/bin/python drift_audition.py "$PLUGIN"
+```

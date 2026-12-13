@@ -151,6 +151,12 @@ void checkSequenceEditor() {
     ui.mixer.model.setSelectedId(1, sendNotificationSync);
     require(!ui.mixer.taper.isVisible());
     std::cout << "Asymmetric mixer taper visibility and host value PASS" << std::endl;
+    require(!m.organic.getToggleState() && !m.organic.getBounds().intersects(m.expand.getBounds()));
+    m.organic.setToggleState(true,sendNotificationSync);
+    require(source.organicDrift->load()==1);
+    source.state.getParameter("organicDrift")->setValueNotifyingHost(0.f);
+    require(!m.organic.getToggleState());
+    std::cout<<"Organic drift editor, default and automation PASS"<<std::endl;
     require(!m.hqDrive.getToggleState() && !m.hqDrive.getBounds().intersects(m.offset.getBounds()));
     m.hqDrive.setToggleState(true,sendNotificationSync);
     require(source.hqDrive->load()==1);

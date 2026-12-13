@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, FFmpeg,
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.59.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.73.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -713,3 +713,9 @@ build/qa/venv/bin/python mult_beat.py --gate "$plugin"
 ```
 
 Relay needs the Atlanta stems and the Factory sounds folder next to the bundle. In the first two bars the Glass-based sound plays through the direct gates. The repeat sends the keyboard gate through an auxiliary square wave into both triggers. A slower sine on the second mult feeds the filter trigger and first cutoff. [Matched listening results](../evidence/relay.txt) compare software patches only.
+
+## Organic drift
+
+The 0.73 Apple Silicon VST3 passed 47 SDK checks and pluginval at strictness 10. The six-second replay of each of 20 factory presets from 0.72 produced identical samples. The Mix editor test checks the switch default, placement and automation in both directions. The [engine test](../drift_test.cpp) checks ten minutes of tuning motion at three rates with address and undefined behavior sanitizers. It samples the pitch offsets every 10 ms to compare timing, range, continuity and variation between oscillators.
+
+[Local recording checks](REFERENCE.md#sustained-level-movement) require private audio and run separately. [Test results](../evidence/drift-validation.txt)

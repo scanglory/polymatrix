@@ -1,0 +1,5 @@
+Osc 1 mean 0.0260 RMS 0.4596 mean distance to next 0.4700
+Osc 2 mean 0.0093 RMS 0.4707 mean distance to next 0.4357
+Osc 3 mean 0.0710 RMS 0.4774 mean distance to next 0.4699
+Osc 4 mean 0.0034 RMS 0.4623 mean distance to next 0.4543
+600 seconds at 44.1, 48 and 96 kHz sampled every 10 ms PASS

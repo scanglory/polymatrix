@@ -37,7 +37,8 @@ struct MixPanel final : Component {
   ToggleButton chord{"Release chord"};
   ToggleButton coupling{"DC mix"};
   ToggleButton hqDrive{"HQ drive"};
-  State::ButtonAttachment chordLink, couplingLink, driveLink;
+  ToggleButton organic{"Organic drift"};
+  State::ButtonAttachment chordLink, couplingLink, driveLink, organicLink;
   Slider gateHold, taper, negative, positive, kneePoint;
   ComboBox curveControl;
   MixerModel::Curve displayedCurve() const {
@@ -60,7 +61,10 @@ struct MixPanel final : Component {
         chordLink(s, "releaseChord", chord),
         couplingLink(s, "mixerDC", coupling),
         driveLink(s, "hqDrive", hqDrive),
+        organicLink(s, "organicDrift", organic),
         drive(s.getRawParameterValue("drive")) {
+    addAndMakeVisible(organic);
+    organic.setTooltip("Set Drift above zero to hear slow shared tuning changes and individual oscillator movement. Off uses repeating waves.");
     addAndMakeVisible(hqDrive);
     hqDrive.setTitle("HQ drive");
     hqDrive.setTooltip("Reduce aliasing in both mixer curves. Most audible on bright chords at high Drive.");
@@ -221,7 +225,8 @@ struct MixPanel final : Component {
     for (int i = 0; i < 5; i++)
       dials[i].setBounds((i < 3 ? 279 + 125 * i : 670 + 130 * (i - 3)), i < 3 ? 93 : 62, 124,
                          i < 3 ? 110 : 114);
-    expand.setBounds(334, 204, 282, 34);
+    organic.setBounds(282,204,132,34);
+    expand.setBounds(417,204,234,34);
     unison.setBounds(396, 242, 240, 33);
   }
   void paint(Graphics &g) override {

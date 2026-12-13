@@ -1,4 +1,7 @@
-Bentriarch 0.72.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.73.0 | Apple Silicon Mac | Pre-beta development test
+
+Organic drift
+Open Mix and hold a chord with oscillator drift set to 4–8 cents. Toggle Organic drift to compare slow, irregular pitch changes with the original repeating movement. Leave it off for the original sound. At zero drift the switch should have no audible effect.
 
 Shared triggers
 Open CV and set Attenuator 1 to Key gate at 100%. In Mults choose Atten 1, Filter trigger and Amp trigger on the same mult. Play a held note. Turn the amount to zero to close both gates. Unplug Atten 1 to restore both original trigger selections. Try Aux LFO instead of Key gate for repeating attacks, then disconnect to stop them.
