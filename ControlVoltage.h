@@ -84,8 +84,9 @@ struct ControlVoltage {
   std::array<Utility, 6> atten{};
   std::array<int, 6> audio{};
   std::array<int, 2> trigger{};
+  bool firstToOsc = false;
   bool firstUsed() const noexcept {
-    return audio[0] != 0 || atten[0].target != open || trigger[0] == utility1 ||
+    return firstToOsc || audio[0] != 0 || atten[0].target != open || trigger[0] == utility1 ||
            trigger[1] == utility1;
   }
   std::array<float, 6> output{};

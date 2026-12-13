@@ -1,20 +1,20 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.45,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.46,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
-Oscillator 1,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
-Oscillator 1,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
-Oscillator 1,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
+Oscillator 1,Lin FM,In,AC,Frequency modulation,Independent FM source and depth or six utilities,16-17
+Oscillator 1,PWM,In,CV,Square and pulse duty,PWM source with six utilities or Follow FM,16-17
+Oscillator 1,Wave,Out,Audio/CV,Oscillator waveform,Audio source and optional free-running paired host tap,16-17
 Oscillator 2,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
-Oscillator 2,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
-Oscillator 2,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
-Oscillator 2,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
+Oscillator 2,Lin FM,In,AC,Frequency modulation,Independent FM source and depth or six utilities,16-17
+Oscillator 2,PWM,In,CV,Square and pulse duty,PWM source with six utilities or Follow FM,16-17
+Oscillator 2,Wave,Out,Audio/CV,Oscillator waveform,Audio source and optional free-running paired host tap,16-17
 Oscillator 3,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
-Oscillator 3,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
-Oscillator 3,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
-Oscillator 3,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
+Oscillator 3,Lin FM,In,AC,Frequency modulation,Independent FM source and depth or six utilities,16-17
+Oscillator 3,PWM,In,CV,Square and pulse duty,PWM source with six utilities or Follow FM,16-17
+Oscillator 3,Wave,Out,Audio/CV,Oscillator waveform,Audio source and optional free-running paired host tap,16-17
 Oscillator 4,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
-Oscillator 4,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
-Oscillator 4,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
-Oscillator 4,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
+Oscillator 4,Lin FM,In,AC,Frequency modulation,Independent FM source and depth or six utilities,16-17
+Oscillator 4,PWM,In,CV,Square and pulse duty,PWM source with six utilities or Follow FM,16-17
+Oscillator 4,Wave,Out,Audio/CV,Oscillator waveform,Audio source and optional free-running paired host tap,16-17
 Mixer,Noise,In,Audio/CV,Replaces noise,I/O or utility through Noise level,19-20
 Mixer,Osc 1,In,Audio/CV,Replaces oscillator 1,Audio input selector or utility override,19-20
 Mixer,Osc 2,In,Audio/CV,Replaces oscillator 2,Audio input selector or utility override,19-20

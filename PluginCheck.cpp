@@ -12,6 +12,7 @@ void check(bool pass, const char *label) {
 #include "ExternalCheck.h"
 #include "MixerTapCheck.h"
 #include "MixerDCCheck.h"
+#include "WaveCheck.h"
 #include "PulseClockCheck.h"
 #include "ClockOutCheck.h"
 #include "MidiOutCheck.h"
@@ -161,6 +162,10 @@ int main(int argc, char **argv) try {
   }
   if (argc == 3 && String(argv[2]) == "pulse-clock") {
     pulseClockCheck(manager, *list[0]);
+    return 0;
+  }
+  if (argc == 3 && String(argv[2]) == "waves") {
+    waveCheck(manager, *list[0]);
     return 0;
   }
   if (argc == 3 && String(argv[2]) == "mixer-dc") {

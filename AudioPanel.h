@@ -13,19 +13,32 @@ const char *const audioLabels[]{" input",     " mod source",  " gain source",
 const StringArray pwmChoices{"Follow FM", "Off",    "Osc 1",      "Osc 2",
                              "Osc 3",     "Osc 4",  "External L", "External R",
                              "Main LFO",  "Aux LFO"};
+const StringArray waveRows{"Direct",  "Atten 1", "Atten 2", "Atten 3",
+                           "Route 1", "Route 2", "Route 3"};
+String waveRowId(int jack) {
+  return osc(jack / 2) + (jack % 2 ? "PWMRow" : "FMRow");
+}
 struct AudioPanel final : Component {
+  ToggleButton freeWaves{"Free-running wave outputs"};
+  State::ButtonAttachment freeLink;
   std::array<ComboBox, 12> choices;
   std::array<ComboBox, 4> pwm;
   std::array<Slider, 16> knobs;
+  std::vector<std::unique_ptr<SourceMenu>> patches;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
   std::vector<std::unique_ptr<State::SliderAttachment>> bindings;
-  AudioPanel(State &s) {
+  AudioPanel(State &s) : freeLink(s, "freeWaves", freeWaves) {
+    addAndMakeVisible(freeWaves);
+    freeWaves.setTooltip("Bypass the amp envelope on the two optional "
+                         "oscillator buses. These can sound continuously.");
+
     for (int i = 0; i < 4; i++) {
       addAndMakeVisible(pwm[i]);
       pwm[i].setTitle("Osc " + String(i + 1) + " PWM source");
       pwm[i].addItemList(pwmChoices, 1);
-      combos.push_back(std::make_unique<State::ComboBoxAttachment>(
-          s, osc(i) + "PWMSource", pwm[i]));
+      patches.push_back(std::make_unique<SourceMenu>(
+          pwm[i], s, osc(i) + "PWMSource", waveRowId(2 * i + 1), waveRows,
+          "Utilities"));
       for (int j = 0; j < 3; j++) {
         auto &box = choices[3 * i + j];
         auto id = osc(i) + audioSuffix[j];
@@ -35,8 +48,12 @@ struct AudioPanel final : Component {
                         : j == 1 ? fmChoices
                                  : gainChoices,
                         1);
-        combos.push_back(
-            std::make_unique<State::ComboBoxAttachment>(s, id, box));
+        if (j == 1)
+          patches.push_back(std::make_unique<SourceMenu>(
+              box, s, id, waveRowId(2 * i), waveRows, "Utilities"));
+        else
+          combos.push_back(
+              std::make_unique<State::ComboBoxAttachment>(s, id, box));
       }
       for (int j = 0; j < 4; j++) {
         auto &k = knobs[4 * i + j];
@@ -63,15 +80,16 @@ struct AudioPanel final : Component {
     }
   }
   void resized() override {
+    freeWaves.setBounds(16, 254, 256, 29);
     for (int i = 0; i < 4; i++) {
-      int y = 30 + 63 * i;
+      int y = 25 + 57 * i;
       choices[i * 3].setBounds(461, y + 11, 118, 35);
       choices[i * 3 + 1].setBounds(44, y + 11, 120, 35);
       choices[i * 3 + 2].setBounds(586, y + 11, 120, 35);
       pwm[i].setBounds(247, y + 11, 124, 35);
       for (int j = 0; j < 4; j++)
         knobs[4 * i + j].setBounds(j < 2 ? 165 + 207 * j : 712 + 110 * (j - 2),
-                                   y, j < 2 ? 78 : 108, 60);
+                                   y, j < 2 ? 78 : 108, 56);
     }
   }
   void paint(Graphics &g) override {
@@ -82,6 +100,9 @@ struct AudioPanel final : Component {
       g.setColour(c);
       g.drawText(name, x, y, w, 20, Justification::centred);
     };
+    label("Osc 1 + 2 / 3 + 4", 262, 259, 174, ink);
+    label("Utility sources follow the Amount and Gain CV on the CV page", 462,
+          259, 474, ink);
     label("Osc", 2, 5, 40, ink);
     label("FM source", 44, 5, 120, violet);
     label("Linear FM", 165, 5, 78, violet);
@@ -92,10 +113,10 @@ struct AudioPanel final : Component {
     label("Depth", 712, 5, 108, gold);
     label("Level", 822, 5, 108, gold);
     for (int i = 0; i < 4; i++) {
-      label(String(i + 1), 2, 47 + 63 * i, 40, ink);
+      label(String(i + 1), 2, 42 + 57 * i, 40, ink);
       g.setColour(base);
-      g.drawHorizontalLine(28 + 63 * i, 9, 448);
-      g.drawHorizontalLine(28 + 63 * i, 465, 928);
+      g.drawHorizontalLine(24 + 57 * i, 9, 448);
+      g.drawHorizontalLine(24 + 57 * i, 465, 928);
     }
   }
 };

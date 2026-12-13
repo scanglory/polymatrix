@@ -4,6 +4,7 @@
 #include "Filter.h"
 #include "ClockOutput.h"
 #include "Matrix.h"
+#include "WavePatch.h"
 #include "MixerModel.h"
 #include "Modulation.h"
 #include "StereoDelay.h"
@@ -54,6 +55,9 @@ struct Engine {
   float separateFeedback = 0;
   bool offsetPulses = false;
   float widthBlend = 0;
+  WavePatch wavePatch;
+  bool freeWaves = false;
+  float waveBlend = 0;
   std::array<int, 4> pwmSource{};
   std::array<float, 2> preVolume{};
   Matrix matrix;
@@ -438,6 +442,7 @@ struct Engine {
     // leaving host taps and the direct signal path unchanged.
     for (int i = CV::mixerReturn; i < CV::sourceCount; ++i)
       signals[i] = std::clamp(signals[i], -1.f, 1.f);
+    wavePatch.prepare(cv, first ? 1.f : alpha);
     cv.process(signals, first ? 1.f : alpha);
     audioBus.oversample = utilityOversampling && sourceFactor == 4;
     audioBus.process(cv, signals, alpha, tau * 7 * dt, first);
@@ -599,18 +604,21 @@ struct Engine {
           return motion.triangle;
         return 0.f;
       };
+      if (wavePatch.used)
+        wavePatch.tick(cv, signals, previousOsc);
       // Fraction of this oversample remaining after the preceding reset.
       // A forced restart also supplies an edge to the next linked oscillator.
       double remainder = -1;
       for (int i = 0; i < 4; ++i) {
         float inc = steps[i];
-        float modulator = input(fmSource[i]);
+        float modulator = wavePatch.select(2*i, input(fmSource[i]), alpha / os);
         if (fmAmount[i] != 0) {
           fmDC[i] += (modulator - fmDC[i]) * (dt * 12.f / os);
           inc = std::clamp(inc + (modulator - fmDC[i]) * fmAmount[i] * dt / os,
                            1.e-7f / os, .45f / os);
         }
         float pwm = pwmSource[i] ? input(pwmSource[i] - 1) : modulator;
+        pwm = wavePatch.select(2*i+1, pwm, alpha / os);
         float shift =
             std::clamp(motion.width + pwm * widthAmount[i], -.45f, .45f);
         float offsetWidth = std::clamp(shift + bias * .0046f, -.45f, .45f);
@@ -805,8 +813,11 @@ struct Engine {
         delayCircuit, delayClock.synced && delayClock.source ? 3000.f : 780.f);
     delayTap = delayLine.taps();
     audioBus.oscillator = oscTap;
+    smooth(waveBlend, freeWaves ? 1.f : 0.f);
+    if (std::abs(waveBlend - float(freeWaves)) < .00005f)
+      waveBlend = float(freeWaves);
     for (auto &v : oscTap)
-      v *= amplitude;
+      v *= std::lerp(amplitude, 1.f, waveBlend);
     float gainOut = smooth(master, volume);
     // Preserve bias through saturation and the raw taps. Block it on the
     // listening path even with the symmetric mixer selected.

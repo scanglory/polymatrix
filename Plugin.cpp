@@ -44,8 +44,8 @@ struct Mode {
   int initial;
 };
 #include "ArpPanel.h"
-#include "AudioPanel.h"
 #include "CVPanel.h"
+#include "AudioPanel.h"
 #include "FlowPanel.h"
 #include "MixPanel.h"
 #include "ModPanel.h"
@@ -296,6 +296,12 @@ State::ParameterLayout parameters() {
       ParameterID{"releaseChord", 36}, "Release chord", true));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"mixerDC", 37}, "Mixer DC coupling", false));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"freeWaves", 38}, "Free wave outputs", false));
+  for (int j = 0; j < 8; ++j)
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{waveRowId(j), 38}, "Osc " + String(j/2+1) +
+        (j%2 ? " PWM utility" : " FM utility"), waveRows, 0));
   return result;
 }
 #include "MidiSync.h"
@@ -307,6 +313,8 @@ public:
   State state{*this, nullptr, "Bentriarch", parameters()};
   std::atomic<float> *releaseChord = state.getRawParameterValue("releaseChord");
   std::atomic<float> *mixerDC = state.getRawParameterValue("mixerDC");
+  std::atomic<float> *freeWaves = state.getRawParameterValue("freeWaves");
+  std::array<std::atomic<float> *,8> waveRowsIn{};
   MidiSync syncPorts{state};
   double clockRate = 48000;
   bool localRun = false;
@@ -405,6 +413,8 @@ public:
       returns[i] = state.getRawParameterValue(returnId(i));
     for (int i = 0; i < 6; ++i)
       utilityAudio[i] = state.getRawParameterValue(utilityAudioId(i));
+    for (int j = 0; j < 8; ++j)
+      waveRowsIn[j] = state.getRawParameterValue(waveRowId(j));
     pulseOptions[0] = state.getRawParameterValue("offsetPulses");
     for (int i = 0; i < 4; i++)
       pulseOptions[1 + i] = state.getRawParameterValue(osc(i) + "PWMSource");
@@ -657,6 +667,9 @@ public:
     const unsigned panelInput = panelCC.ingest(
         midi, int(inputChannel->load()), stateGeneration.load());
     tunings.sync(e, selectedTable());
+    e.freeWaves = freeWaves->load() > .5f;
+    for (int j = 0; j < 8; ++j)
+      e.wavePatch.connect(j, int(waveRowsIn[j]->load()));
     e.audioBus.mixerDC = mixerDC->load() > .5f;
     e.utilityOversampling = oversampling->load() > .5f;
     for (int i = 0; i < 6; ++i)
@@ -1178,6 +1191,14 @@ struct Editor final : AudioProcessorEditor,
       knobs[5].updateText();
       for (auto &k : controls.knobs)
         k.updateText();
+    }
+    if (cvPanel.isVisible()) {
+      bool patched = std::any_of(synth.waveRowsIn.begin(), synth.waveRowsIn.end(),
+                                 [](auto *v){ return v->load() == 1; });
+      if (cvPanel.firstToOsc != patched) {
+        cvPanel.firstToOsc = patched;
+        cvPanel.repaint();
+      }
     }
     if (mixer.isVisible())
       mixer.refresh();

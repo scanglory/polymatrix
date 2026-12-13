@@ -1,4 +1,8 @@
-Bentriarch 0.45.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.46.0 | Apple Silicon Mac | Pre-beta development test
+
+In Audio, select Atten 1-3 or Route 1-3 under FM source or PWM source. Configure the same row on CV. For an evolving bell, load Glass, set Attenuator 1 input to Osc 2, Gain CV to Filter env and Amount to zero. On Audio select Atten 1 for Osc 1 FM with Linear FM at 800 Hz. The filter envelope now shapes the amount of frequency modulation. Switching the source back to a regular input disconnects the utility.
+
+Free-running wave outputs sends the four oscillators continuously on the optional Osc 1 + 2 and Osc 3 + 4 pairs while the host processes audio. Route those buses to a modulation input before enabling the switch. They can sound with no keys down, even with mixer levels at zero. The main stereo mix remains independent. Leave the switch off for the original envelope-shaped taps.
 
 For mixer bias, load Asymmetric 808. In CV, set Attenuator 1 to DC, Amount +25% and Audio Out to Noise. Raise Noise to full. Toggle DC mix on the Mix page. This passes steady voltages from all six utility rows into Mixer 1-4 and Noise. The stereo main output filters DC at 7 Hz when enabled. Keep raw auxiliary buses off your monitors. The Mixer tap intentionally preserves the offset. Start monitoring at low volume.
 

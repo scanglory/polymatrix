@@ -53,7 +53,18 @@ for preset in presets:
         b.release_chord = True
     if "mixer_dc_coupling" in b.parameters:
         b.mixer_dc_coupling = True
+    if "free_wave_outputs" in b.parameters:
+        b.free_wave_outputs = True
+        for osc in range(1,5):
+            for jack in ("fm","pwm"):
+                setattr(b,f"osc_{osc}_{jack}_utility","Route 3")
     b.load_preset(str(preset))
+    if "free_wave_outputs" in b.parameters:
+        assert b.free_wave_outputs == getattr(a,"free_wave_outputs",False)
+        for osc in range(1,5):
+            for jack in ("fm","pwm"):
+                name=f"osc_{osc}_{jack}_utility"
+                assert getattr(b,name)==getattr(a,name,"Direct")
     if "mixer_dc_coupling" in b.parameters:
         assert b.mixer_dc_coupling == getattr(a, "mixer_dc_coupling", False)
     if "release_chord" in b.parameters:

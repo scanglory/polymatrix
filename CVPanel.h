@@ -84,19 +84,20 @@ struct SourceMenu {
   void refresh() {
     box.setSelectedId(tap ? size + tap : input + 1, dontSendNotification);
   }
-  SourceMenu(ComboBox &menu, State &state, const String &id, int index)
+  SourceMenu(ComboBox &menu, State &state, const String &id, const String &extra,
+             const StringArray &options, String heading)
       : box(menu), size(menu.getNumItems()),
         direct(*state.getParameter(id), [this](float v) {
           input = int(v);
           refresh();
         }),
-        feedback(*state.getParameter(returnId(index)), [this](float v) {
+        feedback(*state.getParameter(extra), [this](float v) {
           tap = int(v);
           refresh();
         }) {
-    box.addSectionHeading("Returns");
-    for (int i = 1; i < returnChoices.size(); ++i)
-      box.addItem(returnChoices[i], size + i);
+    box.addSectionHeading(heading);
+    for (int i = 1; i < options.size(); ++i)
+      box.addItem(options[i], size + i);
     direct.sendInitialUpdate();
     feedback.sendInitialUpdate();
     box.onChange = [this] {
@@ -128,6 +129,7 @@ StringArray midiChannels() {
   return result;
 }
 struct CVPanel final : Component {
+  bool firstToOsc = false;
   ComboBox pulseMode, mirror, channel;
   std::array<ComboBox, 6> audio;
   std::array<ComboBox, 14> menus;
@@ -217,7 +219,7 @@ struct CVPanel final : Component {
         int field = i - (more ? 4 : 2);
         if (field >= 0 && field % 4 < 2) {
           int index = (more ? 6 : 0) + 2 * (field / 4) + field % 4;
-          sources.push_back(std::make_unique<SourceMenu>(m, s, id, index));
+          sources.push_back(std::make_unique<SourceMenu>(m, s, id, returnId(index), returnChoices, "Returns"));
         } else {
           combos.push_back(std::make_unique<State::ComboBoxAttachment>(s, id, m));
           m.onChange = [this] { repaint(); };
@@ -292,7 +294,7 @@ struct CVPanel final : Component {
       label("Clock", 412, 246, 63, mint);
       return;
     }
-    bool sum = audio[0].getSelectedId() == 1 && menus[4].getSelectedId() == 1 &&
+    bool sum = !firstToOsc && audio[0].getSelectedId() == 1 && menus[4].getSelectedId() == 1 &&
                menus[0].getSelectedId() != 9 && menus[1].getSelectedId() != 9;
     label(sum ? "Attenuator 1 feeds 2" : "Attenuator 1 independent", 234, 248,
           252, mint);

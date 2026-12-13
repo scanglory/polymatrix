@@ -1,4 +1,4 @@
-Section,Manual pages,Player task,Status,0.45 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.46 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets on all or one selected channel
 Performance,11-13,Bend pitch,Available,Mod selects Off or 1 to 12 semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
@@ -15,7 +15,7 @@ Oscillators,13-16,Detune oscillators 2 through 4 independently,Available,Mix spa
 Oscillators,52-55,Retune whole instrument,Available,Fine tune plus or minus 100 cents
 Oscillators,13-16,Enable oscillator sync globally,Available,Sound sync master bypass
 Oscillators,13-16,Hard sync adjacent pairs independently,Available,Three independent adjacent oscillator reset links
-Oscillators,13-16,Apply linear FM,Available,Audio oscillator modulation in Hz with low-frequency blocking
+Oscillators,13-16,Apply linear FM,Available,Direct or utility modulation in Hz with low-frequency blocking
 Oscillators,13-16,Modulate individual pitches,Available,Pitch 1 to 4 destinations
 Oscillators,13-16,Modulate individual pulse widths,Available,Four independent source and depth pairs for square and pulse
 Mixer,17-19,Set four source levels independently,Available,Sound level
@@ -57,7 +57,7 @@ Utilities and patching,36-43,Scale and invert modulation,Available,Per-route sig
 Utilities and patching,36-43,Modulate attenuator gain,Available,Bipolar modulation from an independent source on six utility rows
 Utilities and patching,36-43,Distribute one control to multiple targets,Available,Multiple cables per source
 Utilities and patching,36-43,Distribute audio via mults,Available,Assign the same oscillator to several mixer channels
-Utilities and patching,13-43,Patch audio between modules,Available,Oscillator FM plus six utility rows with seven returns and eleven audio inputs
+Utilities and patching,13-43,Patch audio between modules,Available,Oscillator FM plus six utility rows with seven returns plus eleven audio inputs and eight oscillator modulation inputs
 Utilities and patching,13-43,Override normal connections,Available,Utility audio overrides an input and breaks the first attenuator normal
 Utilities and patching,52-56,Route separate oscillator and delay audio outputs,Available,Optional oscillator pairs and stereo delay return via host buses
 Arp and sequencer,44-49,Arpeggiate held notes,Available,Run with held keys or Hold latch

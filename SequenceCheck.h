@@ -8,6 +8,21 @@ void checkSequenceEditor() {
     Instrument source;
     source.prepareToPlay(48000,128);
     Editor ui(source);
+    require(!ui.audioPanel.freeWaves.getToggleState());
+    ui.audioPanel.freeWaves.setToggleState(true, sendNotificationSync);
+    require(source.freeWaves->load()==1);
+    ui.audioPanel.freeWaves.setToggleState(false, sendNotificationSync);
+    for (int j=0;j<8;++j) {
+      auto &box = j%2 ? ui.audioPanel.pwm[j/2] : ui.audioPanel.choices[j/2*3+1];
+      int direct = j%2 ? pwmChoices.size() : fmChoices.size();
+      for(int k=1;k<=6;++k) {
+        box.setSelectedId(direct+k,sendNotificationSync);
+        require(source.waveRowsIn[j]->load()==k && box.getText()==waveRows[k]);
+      }
+      box.setSelectedId(1,sendNotificationSync);
+      require(source.waveRowsIn[j]->load()==0);
+    }
+    std::cout<<"Wave bus toggle and 48 FM/PWM utility selections PASS"<<std::endl;
     require(!ui.mixer.coupling.getToggleState());
     for (bool on : {true, false}) {
       ui.mixer.coupling.setToggleState(on, sendNotificationSync);

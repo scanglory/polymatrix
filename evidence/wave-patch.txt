@@ -1,0 +1,91 @@
+992c22bf454dca8c355afa2b3f3323966843e4d5426ccb7d7d1c51ef22a7a22c  build/Bentriarch-0.46.0-Apple-Silicon.zip
+74e1b58b86918d639fae386238931c85cc6792adc2422e7370d60557aea82af4  build/Bentriarch-Chime.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.46.0
+SUCCESS
+44100 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+48000 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+96000 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+Native editor expansion and 72 zero-depth defaults PASS
+21 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+Wave bus toggle and 48 FM/PWM utility selections PASS
+Native MIDI PC 1-12, offset 67, channel, out-of-range, recording lock and panel send PASS
+Panel UI, split 14-bit pairs by channel, reverse order, input disable PASS
+CV mirroring, all channels and MIDI 1 to 16 PASS
+Clock menu, 14 PPQN choices, external rate and return to internal PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.46.0
+44100 / 127 gated default, free pairs before key and after release, octave order, silent master PASS
+44100 / 512 gated default, free pairs before key and after release, octave order, silent master PASS
+48000 / 127 gated default, free pairs before key and after release, octave order, silent master PASS
+48000 / 512 gated default, free pairs before key and after release, octave order, silent master PASS
+96000 / 127 gated default, free pairs before key and after release, octave order, silent master PASS
+96000 / 512 gated default, free pairs before key and after release, octave order, silent master PASS
+Atten 1 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Atten 2 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Atten 3 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Route 1 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Route 2 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Route 3 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Silent Osc 3 PWM patch breaks the attenuator normal and unplug restores it PASS
+Steady PWM remains audible alongside AC-coupled FM PASS
+DC into linear FM, first 50 ms and settled peak Hz 288 220
+Chime preset and MIDI 127/512 sample-identical replay PASS
+Returning to Direct restores Glass sample for sample PASS
+Glass Bells -20.01 LUFS -9.59 dBTP
+Chime Bells -20.01 LUFS -9.36 dBTP
+Blind test audio SHA-256 29048f27539503944fb25606d1a441f678db625aaa8a8b7e33670dd9dadd0189
+Bells blind player and matched PCM16 PASS [(-20.01, -9.59), (-20.01, -9.36)]
+Glass Beat -20.01 LUFS -7.61 dBTP
+Chime Beat -20.0 LUFS -7.25 dBTP
+Blind test audio SHA-256 0e1d0f6aa3e4d67d0f0d9b51a8e6b5e12893a4901b66924d9e3bce465dfde49e
+Beat blind player and matched PCM16 PASS [(-20.01, -7.61), (-20.0, -7.25)]
+Cross-modulation stereo RMS difference [0.014391 0.039489]
+Mod wheel stereo RMS difference [0.025454 0.035193]
+128 BPM, concurrent FM and PWM, modulated auxiliary LFO, wheel, identical 127/512 frames PASS
+44100 Square offset difference RMS 0.002543 independent FM/PWM, 127/512 and recall PASS
+44100 Pulse offset difference RMS 0.001579 independent FM/PWM, 127/512 and recall PASS
+44100 Saw offset difference RMS 0.0 independent FM/PWM, 127/512 and recall PASS
+48000 Square offset difference RMS 0.0025429 independent FM/PWM, 127/512 and recall PASS
+48000 Pulse offset difference RMS 0.0015788 independent FM/PWM, 127/512 and recall PASS
+48000 Saw offset difference RMS 0.0 independent FM/PWM, 127/512 and recall PASS
+96000 Square offset difference RMS 0.0025379 independent FM/PWM, 127/512 and recall PASS
+96000 Pulse offset difference RMS 0.0015769 independent FM/PWM, 127/512 and recall PASS
+96000 Saw offset difference RMS 0.0 independent FM/PWM, 127/512 and recall PASS
+44100 1x input peak step / steady 1.035 127 vs 512 identical PASS
+44100 1x gain peak step / steady 1.035 127 vs 512 identical PASS
+44100 4x input peak step / steady 1.036 127 vs 512 identical PASS
+44100 4x gain peak step / steady 1.036 127 vs 512 identical PASS
+48000 1x input peak step / steady 1.037 127 vs 512 identical PASS
+48000 1x gain peak step / steady 1.037 127 vs 512 identical PASS
+48000 4x input peak step / steady 1.034 127 vs 512 identical PASS
+48000 4x gain peak step / steady 1.034 127 vs 512 identical PASS
+96000 1x input peak step / steady 1.025 127 vs 512 identical PASS
+96000 1x gain peak step / steady 1.025 127 vs 512 identical PASS
+96000 4x input peak step / steady 1.023 127 vs 512 identical PASS
+96000 4x gain peak step / steady 1.023 127 vs 512 identical PASS
+Raw bias, polarity, saturation, stereo DC rejection and live coupling switches PASS
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

@@ -43,7 +43,7 @@ clang++ -std=c++20 -O1 -fsanitize=address,undefined tuning_test.cpp -o "$scratch
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined pulse_clock_test.cpp -o "$scratch/pulse_clock_test"
 "$scratch/pulse_clock_test" | tee evidence/pulse-clock.txt
 cmake --build build --config Release --target PluginCheck -j 6 >"$scratch/clock-compile.log" 2>&1
-for mode in sequence-seeds tuning mixer-dc midi-clock panel-cc programs midi-out clock-out; do
+for mode in sequence-seeds tuning waves mixer-dc midi-clock panel-cc programs midi-out clock-out; do
   build/PluginCheck_artefacts/Release/PluginCheck "$plugin" "$mode" | tee "$scratch/$mode.log"
 done
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" pulse-clock | tee "$scratch/pulse-clock.log"
@@ -89,6 +89,9 @@ cp "$scratch/voices.csv" evidence/voice-windows.csv
 cp build/mixer-sweep/software.csv evidence/mixer-sweep.csv
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined mixer_dc_test.cpp -o "$scratch/mixer_dc_test"
 "$scratch/mixer_dc_test" | tee "$scratch/mixer-dc-engine.log"
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined wave_patch_test.cpp -o "$scratch/wave_test"
+"$scratch/wave_test" | tee "$scratch/wave-engine.log"
+"$python" test_wave_host.py "$plugin" | tee "$scratch/wave-host.log"
 "$python" test_bias_host.py "$plugin" | tee "$scratch/mixer-dc-host.log"
 "$python" test_utility_audio.py "$plugin" | tee "$scratch/utility-audio.log"
 cp "$scratch/utility-audio.log" evidence/utility-audio.txt

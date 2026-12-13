@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.45.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.46.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -367,3 +367,21 @@ build/qa/venv/bin/python bias_beat.py "$plugin"
 [Results](../evidence/mixer-dc.txt) include both mixer tap channels and both stereo outputs at 44.1, 48 and 96 kHz. The host drives the first mixer input with ±0.75 through a utility and switches the coupling and transfer curve. Tap measurements invert the VST3 bus scaling of 0.25. The largest step on initial connection is reported separately from subsequent switches. Each half-second interval uses its last 50 ms to check DC rejection. The 127-frame host uses 4x utility processing and the 512-frame host uses 1x. Engine tests cover each rate at both quality settings.
 
 The harmonic check measures a 220 Hz sine through the asymmetric curve with a constant voltage patched to Noise. A separate routing test feeds the mixer back to Pitch 1 and measures Osc 1 through VCA 1. The Bias comparison uses bars three and four of Asymmetric 808 with half a second of pre-roll removed. It verifies identical 127- and 512-frame renders across state recall before matching loudness. The measurements validate software behavior. They do not determine the physical taper, voltage scale or clipping thresholds.
+
+## Oscillator wave outputs and utility modulation
+
+**Audio → Free-running wave outputs** bypasses the amp envelope on the optional Osc 1 + 2 and Osc 3 + 4 stereo buses. The odd oscillator is on the left. The even oscillator is on the right. Use a separate modulation destination and check the routing before enabling continuous audio. The switch starts off. Mixer levels do not control the buses. The internal wave signals already run before the amp envelope and remain independent of this switch. Host suspension can interrupt continuous output.
+
+The FM source and PWM source menus now offer Atten 1–3 and Route 1–3. Configure the selected row on CV. A row can feed multiple oscillator inputs alongside its existing audio and CV destinations. Patching Atten 1 to any oscillator breaks its default feed to Atten 2, even at zero modulation depth. Selecting an ordinary source in the Audio menu removes the utility connection. The host sees a separate utility selector per jack so existing source automation retains its original index range. A utility overrides the direct selector until the utility returns to Direct.
+
+The oscillator loop samples wave inputs from the preceding oversample, multiplies by the row gain and limits the result to ±1. Other signals use the current host frame. The CV page's 4x audio switch governs the eleven audio replacement destinations. FM and PWM run at the oscillator processing rate. FM removes sustained offsets. PWM passes offsets to Square and Pulse. Follow FM uses the signal before FM's low-frequency rejection. Extreme feedback and sidebands can alias.
+
+**Chime** uses Glass with Osc 2 as Attenuator 1 input, Filter env as Gain CV and Amount at zero. On Audio, choose Atten 1 for the first oscillator's FM source and set Linear FM to 800 Hz. Shorten the filter decay to shorten the metallic attack. [Download the preset pair](../build/Bentriarch-Chime.zip). Both presets replace the current sequence bank.
+
+```sh
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" waves
+build/qa/venv/bin/python test_wave_host.py "$plugin"
+build/qa/venv/bin/python wave_beat.py "$plugin"
+```
+
+Use the extracted VST3. The listening test also uses the packaged Glass preset and locally generated Atlanta stems. [Measurements](../evidence/wave-patch.txt) include oscillator octave order before, during and after a note, default gate closure, muted mixer isolation, six unity-route comparisons, feedback switching, state recall, matched loudness and blind playback checks. These compare software patches. No hardware recording is involved.

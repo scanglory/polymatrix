@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.45 · 2026-12-12
+# Bentriarch Sound Lab · PM0.46 · 2026-12-12
 
-## Bentriarch 0.45 · Apple Silicon · Pre-beta
+## Bentriarch 0.46 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[Chime beat](build/Chime-Beat.wav) · [Bells only](build/Chime-Bells.wav) · [Blind bell comparison](build/Chime-Bells-ABX.html) · [Two presets, MIDI and audio](build/Bentriarch-Chime.zip)
+
+**Chime** repeats Glass at 3.75 seconds with an envelope shaping the bell attack through linear FM. The Audio page now accepts any of the six CV rows as an FM or PWM source. **Free-running wave outputs** keeps the optional oscillator buses active after release while the host processes audio. Leave it off for the original envelope-shaped outputs. [Patching and tests](docs/TESTING.md#oscillator-wave-outputs-and-utility-modulation) · [Results](evidence/wave-patch.txt)
 
 [Bias beat](build/Bias-Beat.wav) · [808 solo](build/Bias-Bass.wav) · [Blind bass comparison](build/Bias-Bass-ABX.html) · [MIDI, preset and audio](build/Bentriarch-Bias.zip)
 
@@ -58,7 +62,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.45.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.46.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 
