@@ -23,17 +23,23 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def render(bundle, shape, rate, block=127, *, delay_settings=None):
+def render(bundle, shape, rate, block=127, *, delay_settings=None, fine_cents=None):
     settings = dict(wave=shape, voice_mode="Mono", osc_1_level=1., osc_2_level=0.,
                     osc_3_level=0., osc_4_level=0., wide_filter=True, cutoff=18000.,
                     key_tracking=0., spacing=0., resonance=0., amp_sustain=1.,
                     attack=2., release=2., drive=1., detune=0., delay=0., noise=0.)
     if delay_settings:
         settings.update(delay_settings)
+    if fine_cents is not None:
+        if not -100 <= fine_cents <= 100:
+            raise ValueError("Fine tune outside range")
+        settings["fine_tune"] = fine_cents
     plug = load_plugin(str(bundle.resolve()))
     for name, value in settings.items():
         # Rewriting the factory drive through host text rounds it away from unity.
-        if name != "drive":
+        if name == "fine_tune":
+            plug.parameters[name].raw_value = (value+100)/200
+        elif name != "drive":
             setattr(plug, name, value)
         actual = getattr(plug, name)
         if isinstance(value, bool):
@@ -64,6 +70,32 @@ def write24(path, data, rate):
         f.writeframes(pcm.view(np.uint8).reshape(-1,4)[:,:3].tobytes())
 
 
+def pitch_detail(segment, rate):
+    """Estimate A3 from phase advance in seven consecutive steady windows."""
+    # Use separate channel phases. Inverted stereo must not cancel the tone.
+    n = rate//10
+    center = segment[rate//5:rate//5+7*n].reshape(7,n,2)
+    window = np.hanning(n)
+    basis = window*np.exp((-2j*np.pi*220/rate)*np.arange(n))
+    z = np.einsum("wsc,s->wc",center,basis)
+    if np.min(abs(z)) < 1.e-5*window.sum():
+        raise ValueError("Unresolved A3 fundamental")
+    steps = z[1:]*z[:-1].conj()
+    hz = 220+np.angle(steps)*rate/(2*np.pi*n)
+    # A 100 ms hop wraps at +/-5 Hz. Confirm the absolute octave and
+    # frequency with an independent spectrum before accepting this estimate.
+    samples = center.reshape(-1,2)
+    spectrum = abs(np.fft.rfft(samples*np.hanning(len(samples))[:,None],n=rate,axis=0))
+    peak = 160 + np.argmax(spectrum[160:281],axis=0)
+    if np.max(abs(peak-hz.mean(axis=0))) > 1 or np.max(abs(hz-220)) > 4:
+        raise ValueError("Unstable A3 or wrong pitch")
+    cents = 1200*np.log2(hz/220)
+    return dict(pitch_hz=round(float(hz.mean()),5),
+                cents_from_a3=round(float(1200*np.log2(hz.mean()/220)),4),
+                pitch_span_cents=round(float(np.ptp(cents.mean(axis=1))),4),
+                channel_difference_cents=round(float(abs(np.diff(cents.mean(axis=0))[0])),4))
+
+
 def prepare(path):
     info = inspect(path)
     rate, data = load(path)
@@ -85,6 +117,7 @@ def prepare(path):
         segment = data[start:start+rate*3//2].copy()
         if np.min(np.std(segment,axis=0)) < .0001:
             raise ValueError("Missing stereo channel on a note")
+        row.update(pitch_detail(segment,rate))
         if rate != playback_rate:
             d=math.gcd(rate,playback_rate)
             segment=resample_poly(segment,playback_rate//d,rate//d,axis=0)

@@ -78,6 +78,7 @@ clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined delay_
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined bucket_test.cpp -o "$scratch/bucket-test"
 "$scratch/bucket-test" | tee "$scratch/bucket-engine.log"
 "$python" test_bucket_host.py "$plugin" | tee "$scratch/bucket-host.log"
+"$python" test_repeat_abx.py "$plugin" | tee "$scratch/repeat-reference.log"
 "$python" test_delay_reference.py "$plugin" | tee "$scratch/bucket-ref.log"
 "$python" test_delay_tap.py "$plugin" | tee "$scratch/delay-tap.log"
 "$python" test_delay_host.py "$plugin" | tee "$scratch/delay.log"

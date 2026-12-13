@@ -8,7 +8,7 @@
 | [Global settings](matriarch-globals.csv) | 41 available, 14 specific to hardware | Manual pp. 62–70. Each software setting has a counterpart. Defaults, routing and timing can differ. Some overlap with playing tasks. |
 | [Patch points](matriarch-jacks.csv) | 49 inputs, 33 outputs and eight mult sockets inventoried | Two four-socket mults combine and distribute the six utility rows. Physical voltage ranges are outside the plugin. |
 | Layout | Eight primary knobs, keyboard, ten pages in the expanded editor | The hardware presents modules and local sockets together. Recreating a cable path spans several pages here. |
-| Sound | Software controls and blind comparison tools | No matched physical reference. No sonic percentage. |
+| Sound | Software controls and [three-pass blind tests](TESTING.md#repeat-listening-test) | No matched physical reference. No sonic percentage. |
 | Host | [Mac validation](../evidence/clock-routes.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
 
 Run python3 audit_inventory.py to verify row counts and identifiers. Classifications are a manual review. Avoid adding overlapping tables together. For a broader percentage, map each distinct behavior once and verify range, default, disconnect and recall cases. Keep sound and usability evidence separate.

@@ -1,0 +1,40 @@
+b491ac29213f2e6152c9fd38e1f50ad35e50c5bed79b102dd1b3ec25c17a25a5  build/Repeat-055-final/Listen.zip
+66462d4c4f7974f35cc39e12c92bb2efff2e5466b030f32a3c1ec5165d559a28  build/Bentriarch-Reference.zip
+58187f7ed0374bf1388f29651558d4dd79b2d21f5b521b4a391dbaa20cd89a25  build/package.YYMrOe/extract/Bentriarch-0.55.0-Apple-Silicon/Bentriarch.vst3/Contents/MacOS/Bentriarch
+01.html PCM16 delta LU 0.01 true peaks [-16.41, -16.42]
+01.html PCM16 delta LU 0.0 true peaks [-16.41, -16.42]
+01.html PCM16 delta LU 0.01 true peaks [-16.41, -16.42]
+02.html PCM16 delta LU 0.0 true peaks [-16.41, -16.42]
+02.html PCM16 delta LU 0.0 true peaks [-16.41, -16.42]
+02.html PCM16 delta LU 0.0 true peaks [-16.41, -16.42]
+03.html PCM16 delta LU 0.0 true peaks [-16.41, -16.41]
+03.html PCM16 delta LU 0.0 true peaks [-16.41, -16.41]
+03.html PCM16 delta LU 0.01 true peaks [-16.41, -16.41]
+44100 Hz known phase offsets, inverted stereo and wrong pitch rejection PASS
+48000 Hz known phase offsets, inverted stereo and wrong pitch rejection PASS
+96000 Hz known phase offsets, inverted stereo and wrong pitch rejection PASS
+Neutral tuning omits redundant page, cross-pass gain changes and truncation rejected PASS
+48000 Saw VST3 software offsets (7.37, 7.04, 7.66) measured [7.3531, 7.0233, 7.6433] correction 7.37 held-out cents {'stock': -7.6434, 'tuned': -0.2902, 'initial': -0.3102}
+Three blind pages, synthetic score verification, incomplete and duplicate rejection PASS
+96000 Triangle VST3 software offsets (-5.25, -5.52, -5.12) measured [-5.2161, -5.4862, -5.0862] correction -5.25 held-out cents {'stock': 5.0861, 'tuned': -0.1299, 'initial': -0.1}
+Three blind pages, synthetic score verification, incomplete and duplicate rejection PASS
+Automated Chrome playback, 12 fixed A votes, exported score reproduced PASS
+All 13 possible scores and exact tail at 10 of 12 PASS
+Mismatched ID, unexpected order, missing trial, incomplete playback and invalid answer rejected PASS
+44100 Saw three notes, largest LU difference 0.0 fc16fcc0a3eccb59dc721420fe27c0b3eb0e1286ced507a99ecbc8e1ff9f68ff PASS
+44100 Square three notes, largest LU difference 0.01 92d9dda98f9d2ccb1317ed33872f740e7be2bdf94a19df05101106ab9dad3f75 PASS
+44100 Triangle three notes, largest LU difference 0.0 0ebbfa313fcc1b21d206089a4d6aaf268cfeac38104079f3793ff96507162d74 PASS
+44100 Pulse three notes, largest LU difference 0.0 d89f3b886822c35f98d36d9aefd36b3f6c798109acf6825b10c89d979e7f9c5e PASS
+48000 Saw three notes, largest LU difference 0.0 553aeffae5ecec77915cc5600ff6fdcd8dbc2fce5326be7e800e5cabc578a434 PASS
+48000 Square three notes, largest LU difference 0.01 9f1f48d7ac1d7c4433e36f5e63a24d84cd19517f5e012860886539258cb4e6c8 PASS
+48000 Triangle three notes, largest LU difference 0.0 38420c7a8e5f00b1c0ce3031bc367cbee9f4655c8e3d19fbc5116178f162478d PASS
+48000 Pulse three notes, largest LU difference 0.0 5e5413d9d28b5706c80252b65d80e351665bc3156baa2f367c6ae551ba60b7b9 PASS
+96000 Saw three notes, largest LU difference 0.01 833dacc73585d517c4d7640911b833db48ec048eb7691afdd3f98c420aa09e71 PASS
+96000 Square three notes, largest LU difference 0.01 1629020d75ae181fb160b47c14ffb295add1e25d05272e497b3a2735399085e9 PASS
+96000 Triangle three notes, largest LU difference 0.0 418095e4981e66fd8b718abd9472699481c6484df1c25ed639ceae7fa8f62c1d PASS
+96000 Pulse three notes, largest LU difference 0.0 f8cfecb33ee8c809dc211723dde27f3390f580defe2ffab74292bfde98b6b5e5 PASS
+Rejected missing PASS
+Rejected gain PASS
+Rejected timing PASS
+Rejected one channel PASS
+Rejected wrong pitch PASS

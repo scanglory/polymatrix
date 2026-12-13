@@ -497,3 +497,30 @@ build/qa/venv/bin/python delay_tap_beat.py /path/to/Bentriarch.vst3 --pulse
 ```
 
 The last command uses the extracted factory sounds beside the plug-in and the existing Atlanta stems in build/atlanta. [Results](../evidence/clock-routes.txt) are software checks only.
+
+## Repeat listening test
+
+The [software example](../build/Repeat-055-final/Listen.zip) uses a saw oscillator with deliberately different tuning on each pass. Extract the ZIP and open the three numbered HTML pages in order. Each contains 12 ABX trials. Save every result and keep the monitoring chain fixed. The files stay local. The [test log](../evidence/repeat-listening.txt) contains synthetic score checks only.
+
+For a physical test, use three-A3.mid from the [recording kit](../build/Bentriarch-Reference.zip). Capture three independent ten-second PCM24 stereo files with identical settings and one fixed input gain. Keep the full silence between notes. Use 48 or 96 kHz. Note firmware, warm-up, panel settings, cabling, clock and interface. Record the passes in order and use a new output directory for every test. Pick Saw, Square, Triangle or Pulse to match the patch.
+
+```sh
+python=build/qa/venv/bin/python
+plugin=build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3
+"$python" repeat_abx.py Saw-A.wav Saw-B.wav Saw-C.wav "$plugin" Saw build/Saw-session --origin hardware
+python3 score_repeat.py build/Saw-session /path/to/results/Bentriarch-*.json
+```
+
+Use --origin software when testing software renders. The origin is a declaration. The program cannot authenticate the recording chain. Only use authorized material. The listening ZIP embeds the recordings. Keep Private.json away from listeners until every page has a saved result. The scoring command accepts one complete set from a single listener, in any file order.
+
+- Pass A supplies the median pitch of three notes. The analyzer measures the phase of the A3 fundamental over seven 100 ms windows away from the attack and checks both channels against a separate spectrum. Each note includes pitch in cents, the within-note pitch span and channel disagreement.
+- A against B measures the audibility of differences between repeat recordings. Microphone or interface noise, phase and performance variation can all contribute. A high repeat score warrants checking the setup.
+- Pass C is reserved for comparison against the stock instrument and a fresh render with Fine Tune adjusted from A. The tool allows one refinement against A to handle small errors in the realized pitch. It omits the extra page if tuning needs no change or fails to improve the match to A. The recordings remain at their recorded pitch.
+- Each page uses one stereo gain per side across its three notes. The rendered pairs must be within 0.2 LU per note with at least 1 dB of true peak headroom. One test can still reveal noise, filtering or envelope differences. The pages appear in randomized order and each trial randomizes A/B and X.
+- The scorer verifies page hashes, audio IDs, playback counts and answers. It reports exact one-sided binomial probabilities and [Holm adjustments](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/p.adjust.html) across the complete set. Repeated attempts, additional patches and additional listeners fall outside that adjustment. Scores describe discrimination of these clips. They cannot establish a fidelity percentage or prove a preference.
+
+Rebuild the software example with the QA Python environment and a fresh output directory.
+
+```sh
+"$python" test_repeat_abx.py "$plugin" --out build/new-repeat-example
+```

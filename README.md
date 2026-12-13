@@ -4,6 +4,10 @@
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
 
+[Three-pass blind test](build/Repeat-055-final/Listen.zip) · [Recording kit](build/Bentriarch-Reference.zip) · [Method and scoring](docs/TESTING.md#repeat-listening-test)
+
+The listening example compares software takes and checks how much of a difference survives fine tuning. The hardware test uses three independent recordings and reserves the last pass for listening.
+
 [Lilt beat](build/Lilt-Beat.wav) · [Isolated arpeggio](build/Lilt-Arp.wav) · [Blind test](build/Lilt-Arp-ABX.html) · [MIDI, presets and audio](build/Bentriarch-Lilt.zip)
 
 **Lilt** switches from straight sixteenths to triplets at 3.75 seconds. Route 1 sends an auxiliary square wave to both Step clock and Delay sync. [Patch instructions](docs/TESTING.md#utility-clocks-and-gates) · [Results](evidence/clock-routes.txt)
