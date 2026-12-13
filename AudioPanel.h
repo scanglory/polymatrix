@@ -21,7 +21,7 @@ struct AudioPanel final : Component {
   State::ButtonAttachment freeLink;
   std::array<ComboBox, 12> choices;
   std::array<ComboBox, 4> pwm;
-  std::array<Slider, 16> knobs;
+  std::array<PanelDial, 16> knobs;
   std::vector<std::unique_ptr<SourceMenu>> patches;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
   std::vector<std::unique_ptr<State::SliderAttachment>> bindings;

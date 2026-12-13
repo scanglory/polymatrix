@@ -42,7 +42,7 @@ struct MixPanel final : Component {
   MixerModel::Curve displayedCurve() const {
     return {float(negative.getValue()),float(positive.getValue()),float(kneePoint.getValue())};
   }
-  std::array<Slider, 5> dials;
+  std::array<PanelDial, 5> dials;
   std::vector<std::unique_ptr<State::SliderAttachment>> links;
   std::atomic<float> *drive;
   float shown = 1;

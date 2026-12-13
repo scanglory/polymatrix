@@ -180,7 +180,7 @@ struct CVPanel final : Component {
   ComboBox pulseMode, mirror, channel;
   std::array<ComboBox, 6> audio;
   std::array<ComboBox, 14> menus;
-  std::array<Slider, 6> amount;
+  std::array<PanelDial, 6> amount;
   std::array<ComboBox, 16> signal;
   TextButton page{"More routes"}, quality{"4x audio"};
   TextButton cutoffLink{"Link cutoff CV"};

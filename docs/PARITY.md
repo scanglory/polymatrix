@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.60.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.61.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -18,6 +18,8 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 [Trill](TRILL.md) tests the held-chord example from manual section 4.5. The [VST3 measurements](../evidence/trill.txt) track MIDI 54, 57 and 61 relative to their initial levels at six points in the phrase. After two voices are stolen and the upper notes lift, Reset retains only 61. Reset + recall restores all three. Hardware comparison remains open.
 
 ## Findings and fixes
+
+- **Panels and cable movement, 0.61.** Graphite and colour-coded finishes use the same parameters. Existing modulation cables can move to a new destination in one drag. This affects the 6 by 12 Patch matrix. Other routing pages still use selectors. [Checks](../evidence/panel-motion.txt) cover the editor and software playback. The task count and physical sound comparison remain open.
 
 - **Filter switching, 0.60.** Both VCF taps follow the six-millisecond fade. An explicit VCF 1 to VCF 2 cable keeps each topology's own signal during the transition. [Regression results](../evidence/filter-switch.txt) cover all six directions with both normal and explicit wiring in the engine. The VST3 check switches stereo to series with both VCAs patched. It measures the first sample against uninterrupted playback. This improves continuity without changing the task count.
 

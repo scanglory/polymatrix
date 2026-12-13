@@ -32,7 +32,7 @@ struct ModPanel final : Component {
   ComboBox bend, response;
   ToggleButton polarity{"Unipolar square"}, extended{"CV up to 620 Hz"};
   State::ButtonAttachment polarityLink, extendedLink;
-  std::array<Slider, 9> dials;
+  std::array<PanelDial, 9> dials;
   std::array<ComboBox, 5> menus;
   std::vector<std::unique_ptr<State::SliderAttachment>> sliders;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;

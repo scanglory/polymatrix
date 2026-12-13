@@ -1,4 +1,7 @@
+Eight rotary controls, arrow steps, fixed caps and 2x index travel PASS
+Panel colours, editor reopen and byte-identical patch state PASS
 Native editor expansion and 72 zero-depth defaults PASS
+Cable drag, negative depth, moving hit test, settling, undo/redo, cancel and fan-in PASS
 21 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
 Both envelope menus, three routes and attenuator restore PASS
 Utility clock menus, 30 routes, direct restore and tap priority PASS
@@ -15,7 +18,7 @@ Clock menu, 14 PPQN choices, external rate and return to internal PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.60.0
+Found Bentriarch 0.61.0
 Endpoint peak error 1.04308e-07
 Endpoint peak error 1.19209e-07
 Endpoint peak error 0

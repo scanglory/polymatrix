@@ -1,0 +1,13 @@
+932c7103e57639863ed44c220d25161e611c568c6ff2c637ac40a9d931924bbd
+Eight rotary controls, arrow steps, fixed caps and 2x index travel PASS
+Panel colours, editor reopen and byte-identical patch state PASS
+Native editor expansion and 72 zero-depth defaults PASS
+Cable drag, negative depth, moving hit test, settling, undo/redo, cancel and fan-in PASS
+0.60 and 0.61 factory comparison
+After Hours 808 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+Dusk 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+Glass 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+Night Shift pluck 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+Steinberg validator and pluginval level 10
+Result: 47 tests passed, 0 tests failed
+SUCCESS

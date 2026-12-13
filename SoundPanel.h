@@ -2,7 +2,7 @@
 // Included in the instrument namespace after its parameter definitions.
 struct SoundPanel final : Component {
   std::array<ComboBox, 8> choices;
-  std::array<Slider, 18> knobs;
+  std::array<PanelDial, 18> knobs;
   std::array<TextButton, 4> syncButtons;
   std::array<std::unique_ptr<State::ButtonAttachment>, 4> syncBindings;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> menus;
@@ -47,7 +47,8 @@ struct SoundPanel final : Component {
       k.setTitle(state.getParameter(id)->getName(64));
       k.setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
       k.setColour(Slider::textBoxOutlineColourId, Colours::transparentBlack);
-      k.setColour(Slider::textBoxBackgroundColourId, Colour(0xff171b20));
+      k.setColour(Slider::textBoxBackgroundColourId,
+                  index < 8 ? Colours::transparentBlack : Colour(0xff171b20));
       k.setTextBoxStyle(Slider::TextBoxBelow, false, 68, 18);
       k.setColour(Slider::rotarySliderFillColourId, tint);
       dials.push_back(std::make_unique<State::SliderAttachment>(state, id, k));
@@ -112,28 +113,24 @@ struct SoundPanel final : Component {
       g.setFont(FontOptions(14, Font::bold));
       g.drawText(text, x, y, w, 20, Justification::centred);
     };
-    for (auto box : {Rectangle<float>(0, 0, 454, 286),
-                     Rectangle<float>(462, 0, 478, 286)}) {
-      g.setGradientFill(ColourGradient(Colour(0xff343a42), 0, 0,
-                                       Colour(0xff1b1f25), 0, 286, false));
-      g.fillRoundedRectangle(box, 8);
-      g.setColour(Colours::white.withAlpha(.17f));
-      g.drawRoundedRectangle(box.reduced(.5f), 8, 1);
-    }
-    label("Sync", coral, 373, 6, 78);
-    label("Osc", ink, 2, 6, 33);
-    label("Waveform", ink, 36, 6, 102);
-    label("Range", ink, 143, 6, 83);
-    label("Tune", violet, 227, 6, 73);
-    label("Level", gold, 300, 6, 73);
+    const bool light = knobs[0].lightPlate;
+    const Colour lettering = light ? printInk : ink;
+    modulePlate(g, {0, 0, 454, 286}, light ? skyPlate : printInk);
+    modulePlate(g, {462, 0, 478, 286}, printInk);
+    label("SYNC", lettering, 373, 6, 78);
+    label("OSC", lettering, 2, 6, 33);
+    label("WAVEFORM", lettering, 36, 6, 102);
+    label("RANGE", lettering, 143, 6, 83);
+    label("TUNE", lettering, 227, 6, 73);
+    label("LEVEL", lettering, 300, 6, 73);
     for (int i = 0; i < 4; ++i) {
-      label(String(i + 1), ink, 2, 49 + i * 63, 33);
-      g.setColour(base);
+      label(String(i + 1), lettering, 2, 49 + i * 63, 33);
+      g.setColour(lettering.withAlpha(.48f));
       g.drawHorizontalLine(28 + i * 63, 9, 445);
     }
     label("FILTER ENVELOPE", mint, 468, 4, 370);
     label("AMPLIFIER ENVELOPE", gold, 468, 143, 370);
-    g.setColour(base);
+    g.setColour(ink.withAlpha(.35f));
     g.drawHorizontalLine(141, 470, 931);
     g.drawVerticalLine(840, 10, 276);
     const char *titles[] = {"Attack", "Decay", "Sustain", "Release", "Amount",

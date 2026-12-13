@@ -22,6 +22,7 @@ void check(bool pass, const char *label) {
 #include "TuningCheck.h"
 #include "PanelCheck.h"
 #include "TrapCheck.h"
+void checkCableMove(bool);
 void checkSequenceEditor();
 void tuningSeed(AudioPluginFormatManager &, const PluginDescription &);
 void sequenceSeeds(AudioPluginFormatManager &, const PluginDescription &);
@@ -35,7 +36,40 @@ int main(int argc, char **argv) try {
     std::unique_ptr<AudioProcessor> native(createPluginFilter());
     std::unique_ptr<AudioProcessorEditor> editor(
         native->createEditorIfNeeded());
-    auto toggle = [&](String name) {
+    int dialCount = 0;
+    for (auto* child : editor->getChildren()) {
+      auto* knob = dynamic_cast<Slider*>(child);
+      if (!knob || !knob->isRotary())
+        continue;
+      ++dialCount;
+      check(child->getWantsKeyboardFocus(), "dial keyboard navigation");
+      const auto initial = knob->getValue();
+      knob->setValue(knob->getMinimum(), sendNotificationSync);
+      auto capture = [&] {
+        return child->createComponentSnapshot(child->getLocalBounds(), true, 2.f);
+      };
+      auto low = capture();
+      check(child->keyPressed(KeyPress(KeyPress::upKey)) &&
+            knob->getValue() > knob->getMinimum(), "dial keyboard increment");
+      check(child->keyPressed(KeyPress(KeyPress::downKey)) &&
+            std::abs(knob->getValue()-knob->getMinimum()) < .0001, "dial keyboard decrement");
+      knob->setValue(knob->getMaximum(), sendNotificationSync);
+      auto high = capture();
+      int moved = 0, metal = 0;
+      // Exclude the value label. The cap stays illuminated as the index moves.
+      for (int y = 0; y < 180; ++y)
+        for (int x = 0; x < low.getWidth(); ++x) {
+          const Colour a = low.getPixelAt(x,y), b = high.getPixelAt(x,y);
+          moved += a != b;
+          if (std::abs(x-116)<17 && std::abs(y-90)<17)
+            metal += a == b && a.getAlpha()>240 && a.getRed()>110;
+        }
+      check(moved>100 && metal>850, "painted dial travel and fixed metal cap");
+      knob->setValue(initial, sendNotificationSync);
+    }
+    check(dialCount == 8, "eight main dials");
+    std::cout << "Eight rotary controls, arrow steps, fixed caps and 2x index travel PASS" << std::endl;
+    auto toggle = [&](String name, String prefix = {}) {
       for (auto *child : editor->getChildren())
         if (auto *button = dynamic_cast<TextButton *>(child);
             button && button->getButtonText() == name) {
@@ -44,7 +78,7 @@ int main(int argc, char **argv) try {
           auto image =
               editor->createComponentSnapshot(editor->getLocalBounds());
           auto file = File::getCurrentWorkingDirectory().getChildFile(
-              "build/" + name.replaceCharacter('/', '_') + ".png");
+              "build/" + prefix + name.replaceCharacter('/', '_') + ".png");
           auto stream = file.createOutputStream();
           check(stream != nullptr, "snapshot file");
           stream->setPosition(0);
@@ -89,9 +123,40 @@ int main(int argc, char **argv) try {
         v->setValueNotifyingHost(id == "patch_1_7" ? .30f : .72f);
     }
     toggle("Patch");
+    auto findSwitch = [&]() -> TextButton* {
+      for (auto* child : editor->getChildren())
+        if (auto* button = dynamic_cast<TextButton*>(child);
+            button && button->getButtonText() == "Panel colours")
+          return button;
+      throw std::runtime_error("missing finish selector");
+    };
+    MemoryBlock before, after;
+    native->getStateInformation(before);
+    check(!findSwitch()->getToggleState(), "default graphite");
+    findSwitch()->setToggleState(true, sendNotificationSync);
+    toggle("Sound", "Colour-");
+    auto image = editor->createComponentSnapshot(editor->getLocalBounds());
+    check(image.getPixelAt(30, 156).getGreen() > 135 &&
+          image.getPixelAt(25, 320).getBlue() > 160, "coloured filter and oscillator panels");
+    toggle("Arp", "Colour-");
+    toggle("Patch", "Colour-");
+    native->getStateInformation(after);
+    check(before == after, "finish changed sound state");
+    native->editorBeingDeleted(editor.get());
+    editor.reset();
+    editor.reset(native->createEditorIfNeeded());
+    check(findSwitch()->getToggleState(), "finish lost on editor reopen");
+    findSwitch()->setToggleState(false, sendNotificationSync);
+    check(editor->createComponentSnapshot(editor->getLocalBounds())
+              .getPixelAt(30, 156).getGreen() < 65, "graphite restore");
+    std::cout << "Panel colours, editor reopen and byte-identical patch state PASS" << std::endl;
+    native->editorBeingDeleted(editor.get());
     std::cout << "Native editor expansion and 72 zero-depth defaults PASS"
               << std::endl;
   }
+  const bool cableFrames = argc == 3 && String(argv[2]) == "cable-frames";
+  checkCableMove(cableFrames);
+  if (cableFrames) return 0;
   checkSoundStrip();
   std::cout << std::size(Factory::bank)
             << " factory entries, A/B project recall, held 808 tone sweep "
@@ -1074,6 +1139,7 @@ int main(int argc, char **argv) try {
     std::cout << rate << " Hz PASS including Ember recall, " << saved.getSize()
               << " state bytes, " << editor->getWidth() << "x"
               << editor->getHeight() << " editor" << std::endl;
+    first->editorBeingDeleted(editor.get());
     editor.reset();
     for (auto *p : {first.get(), second.get(), third.get()})
       p->releaseResources();

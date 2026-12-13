@@ -1,4 +1,5 @@
 #pragma once
+#include <InstrumentArt.h>
 #include <juce_audio_utils/juce_audio_utils.h>
 namespace {
 using namespace juce;
@@ -12,7 +13,57 @@ inline void faceplate(Graphics &g, Rectangle<float> r) {
   g.setColour(Colours::white.withAlpha(.18f));
   g.drawRoundedRectangle(r.reduced(.5f), 9, 1);
 }
+const Colour printInk(0xff111416), skyPlate(0xff94d3e5), leafPlate(0xff88cb79),
+    sunPlate(0xffede579), redPlate(0xfff08269);
+inline void modulePlate(Graphics &g, Rectangle<float> r, Colour finish) {
+  g.setGradientFill(ColourGradient(finish.brighter(.06f), r.getX(), r.getY(),
+                                   finish.darker(.14f), r.getRight(), r.getBottom(), false));
+  g.fillRoundedRectangle(r, 4);
+  g.setColour(Colours::white.withAlpha(.35f));
+  g.drawRoundedRectangle(r.reduced(.65f), 4, 1.3f);
+}
+struct PanelDial final : Slider {
+  bool lightPlate = false;
+  void onLightPlate(bool light) {
+    lightPlate = light;
+    setColour(textBoxTextColourId, light ? printInk : ink);
+  }
+  PanelDial() {
+    setWantsKeyboardFocus(true);
+    setMouseClickGrabsKeyboardFocus(false);
+  }
+  void focusGained(FocusChangeType cause) override {
+    Slider::focusGained(cause);
+    repaint();
+  }
+  void focusLost(FocusChangeType cause) override {
+    Slider::focusLost(cause);
+    repaint();
+  }
+};
+struct PlateSwitch final : TextButton {
+  PlateSwitch() : TextButton("Panel colours") {
+    setTitle("Colour-coded panels");
+    setTooltip("Switch between graphite and colour-coded panels");
+    setClickingTogglesState(true);
+  }
+  void paintButton(Graphics &g, bool hover, bool down) override {
+    auto r = getLocalBounds().toFloat().reduced(1);
+    g.setColour(hover || down ? panel.brighter(.22f) : printInk);
+    g.fillRoundedRectangle(r, 5);
+    g.setColour(hasKeyboardFocus(true) ? ink : Colour(0xff64686c));
+    g.drawRoundedRectangle(r, 5, 1);
+    const Colour swatches[]{skyPlate, leafPlate, redPlate};
+    for (int i = 0; i < 3; ++i) {
+      g.setColour(getToggleState() ? ink.withAlpha(.42f + .26f*i) : swatches[i]);
+      g.fillRoundedRectangle(7.f + i * 7, 8, 5, 18, 1);
+    }
+  }
+};
 struct Skin final : LookAndFeel_V4 {
+  bool graphite = false;
+  const Image dial = ImageCache::getFromMemory(InstrumentArt::Dial_png,
+                                                InstrumentArt::Dial_pngSize);
   Skin() {
     setColour(ComboBox::backgroundColourId, base);
     setColour(ComboBox::outlineColourId, Colour(0xff50555e));
@@ -43,18 +94,18 @@ struct Skin final : LookAndFeel_V4 {
                             bool down) override {
     bool active = b.getToggleState();
     auto box = b.getLocalBounds().toFloat().reduced(.7f);
-    g.setColour(active  ? gold
+    g.setColour(active  ? (graphite ? Colour(0xffb62923) : gold)
                 : down  ? base
                 : hover ? Colour(0xff404752)
                         : Colour(0xff31363f));
     g.fillRoundedRectangle(box, 5);
     g.setColour(b.hasKeyboardFocus(true) ? ink
-                : active                 ? gold
+                : active                 ? (graphite ? Colour(0xffff7360) : gold)
                                          : Colour(0xff535a64));
     g.drawRoundedRectangle(box, 5, 1);
   }
   void drawButtonText(Graphics &g, TextButton &b, bool, bool) override {
-    g.setColour((b.getToggleState() ? base : ink)
+    g.setColour((b.getToggleState() && !graphite ? base : ink)
                     .withAlpha(b.isEnabled() ? 1.f : .44f));
     g.setFont(FontOptions(14, Font::bold));
     g.drawText(b.getButtonText(), b.getLocalBounds(), Justification::centred);
@@ -101,35 +152,38 @@ struct Skin final : LookAndFeel_V4 {
       return Rectangle<float>(radius * r * 2, radius * r * 2)
           .withCentre(center);
     };
-    for (int i = 0; i <= 30; i++) {
-      float a = start + (end - start) * i / 30;
-      bool major = i % 5 == 0;
-      g.setColour(a <= angle ? accent : Colour(0xff686e75));
-      g.drawLine({point(major ? .88f : .94f, a), point(1.f, a)},
-                 major ? 2.f : 1.f);
+    auto *dialControl = dynamic_cast<PanelDial*>(&s);
+    const bool light = dialControl && dialControl->lightPlate;
+    const bool compact = radius < 26;
+    const int divisions = compact ? 12 : 30;
+    for (int i = 0; i <= divisions; i++) {
+      float a = start + (end - start) * i / divisions;
+      bool major = i % (divisions / 6) == 0;
+      g.setColour(light ? printInk.withAlpha(major || a <= angle ? 1.f : .60f)
+                        : a <= angle ? accent.brighter(.18f) : Colour(0xff929598));
+      g.drawLine({point(major ? .85f : .93f, a), point(1.f, a)},
+                 major ? (compact ? 1.35f : 2.f) : 1.f);
     }
-    auto rect = ring(.74f);
-    g.setColour(Colours::black.withAlpha(.35f));
-    g.fillEllipse(ring(.8f).translated(0, 3));
-    g.setColour(Colour(0xff0b0e11));
-    g.fillEllipse(ring(.8f));
-    for (int i = 0; i < 60; i++) {
-      float a = i * MathConstants<float>::twoPi / 60;
-      g.setColour(Colour(0xff3e444b));
-      g.drawLine({point(.71f, a), point(.775f, a)}, 1.4f);
+    for (int i = 3; i > 0; --i) {
+      g.setColour(Colours::black.withAlpha(.22f));
+      g.fillEllipse(ring(.78f + i * .012f).translated(.5f, radius * i * .034f));
     }
-    g.setGradientFill(ColourGradient(
-        Colour(0xff747b82), rect.getX(), rect.getY(), Colour(0xff15181d),
-        rect.getCentreX(), rect.getBottom(), false));
-    g.fillEllipse(rect);
-    g.setGradientFill(ColourGradient(Colour(0xff41474f), 0, rect.getY(),
-                                     Colour(0xff1d2026), 0, rect.getBottom(),
-                                     false));
-    g.fillEllipse(ring(.663f));
-    g.setColour(s.hasKeyboardFocus(true) ? ink : accent);
-    g.drawLine({point(.29f, angle), point(.736f, angle)}, 3.4f);
-    if (s.hasKeyboardFocus(true))
-      g.drawEllipse(ring(.836f), 1);
+    // The reflected light stays fixed while the painted index tracks the
+    // host's continuous angle, including fine drag and automation.
+    g.setImageResamplingQuality(Graphics::highResamplingQuality);
+    g.setOpacity(1.f);
+    g.drawImage(dial, ring(.805f));
+    const float width = std::clamp(radius * .087f, 2.f, 4.f);
+    const Line<float> index(point(compact ? .32f : .43f, angle),
+                            point(.765f, angle));
+    g.setColour(Colour(0xff151313));
+    g.drawLine(index, width + 1.3f);
+    g.setColour(light || s.hasKeyboardFocus(true) ? ink : accent.brighter(.48f));
+    g.drawLine(index, width);
+    if (s.hasKeyboardFocus(true)) {
+      g.setColour(light ? printInk : ink);
+      g.drawEllipse(ring(.84f), 2.f);
+    }
   }
 };
 struct Keys final : MidiKeyboardComponent {

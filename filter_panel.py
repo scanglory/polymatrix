@@ -1,4 +1,5 @@
 """Original rack face study. Run Blender in background with -P filter_panel.py."""
+import sys
 import bpy as b
 from math import sin,cos,radians,pi
 from pathlib import Path
@@ -81,6 +82,7 @@ for x,label,angle in zip((-5.05,-1.7,1.7,5.05),('CUTOFF','SPACING','RESONANCE 1'
         big=i%5==0
         r=1.08 if big else 1.125
         box(x+r*sin(a),y+r*cos(a),.008,.032 if big else .014,.19 if big else .1,.008,ink,a)
+    before=set(s.objects)
     disk(x,y,.085,.90,.154,black,.044)
     disk(x,y,.245,.798,.23,black,.04)
     disk(x,y,.51,.69,.55,black,.062)
@@ -92,17 +94,22 @@ for x,label,angle in zip((-5.05,-1.7,1.7,5.05),('CUTOFF','SPACING','RESONANCE 1'
     for i in range(6):
         b.ops.mesh.primitive_torus_add(major_radius=.18+.059*i,minor_radius=.0025,location=(x,y,.844))
         finish(silver)
+    if x==-1.7:
+        dial=set(s.objects)-before
     a=radians(angle)
     box(x+.607*sin(a),y+.607*cos(a),.793,.065,.205,.018,orange,a,.008)
 
 for i,label in enumerate(('VCF 1 IN','VCF 2 IN','CUTOFF 1','CUTOFF 2','ENV AMT','VCF 1 OUT','VCF 2 OUT')):
     x,y=(i-3)*1.94,-1.86
     text(x,-2.46,label,.19)
+    before=set(s.objects)
     disk(x,y,.043,.39,.071,black)
     disk(x,y,.116,.35,.11,silver,.022,6)
     disk(x,y,.192,.248,.09,gold)
     disk(x,y,.238,.211,.022,black)
     disk(x,y,.251,.156,.009,hole,.002)
+    if i==1:
+        socket=set(s.objects)-before
     if i==2:
         disk(x,y,.39,.207,.26,silver)
         disk(x,y,.67,.219,.35,black,.04)
@@ -134,6 +141,30 @@ s.camera=b.context.object
 s.camera.rotation_euler=(-s.camera.location).to_track_quat('-Z','Y').to_euler()
 s.camera.data.type='ORTHO'
 s.camera.data.ortho_scale=15.1
-s.render.filepath=str(out/'Bentriarch-Panel.png')
-b.ops.wm.save_as_mainfile(filepath=str(out/'Bentriarch-Panel.blend'))
-b.ops.render.render(write_still=True)
+if '--controls' in sys.argv:
+    # Fixed lighting. JUCE draws the continuously moving indicator separately.
+    # A narrow reflection defines the turned nickel at small display sizes.
+    b.ops.object.light_add(type='AREA',location=(-2.35,1.05,4.8))
+    strip=b.context.object.data
+    strip.shape='RECTANGLE'
+    strip.size=.78
+    strip.size_y=4.6
+    strip.energy=90
+    b.context.object.rotation_euler.z=-.53
+    s.render.film_transparent=True
+    s.cycles.samples=48
+    for name,parts,x,y,span,size in [('Dial',dial,-1.7,.27,1.84,256),
+                                     ('Socket',socket,-3.88,-1.86,.80,128)]:
+        for obj in s.objects:
+            if obj.type in ('MESH','FONT','CURVE'):
+                obj.hide_render=obj not in parts
+        s.camera.location=(x,y,25)
+        s.camera.rotation_euler=(0,0,0)
+        s.camera.data.ortho_scale=span
+        s.render.resolution_x=s.render.resolution_y=size
+        s.render.filepath=str(Path('artwork',name+'.png').resolve())
+        b.ops.render.render(write_still=True)
+else:
+    s.render.filepath=str(out/'Bentriarch-Panel.png')
+    b.ops.wm.save_as_mainfile(filepath=str(out/'Bentriarch-Panel.blend'))
+    b.ops.render.render(write_still=True)

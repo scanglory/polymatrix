@@ -347,6 +347,7 @@ State::ParameterLayout parameters() {
 #include "TonePair.h"
 class Instrument final : public AudioProcessor {
 public:
+  bool colourPanels = false; // Per editor instance, independent of preset state.
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
   std::atomic<float> *delayTapActive = state.getRawParameterValue("delayTapActive");
@@ -1136,6 +1137,7 @@ struct Editor final : AudioProcessorEditor,
                       private Timer {
   Instrument &synth;
   Skin skin;
+  PlateSwitch plateSwitch;
   PatchPanel bay;
   SoundStrip strip;
   TextButton studio{"Patch"}, sound{"Sound"}, flow{"Flow"}, modButton{"Mod"},
@@ -1152,7 +1154,7 @@ struct Editor final : AudioProcessorEditor,
   SoundPanel controls;
   MidiKeyboardState state;
   Keys keys{state};
-  std::array<Slider, 8> knobs;
+  std::array<PanelDial, 8> knobs;
   ComboBox wave, voices;
   ToggleButton ember{"Ember"};
   std::unique_ptr<State::ButtonAttachment> emberBind;
@@ -1249,6 +1251,7 @@ struct Editor final : AudioProcessorEditor,
       auto &k = knobs[i];
       addAndMakeVisible(k);
       k.setTitle(names[i]);
+
       k.setName(names[i]);
       k.setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
       k.setTextBoxStyle(Slider::TextBoxBelow, true, 104, 22);
@@ -1273,8 +1276,25 @@ struct Editor final : AudioProcessorEditor,
       };
       k.updateText();
     }
+    addAndMakeVisible(plateSwitch);
+    plateSwitch.setToggleState(synth.colourPanels, dontSendNotification);
+    plateSwitch.onClick = [this] { updatePlates(); };
+    updatePlates();
     setSize(960, 450);
     startTimerHz(30);
+  }
+  void updatePlates() {
+    const bool colour = plateSwitch.getToggleState();
+    synth.colourPanels = colour;
+    skin.graphite = !colour;
+    for (int i = 0; i < 8; ++i) {
+      knobs[i].onLightPlate(colour && (i < 3 || i >= 6));
+      controls.knobs[i].onLightPlate(colour);
+    }
+    for (auto* k : {&arpPanel.speed, &arpPanel.gate, &arpPanel.swing})
+      k->onLightPlate(colour);
+    bay.colourRail = colour;
+    repaint();
   }
   ~Editor() override {
     stopTimer();
@@ -1358,6 +1378,7 @@ struct Editor final : AudioProcessorEditor,
       tabX += width + 2;
     }
     ember.setBounds(394, 16, 76, 34);
+    plateSwitch.setBounds(139, 16, 34, 34);
     wave.setBounds(180, 16, 95, 34);
     voices.setBounds(279, 16, 112, 34);
     for (int i = 0; i < 8; ++i)
@@ -1367,16 +1388,18 @@ struct Editor final : AudioProcessorEditor,
   }
   void paint(Graphics &g) override {
     g.fillAll(base);
-    faceplate(g, {10, 106, 940, 162});
-    g.setColour(gold);
-    g.fillRoundedRectangle(20, 17, 5, 31, 2);
+    modulePlate(g, {10, 106, 354, 162}, synth.colourPanels ? leafPlate : printInk);
+    modulePlate(g, {370, 106, 110, 162}, printInk);
+    modulePlate(g, {486, 106, 226, 162}, printInk);
+    modulePlate(g, {718, 106, 232, 162}, synth.colourPanels ? redPlate : printInk);
+
     g.setColour(ink);
-    g.setFont(FontOptions(29, Font::bold));
-    g.drawText("Bentriarch", 38, 8, 210, 48, Justification::centredLeft);
+    g.setFont(FontOptions(25, Font::bold));
+    g.drawFittedText("Bentriarch", 12, 8, 121, 48, Justification::centredLeft, 1);
     g.setFont(FontOptions(15, Font::bold));
     for (int i = 0; i < 8; ++i) {
-      g.setColour(knobs[i].findColour(Slider::rotarySliderFillColourId));
-      g.drawText(names[i], 16 + i * 116, 118, 116, 26, Justification::centred);
+      g.setColour(knobs[i].lightPlate ? printInk : ink);
+      g.drawText(String(names[i]).toUpperCase(), 16 + i * 116, 118, 116, 26, Justification::centred);
     }
     g.setColour(ink);
 
@@ -1392,6 +1415,7 @@ AudioProcessorEditor *Instrument::createEditor() { return new Editor(*this); }
 AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new Instrument(); }
 
 #if JUCE_PLUGINHOST_VST3
+#include "CableCheck.h"
 #include "RackCheck.h"
 #include "SequenceCheck.h"
 #endif

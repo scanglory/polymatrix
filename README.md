@@ -1,6 +1,12 @@
-# Bentriarch Sound Lab · PM0.60 · 2026-12-12
+# Bentriarch Sound Lab · PM0.61 · 2026-12-12
 
-## Bentriarch 0.60 · Apple Silicon · Pre-beta
+## Bentriarch 0.61 · Apple Silicon · Pre-beta
+
+[Graphite](build/Sound.png) · [Colour panels](build/Colour-Sound.png) · [Patch bay](build/Patch.png) · [Watch a cable move](build/Bentriarch-Cable.mp4)
+
+In **Patch**, drag a lower plug to a new destination. The old route stays active while you drag. Release to move its signed depth and let the cable settle. Undo moves it back. Select the source first when several cables share the same socket. To adjust depth, drag the middle of the lead.
+
+Click the three bars beside Bentriarch for colour-coded panels. The finish lasts for the lifetime of the instrument instance. The eight main dials accept arrow keys when focused. [Editor tests](docs/TESTING.md#panel-and-cable-tests) cover both finishes and signed plug moves.
 
 [0.60 filter switching](evidence/filter-switch.txt) extends the six-millisecond fade to the individual filter outputs, including cables to the VCAs and delay.
 
@@ -128,7 +134,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.60.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.61.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

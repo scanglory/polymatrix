@@ -6,7 +6,7 @@ StringArray anchorOptions() {
   return opts;
 }
 struct RackPanel final : Component {
-  std::array<Slider, 16> knobs;
+  std::array<PanelDial, 16> knobs;
   ToggleButton power{"Rack on"}, deep{"Deep Tone"}, mixer{"Morph mixer"};
   State::ButtonAttachment deepLink, mixerLink;
   State::ButtonAttachment on;

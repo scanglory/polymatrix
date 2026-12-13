@@ -18,7 +18,7 @@ struct ArpPanel final : Component {
   SequenceBank &bank;
   ToggleButton hold{"Hold"}, repeat{"Repeat ends"};
   TextButton tap{"Tap"}, host{"Host"};
-  Slider swing;
+  PanelDial swing;
   std::unique_ptr<State::ButtonAttachment> holdBind, repeatBind;
   std::unique_ptr<State::SliderAttachment> swingBind;
   RangedAudioParameter *tapParam = nullptr;
@@ -62,7 +62,7 @@ struct ArpPanel final : Component {
   int slot = -1, page = 0, n = 0, head = -1;
   ToggleButton on{"Run"};
   std::array<ComboBox, 3> menus;
-  Slider speed, gate;
+  PanelDial speed, gate;
   std::unique_ptr<State::ButtonAttachment> enable;
   std::array<std::unique_ptr<State::ComboBoxAttachment>, 3> choices;
   std::unique_ptr<State::SliderAttachment> rateBind, gateBind;
@@ -296,6 +296,8 @@ struct ArpPanel final : Component {
   }
   void paint(Graphics &g) override {
     faceplate(g, {0, 0, 940, 286});
+    const Colour legend = speed.lightPlate ? printInk : ink;
+    modulePlate(g, {5, 105, 302, 132}, speed.lightPlate ? sunPlate : printInk);
     auto label = [&](String t, int x, int y, int w, Colour c) {
       g.setColour(c);
       g.setFont(FontOptions(15, Font::bold));
@@ -305,16 +307,16 @@ struct ArpPanel final : Component {
     for (int i = 0; i < 3; i++)
       label(i == 1 && slot >= 0 ? String("Ratchet") : arpMenus[i].name,
             298 + i * 198, 4, 182, ink);
-    label("Rate", 10, 107, 96, gold);
-    label("Gate", 108, 107, 96, gold);
-    label("Swing", 206, 107, 96, gold);
+    label("Rate", 10, 107, 96, legend);
+    label("Gate", 108, 107, 96, legend);
+    label("Swing", 206, 107, 96, legend);
     label(following ? (hz == 0 ? "Waiting for clock" : "External clock")
           : speed.isVisible()  ? "Free rate"
           : shownTempo >= 30 ? String(shownTempo, 1) + " BPM"
                              : "Host tempo",
           84, 249, 134, mint);
     if (!speed.isVisible())
-      label(following && hz == 0 ? String("—") : String(hz, 2) + " Hz", 10, 163, 96, ink);
+      label(following && hz == 0 ? String("—") : String(hz, 2) + " Hz", 10, 163, 96, legend);
     if (slot >= 0) {
       if (playing >= 0 && playing != slot && queue.getToggleState())
         label("Playing " + String(playing + 1) + " / Next " + String(slot + 1),

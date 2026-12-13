@@ -17,7 +17,7 @@ struct Surface final : Component,
   Keys keys{state};
   ComboBox presets, wave, voices, input;
   TextButton save{"Save copy"}, panic{"All notes off"};
-  std::array<Slider, 8> knobs;
+  std::array<PanelDial, 8> knobs;
   const std::array<int, 8> cc{74, 71, 16, 73, 72, 1, 91, 21};
   const std::array<String, 8> names{"Cutoff", "Resonance", "Spacing",
                                     "Attack", "Release",   "Mod wheel",
@@ -319,7 +319,7 @@ struct App final : JUCEApplication {
   };
   std::unique_ptr<Window> window;
   const String getApplicationName() override { return "Bentriarch"; }
-  const String getApplicationVersion() override { return "0.59.0"; }
+  const String getApplicationVersion() override { return "0.61.0"; }
   void initialise(const String &args) override {
     if (args == "--self-test") {
       Surface test;

@@ -109,7 +109,7 @@ struct FlowPanel final : Component {
   }
   int freeRight = 0;
   int leftMs = 0;
-  std::array<Slider, 9> dials;
+  std::array<PanelDial, 9> dials;
   std::array<ComboBox, 6> menus;
   ToggleButton legato{"Legato glide"}, longTimes{"10 s envelopes"},
       wide{"Wide filter"};

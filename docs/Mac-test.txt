@@ -1,4 +1,8 @@
-Bentriarch 0.60.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.61.0 | Apple Silicon Mac | Pre-beta development test
+
+Click the three bars next to Bentriarch to switch between graphite and colour-coded panels. This choice stays with the instrument instance while you close and reopen the editor. New instances start in graphite. When the host passes keyboard focus to the editor, Tab to a dial and use arrow keys to adjust it.
+
+In Patch, drag a source to a destination or click each in order. Drag an existing lower plug to a different destination to move the cable. Modulation continues on the original path until release. Depth and polarity follow the plug. Undo returns it in one step. A drop outside the sockets or onto a route already used by that source cancels the move. For several sources sharing a destination, click the desired source first. Drag the middle of a cable to adjust depth.
 
 In CV, use More routes to set Route 1 to Step gate and Amount to +100%. Return to the envelope gates and choose Route 1 for Amp trigger. Run an independent sequence in CV only and hold a chord. Its rhythm follows the sequence. Select Keyboard to play normally again. With no steps running, the Step gate patch keeps the amp closed.
 
