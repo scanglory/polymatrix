@@ -1,0 +1,67 @@
+833c82bb3ac4915933b8c5db4b70d5e2f0a5e75352630848fb68015870b69bd5  build/Bentriarch-0.53.0-Apple-Silicon.zip
+34c9c5c51677cce0cc1e52176ad391df9280eb5c45b4f8f5d32c7d493e98dfd3  build/Voice-Release.wav
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.53.0
+SUCCESS
+156 held transitions and 1089 release transitions with next attack PASS
+9944 release permutations across mono, duo, four notes, all allocation policies and up to two steals PASS
+2 voices, update 0, recall 0, note order, steals, release and 10000 transitions PASS
+2 voices, update 1, recall 0, note order, steals, release and 10000 transitions PASS
+2 voices, update 0, recall 1, note order, steals, release and 10000 transitions PASS
+2 voices, update 1, recall 1, note order, steals, release and 10000 transitions PASS
+4 voices, update 0, recall 0, note order, steals, release and 10000 transitions PASS
+4 voices, update 1, recall 0, note order, steals, release and 10000 transitions PASS
+4 voices, update 0, recall 1, note order, steals, release and 10000 transitions PASS
+4 voices, update 1, recall 1, note order, steals, release and 10000 transitions PASS
+48000 127 Four notes regular held null, live recall, allocation and voice count release null PASS
+48000 127 Four notes paired held null, live recall, allocation and voice count release null PASS
+48000 127 Duo regular held null, live recall, allocation and voice count release null PASS
+48000 127 Duo paired held null, live recall, allocation and voice count release null PASS
+44100 512 Four notes regular held null, live recall, allocation and voice count release null PASS
+44100 512 Four notes paired held null, live recall, allocation and voice count release null PASS
+44100 512 Duo regular held null, live recall, allocation and voice count release null PASS
+44100 512 Duo paired held null, live recall, allocation and voice count release null PASS
+96000 64 Four notes regular held null, live recall, allocation and voice count release null PASS
+96000 64 Four notes paired held null, live recall, allocation and voice count release null PASS
+96000 64 Duo regular held null, live recall, allocation and voice count release null PASS
+96000 64 Duo paired held null, live recall, allocation and voice count release null PASS
+before release RMS 1.10–1.25 s -180.0 dBFS (reporting floor -180 dBFS)
+after release RMS 1.10–1.25 s -39.81 dBFS (reporting floor -180 dBFS)
+Same gain, sample-identical first 250 ms PASS
+Duo Reset order difference 0.0
+Duo Reset + recall order difference 0.0
+Duo Paired + update order difference 0.0
+Duo Update + recall order difference 0.0
+Duo block-aligned pedal up matches direct release PASS
+Four notes Reset order difference 0.0
+Four notes Reset + recall order difference 0.0
+Four notes Paired + update order difference 0.0
+Four notes Update + recall order difference 0.0
+Four notes block-aligned pedal up matches direct release PASS
+44100 127 fifth-key steal with reversed release PASS
+44100 512 fifth-key steal with reversed release PASS
+48000 127 fifth-key steal with reversed release PASS
+48000 512 fifth-key steal with reversed release PASS
+96000 127 fifth-key steal with reversed release PASS
+96000 512 fifth-key steal with reversed release PASS
+Osc 1 tail Hz 523 expected note 72
+Osc 2 tail Hz 196 expected note 55
+Osc 3 tail Hz 262 expected note 60
+Osc 4 tail Hz 330 expected note 64
+One sample earlier still closes the individual mixer gate PASS
+44100 Mono 18 overlap, pedal and release renders PASS
+44100 Duo 18 overlap, pedal and release renders PASS
+44100 Four notes 18 overlap, pedal and release renders PASS
+44100 Arp 18 overlap, pedal and release renders PASS
+44100 Hz fifth-note steal, duplicate-key recall and final release PASS
+48000 Mono 18 overlap, pedal and release renders PASS
+48000 Duo 18 overlap, pedal and release renders PASS
+48000 Four notes 18 overlap, pedal and release renders PASS
+48000 Arp 18 overlap, pedal and release renders PASS
+48000 Hz fifth-note steal, duplicate-key recall and final release PASS
+96000 Mono 18 overlap, pedal and release renders PASS
+96000 Duo 18 overlap, pedal and release renders PASS
+96000 Four notes 18 overlap, pedal and release renders PASS
+96000 Arp 18 overlap, pedal and release renders PASS
+96000 Hz fifth-note steal, duplicate-key recall and final release PASS

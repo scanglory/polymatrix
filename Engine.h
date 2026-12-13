@@ -214,7 +214,14 @@ struct Engine {
   void setAllocation(int policy) noexcept {
     if (policy == allocation)
       return;
-    gateTail = {};
+    // Rotation, update and recall govern future events. Rebuilding here
+    // would move held notes between differently tuned oscillator slots.
+    if (policy && allocation && (policy >= 7) == (allocation >= 7)) {
+      allocation = policy;
+      return;
+    }
+    if (held)
+      gateTail = {};
     firstLift.valid = false;
     allocation = policy;
     rebuildSlots();
@@ -222,6 +229,11 @@ struct Engine {
       assign();
   }
   bool voiceActive(int i) const noexcept {
+    if (!held && played)
+      return releasedVoices[i];
+    return slotActive(i);
+  }
+  bool slotActive(int i) const noexcept {
     if (paired())
       return assigned[i] >= 0;
     return !allocation || voicesMode == 1 ||
@@ -230,7 +242,8 @@ struct Engine {
   void setVoices(int mode) noexcept {
     if (mode == voicesMode || (mode != 1 && mode != 2 && mode != 4))
       return;
-    gateTail = {};
+    if (held)
+      gateTail = {};
     firstLift.valid = false;
     voicesMode = mode;
     rebuildSlots();
@@ -315,7 +328,10 @@ struct Engine {
         increment = firstLift.step;
         firstLift.valid = false;
       }
-      // Slots still ringing when the last key lifts share the VCA release.
+      // Freeze the oscillator gates for the shared VCA release even if
+      // automation changes the voice count before the next attack.
+      for (int i = 0; i < 4; ++i)
+        releasedVoices[i] = slotActive(i);
       if (cv.trigger[1] == CV::keys)
         amp.stop(dt);
       if (cv.trigger[0] == CV::keys)
@@ -930,6 +946,7 @@ private:
     std::array<int, 4> slots, tails, remaining, length, shape;
     std::array<float, 4> notes, current, from, step;
   } firstLift{};
+  std::array<bool, 4> releasedVoices{};
   int allocation = 0, rotation = 0;
   std::array<int, 4> assigned{-1, -1, -1, -1};
   bool paired() const noexcept { return allocation >= 7 && voicesMode > 1; }

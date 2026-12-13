@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.52.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.53.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -453,3 +453,25 @@ For a physical comparison follow Delay test.txt in the [reference kit](../build/
 ```
 
 The blind test aligns on the dry notes to preserve wet timing differences. Review both channels on all three notes for arrival time, gain and changes in treble relative to bass. These measurements include the full recording path. The automated tests use software fixtures only.
+
+## Live voice changes
+
+Start in Four notes with Reset. Hold C3, G3, C4 and E4, then play C5 while holding the other four keys. The top note takes the first oscillator. Switch to Reset + recall. The four pitches should stay put. Release C5 to bring back C3. Release the rest together with a long amplifier release, then switch to Duo while the chord fades. The next attack should use Duo. Repeat with Paired and Paired + recall.
+
+Within regular allocation modes, changes affect future note events. The same applies within paired modes. Switching between those families, changing the voice count or selecting Stack all while keys are held still redistributes the chord. Once the last key lifts, the release retains the oscillator gates until another attack.
+
+Run the engine and host tests from the project root.
+
+```sh
+clang++ -std=c++20 -O2 -fsanitize=address,undefined live_assignment_test.cpp -o build/live-assignment
+build/live-assignment
+build/qa/venv/bin/python test_live_assignment.py build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3
+```
+
+The host test compares the held chord against a pass with recall off. It compares the restored note and release against a pass with recall on from the start. Every sample must match the corresponding control. These comparisons cover software behavior only.
+
+[Before and after](../build/Voice-Release.wav) plays 0.52 first and 0.53 at two seconds. Each take switches from Paired to Paired + recall at 250 ms and to Paired + update one second into the take. The gain is identical so the missing tail is audible. Rebuild with the two extracted plug-ins in order.
+
+```sh
+build/qa/venv/bin/python compare_assignment.py /path/to/0.52/Bentriarch.vst3 /path/to/0.53/Bentriarch.vst3
+```

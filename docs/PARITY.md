@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.52.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.53.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -9,7 +9,7 @@
 | [Patch points](matriarch-jacks.csv) | 49 inputs, 33 outputs and eight mult sockets inventoried | Two four-socket mults combine and distribute the six utility rows. Physical voltage ranges are outside the plugin. |
 | Layout | Eight primary knobs, keyboard, ten pages in the expanded editor | The hardware presents modules and local sockets together. Recreating a cable path spans several pages here. |
 | Sound | Software controls and blind comparison tools | No matched physical reference. No sonic percentage. |
-| Host | [Mac validation](../evidence/bucket-delay.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
+| Host | [Mac validation](../evidence/live-assignment.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
 
 Run python3 audit_inventory.py to verify row counts and identifiers. Classifications are a manual review. Avoid adding overlapping tables together. For a broader percentage, map each distinct behavior once and verify range, default, disconnect and recall cases. Keep sound and usability evidence separate.
 
@@ -35,6 +35,7 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 - **Parallel sockets, 0.50.** The two [mults](TESTING.md#parallel-audio-and-cv-routing) implement one-to-three distribution and summing as described on manual pp. 40–44. Eight sockets can connect any of six utility outputs to 17 CV and 11 audio targets. Direct patching still works. No electrical loading or arbitrary socket-to-socket chains are modeled. These two playing tasks were already counted.
 - **Delay timing, 0.51.** Flow accepts three taps independently of the arpeggiator. Long allows positive CV and slow host divisions to exceed 780 ms. The manual describes tap timing, longer patched times and synchronized CV on pp. 32–35. The three-second cap, tap tolerance and control scaling are software choices. [Timing checks](TESTING.md#independent-delay-tap) cover existing delay tasks. Physical delay coloration remains unverified.
 - **Clocked delay, 0.52.** Two independent lines model the stereo architecture in the [Matriarch manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf#page=32). Variable clocking, filtering and companding draw on [Raffel and Smith](https://dafx10.iem.at/papers/RaffelSmith_DAFx10_P42.pdf). [Software tests](TESTING.md#clocked-stereo-delay) refine the existing delay tasks without changing the inventory.
+- **Live allocation, 0.53.** After a fifth-note steal, turning recall on used to move the sounding pitches in paired mode. Changing allocation during release could also silence the tail. [Live changes](TESTING.md#live-voice-changes) preserve the current slots within each allocation family and keep the release intact. This is a software continuity choice. The hardware comparison remains open.
 - **DSP.** The plugin selects model 1 at 4× in Plugin.cpp. Filter.h solves resonance with saturation at the summing node. Interstage compression is an experimental alternative. StereoDelay.h offers filtered fractional delay and optional clocked lines. Bucket-brigade clock and compander behavior remain unverified.
 
 I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) with the [verified reference hash](REFERENCE.md), and inspected the VST3 parameters, editor, MIDI path and DSP. Page numbers refer to printed pages. Available means a player can perform the stated task. Partial means limited range, coupled controls, a workaround, or unresolved behavior. Missing includes engine-only controls, even when the command-line instrument supports them. FL Studio features earn no credit. This first inventory groups related actions and excludes physical connectors as hardware, servicing and global setup. It does not certify the complete instrument or measure how closely it sounds like a Matriarch.
