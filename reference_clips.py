@@ -3,6 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import struct
 from a3_midi import stimulus
+from mixer_stacks import STACKS
 from voice_probe import PROFILES, midi_notes
 
 folder = Path("build/Reference")
@@ -98,6 +99,10 @@ Fit, Check and Between use two simultaneous channels. Put oscillator 1 Wave Out 
 
 Pair and Cross use three simultaneous channels in order. Record oscillator 1 Wave Out, oscillator 2 Wave Out, then Mixer Out together as one three-channel WAV. Pair uses equal knob settings. Cross reverses the order on channel 2. The mark in the filename always specifies channel 1. Keep the oscillator and mixer outputs on the same calibrated scale as before.
 
+Optional extension for four or five simultaneous inputs. Follow Mixer stacks.csv in addition to Mixer checklist.csv. Use Mixer-Taps.mid again, the same interface gains and 8 ft triangles at 220, 337, 271 and 407 Hz in oscillator order. Set a wide enough tuning span for the intervals (+738, +361 and +1065 cents). Keep the unused fourth mixer input down for Trio. Record each wave output in order followed by Mixer Out, in one interleaved multichannel WAV. Reserve these takes for testing only.
+
+Optional stereo listening comparison. Record separate Mixer.mid performances with the same three or four triangle pitches, all active mixer levels at 3 o'clock and unused channels down. Follow the open-filter main output instructions. Call these Mixer-3-15.wav and Mixer-4-15.wav. These use the two main outputs, not the tap channels.
+
 The analyzer uses the center second. Keep raw recordings. Do not apply software delay compensation to hardware recordings. A two-input setup can capture Fit and Check for partial analysis, but cannot establish the simultaneous two-oscillator result. Stereo main outputs and modular mixer taps are different tests.
 """)
 rows = ["file,osc_1_clock,osc_2_clock,channels,recorded,notes"]
@@ -107,6 +112,11 @@ for group in ("Fit","Check","Between","Pair","Cross"):
         b = a if group=="Pair" else marks[-1-i] if group=="Cross" else "off"
         rows.append(f"{group}-{a}.wav,{a},{b},{2 if b=='off' else 3},,")
 (folder/"Mixer checklist.csv").write_text("\n".join(rows)+"\n")
+rows = ["file,osc_1_clock,osc_2_clock,osc_3_clock,osc_4_clock,channels,recorded,notes"]
+for name,positions in STACKS.items():
+    levels = [str(x) for x in positions] + ["off"]*(4-len(positions))
+    rows.append(",".join([name+".wav",*levels,str(len(positions)+1),"",""]))
+(folder/"Mixer stacks.csv").write_text("\n".join(rows)+"\n")
 (folder/"Voice probe.txt").write_text("""Bentriarch | One-take oscillator assignment probe
 
 One mono recording per setting. Start with Four mode, Round-Robin On with Reset, Paraphonic Unison off and Restore Stolen Voices off. For a second pass change only Restore to on. If time permits, repeat in Duo mode and work through the checklist. Record independent repeats when possible.
@@ -143,5 +153,5 @@ reserve an independent pair for listening after calibration.
 """)
 with ZipFile("build/Bentriarch-Reference.zip","w",ZIP_DEFLATED) as z:
     for name in ("Delay test.txt","Chord-release.mid","Chord release.txt","Voice probe.txt","Voice checklist.csv","Probe-Duo.mid","Probe-Four.mid","Probe-Rotation.mid","three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Rotation.mid","Glide.mid","Mixer.mid","Mixer-Taps.mid",
-                 "Mixer taps.txt","Mixer checklist.csv","Read me.txt"):
+                 "Mixer taps.txt","Mixer checklist.csv","Mixer stacks.csv","Read me.txt"):
         z.write(folder/name,name)

@@ -1,10 +1,12 @@
 """Build a new, independently checked mixer preset from 24 simultaneous tap takes."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import numpy as np
 from pedalboard import load_plugin
-from mixer_validation import validate, read, transfer, compare_recording, MARKS
+from mixer_stacks import STACKS
+from mixer_validation import capture, validate, read, transfer, compare_recording, MARKS
 
 
 def settings(report):
@@ -45,12 +47,48 @@ def score(folder, report, params):
     return errors
 
 
-def build(folder, plugin, out, origin):
+def stack_scores(folder, report, params):
+    """Freeze the rounded controls and compare three competing signal paths."""
+    full = report["settings"]["17"]["gain"]
+    curve = (params["mixer_negative_limit"]*full/.8,
+             params["mixer_positive_limit"]*full/.8, params["mixer_knee"])
+    scores = {}
+    seen = set()
+    for name,marks in STACKS.items():
+        path = folder/(name+".wav")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest in seen:
+            raise ValueError("Duplicate stack take")
+        seen.add(digest)
+        audio = capture(path,report["sample_rate"],report["direct_peak"],
+                        (220,337,271,407)[:len(marks)])
+        actual = audio[-1]
+        gains = full*((np.array(marks)-7)/10)**params["mixer_taper"]
+        channels = audio[:-1]*gains[:,None]
+        linear = channels.sum(axis=0)
+        shared = transfer(linear,1.,*curve)
+        separate = transfer(channels,1.,*curve).sum(axis=0)
+        def error(y):
+            return float(np.std(y-actual)/np.std(actual))
+        scores[name] = dict(marks=marks,sha256=digest,shared=error(shared),
+                            separate=error(separate),linear=error(linear))
+    return scores
+
+
+def build(folder, plugin, out, origin, stacks=False):
     report = validate(folder,taper=True)
     params = settings(report)
     errors = score(folder,report,params)
+    if stacks or any((folder/(name+".wav")).exists() for name in STACKS):
+        missing = [name for name in STACKS if not (folder/(name+".wav")).is_file()]
+        if missing:
+            raise ValueError("Incomplete mixer stack set, missing " + ", ".join(missing))
+        report["stacks"] = stack_scores(folder,report,params)
+        errors.update({name:result["shared"] for name,result in report["stacks"].items()})
     if not all(0 <= err <= .05 for err in errors.values()):
-        raise ValueError("Rounded curve exceeds 5% RMS error on a held-out take")
+        failures = ", ".join(f"{name} {value:.2%}" for name,value in errors.items()
+                             if not 0 <= value <= .05)
+        raise ValueError("Rounded curve exceeds 5% RMS error on " + failures)
     p = load_plugin(str(plugin.resolve()))
     # A fresh synth already has exact unity gain. Pedalboard's text setter
     # rounds the skewed Drive range to 1.00253.
@@ -78,6 +116,7 @@ if __name__ == "__main__":
     for arg in ("folder","plugin","out"):
         parser.add_argument(arg,type=Path)
     parser.add_argument("--origin",required=True,choices=("software","hardware"))
+    parser.add_argument("--stacks",action="store_true",help="Require all six Trio and Quartet checks")
     args = parser.parse_args()
     result = build(**vars(args))
     print(result["controls"],"worst relative RMS",max(result["rounded_relative_rms"].values()))

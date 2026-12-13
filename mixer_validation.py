@@ -8,10 +8,11 @@ from scipy.io import wavfile
 from fit_mixer import fit, MARKS, read, transfer
 
 
-def capture(path, rate, scale):
+def capture(path, rate, scale, frequencies=(220,337)):
+    channels = len(frequencies) + 1
     sr, x = wavfile.read(path)
-    if sr != rate or x.ndim != 2 or x.shape[1] != 3 or len(x) < rate:
-        raise ValueError(f"{path.name}: expected aligned oscillator 1, oscillator 2, mixer")
+    if sr != rate or x.ndim != 2 or x.shape[1] != channels or len(x) < rate:
+        raise ValueError(f"{path.name}: expected {channels-1} aligned oscillator outputs followed by mixer")
     if x.dtype.kind == "i":
         x = x.astype(float)/(np.iinfo(x.dtype).max+1)
     if x.dtype.kind != "f" or not np.isfinite(x).all() or abs(x).max() >= .999:
@@ -19,10 +20,10 @@ def capture(path, rate, scale):
     start = (len(x)-sr)//2
     data = x[start:start+sr].astype(float)
     data -= data.mean(axis=0)
-    level = np.std(data.reshape(10,-1,3),axis=1)
+    level = np.std(data.reshape(10,-1,channels),axis=1)
     if level.min() < .0001 or np.max(np.ptp(level,axis=0)/level.mean(axis=0)) > .15:
         raise ValueError(f"{path.name}: silent or unstable channel")
-    for channel, expected in enumerate((220,337)):
+    for channel, expected in enumerate(frequencies):
         source = data[:,channel]
         peak = np.percentile(abs(source),99.9)
         spectrum = abs(np.fft.rfft(source*np.hanning(sr)))

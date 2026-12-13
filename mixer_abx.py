@@ -35,8 +35,11 @@ def render(bundle, rate, tones, level, model, stimulus, taper=None, controls=Non
     p = load_plugin(str(bundle.resolve()))
     settings = dict(voice_mode="Mono",wave="Triangle",cutoff=18000.,wide_filter=True,
                     key_tracking=0.,resonance=0.,spacing=0.,detune=0.,delay=0.,noise=0.,
-                    amp_sustain=1.,osc_1_level=level,osc_2_level=level if tones==2 else 0.,
+                    amp_sustain=1.,osc_1_level=level,osc_2_level=level if tones>=2 else 0.,
                     osc_2_tune=700.,osc_3_level=0.,osc_4_level=0.,mixer_curve=model)
+    if tones >= 3:
+        settings.update(osc_2_tune=738.,osc_3_tune=361.,osc_3_level=level,
+                        osc_4_tune=1065.,osc_4_level=level if tones == 4 else 0.)
     if controls is not None:
         if model != "Asymmetric" or taper is not None:
             raise ValueError("Use a profile with Asymmetric and omit --taper")
@@ -51,7 +54,7 @@ def render(bundle, rate, tones, level, model, stimulus, taper=None, controls=Non
             raise ValueError("Taper requires Asymmetric and a value from 1.00 to 4.00 in steps of 0.01")
         settings["mixer_taper"] = taper
     for key,value in settings.items():
-        if key == "osc_2_tune":
+        if key.endswith("_tune"):
             # The host text path rounds 700 cents to 701 in Pedalboard 0.9.26.
             p.parameters[key].raw_value = (value+1200.)/2400.
         else:
@@ -80,8 +83,8 @@ def render(bundle, rate, tones, level, model, stimulus, taper=None, controls=Non
 
 
 def build(path,bundle,output,tones,level,model,origin,taper=None,profile=None):
-    if tones not in (1,2) or not 0 < level <= 1:
-        raise ValueError("Choose 1 or 2 oscillators and a software level in (0,1]")
+    if tones not in (1,2,3,4) or not 0 < level <= 1:
+        raise ValueError("Choose 1 to 4 oscillators and a software level in (0,1]")
     source = path.read_bytes()
     rate,data = wavfile.read(io.BytesIO(source))
     before,a = prepare(rate,data,tones)
@@ -97,6 +100,9 @@ def build(path,bundle,output,tones,level,model,origin,taper=None,profile=None):
     columns = ["rms_dbfs","a_hz","twice_a_dbc","triple_a_dbc"]
     if tones==2:
         columns += ["b_hz","b_dbc","sum_dbc","difference_dbc"]
+    if tones >= 3:
+        for i in range(2,tones+1):
+            columns.extend([f"osc{i}_hz",f"osc{i}_dbc"])
     report = dict(audioID=key,source_declaration=origin,reference_sha256=sha(source),
                   binary_sha256=sha((bundle/"Contents/MacOS/Bentriarch").read_bytes()),
                   stimulus_sha256=sha(midi),sample_rate=rate,playback_rate=48000,
@@ -116,7 +122,7 @@ if __name__ == "__main__":
     parser.add_argument("recording",type=Path)
     parser.add_argument("plugin",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--tones",type=int,required=True,choices=[1,2])
+    parser.add_argument("--tones",type=int,required=True,choices=[1,2,3,4])
     parser.add_argument("--level",type=float,required=True)
     parser.add_argument("--model",choices=["Symmetric","Asymmetric"],default="Asymmetric")
     parser.add_argument("--taper",type=float,help="Asymmetric level exponent from 1.00 to 4.00")

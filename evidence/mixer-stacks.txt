@@ -1,0 +1,21 @@
+c154c32b611150ddb1f0094dc66a8c35921f625cf115f80ba3ebf59826c3501d
+48000 Trio-01 relative RMS shared, separate, linear 0.000692 0.281035 0.296413
+48000 Trio-02 relative RMS shared, separate, linear 0.000659 0.648079 0.965895
+48000 Trio-03 relative RMS shared, separate, linear 0.000791 0.787786 1.309651
+48000 Quartet-01 relative RMS shared, separate, linear 0.000866 0.364586 0.380326
+48000 Quartet-02 relative RMS shared, separate, linear 0.000958 0.708122 1.011263
+48000 Quartet-03 relative RMS shared, separate, linear 0.001055 0.982721 1.581947
+48000 Hz 30 software takes, preset recall {'mixer_negative_limit': np.float64(0.292), 'mixer_positive_limit': np.float64(0.614), 'mixer_knee': np.float64(0.58), 'mixer_taper': 1.12} worst held-out relative RMS 0.001054625487136454 default limits and knee 0.31839507663299865
+96000 Trio-01 relative RMS shared, separate, linear 0.000239 0.280734 0.296177
+96000 Trio-02 relative RMS shared, separate, linear 0.000247 0.647789 0.965798
+96000 Trio-03 relative RMS shared, separate, linear 0.000306 0.786936 1.30886
+96000 Quartet-01 relative RMS shared, separate, linear 0.000308 0.365073 0.380893
+96000 Quartet-02 relative RMS shared, separate, linear 0.000362 0.709407 1.013228
+96000 Quartet-03 relative RMS shared, separate, linear 0.000361 0.983197 1.583321
+96000 Hz 30 software takes, preset recall {'mixer_negative_limit': np.float64(0.291), 'mixer_positive_limit': np.float64(0.612), 'mixer_knee': np.float64(0.58), 'mixer_taper': 1.12} worst held-out relative RMS 0.0003620322096718503 default limits and knee 0.321057184910162
+48000 Hz frozen controls, original 24 takes, partial, swapped, missing, gain error and duplicate PASS
+48000 3 oscillators, three matched pairs, max LU difference 0.02 b89be89db2971dad4afb43078fb37cc96a1d1dfddf0c5f81ac14c0b61bf3caa2 PASS
+48000 4 oscillators, three matched pairs, max LU difference 0.02 c00affdc397ed022b631d214a68480f708e3c1b5bab7ee736065d654d0625936 PASS
+96000 Hz frozen controls, original 24 takes, partial, swapped, missing, gain error and duplicate PASS
+96000 3 oscillators, three matched pairs, max LU difference 0.03 5eec9aec5ed94ad59eff72e0e19d984d07c38fcdeea57113e9e9c5d43483e035 PASS
+96000 4 oscillators, three matched pairs, max LU difference 0.03 72855a2c8e6b1655f3940fc59f34d6609214a87f18292100423dbd6926abc4b6 PASS

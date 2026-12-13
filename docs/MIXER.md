@@ -43,6 +43,29 @@ The first command divides both fitted limits by full-level gain and multiplies b
 
 [Software tests](../evidence/mixer-profile.txt) exercise a deliberately changed curve at 48 and 96 kHz. The worst relative RMS prediction error was 0.074% or less across the held-out taps. This measures prediction from captured inputs. It does not measure similarity to a physical instrument. Repeat with bash qa-mixer-taps.sh followed by the path to the VST3.
 
+## Test three and four oscillators
+
+[Three-oscillator blind test](../build/Mixer-3-ABX.html) · [Four-oscillator blind test](../build/Mixer-4-ABX.html) · [Software results](../evidence/mixer-stacks.txt)
+
+These listening controls use two Bentriarch performances with different saturation limits and knee. Both use the same 1.12 taper and 80% active channel levels. The first uses the original limits and knee. The second uses the four controls recovered from a separate software calibration. An audible difference establishes only that these two settings can be distinguished.
+
+For the hardware test, keep the original 24 tap recordings together and add the six takes in Mixer stacks.csv from the [recording kit](../build/Bentriarch-Reference.zip). Use Mixer-Taps.mid and 8 ft triangles at 220, 337, 271 and 407 Hz in that order. Choose a tuning span of at least 11 semitones. Record wave outputs 1 through 3 for Trio or 1 through 4 for Quartet, followed by Mixer Out as the last channel. All channels must share timing and gain calibration. Keep oscillator 4 down for Trio.
+
+The profile command accepts the original set alone. Adding any stack recording requires all six. Use the explicit flag below to require them even if the directory is missing every stack recording. The five original training takes still determine the curve. The analyzer freezes those controls and scores all 25 remaining recordings. The stacks report compares one nonlinear stage after summing, separate nonlinear stages before summing and a linear sum. Each error is the RMS of the centered residual divided by the centered measured RMS. A shared-model error above 5% stops preset export.
+
+For listening, use Mixer.mid separately. Record stereo line outputs of the same three or four pitches with each active level at 3 o'clock. Keep oscillator 4 within 2 Hz of 407 Hz. The analysis isolates 405–409 Hz to exclude a 403 Hz mixing product from the other oscillators. The two-oscillator listening test still uses a seven-semitone fifth.
+
+```sh
+python=build/qa/venv/bin/python
+plugin=build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3
+"$python" mixer_profile.py /path/to/taps "$plugin" build/stack-profile --origin hardware --stacks
+for n in 3 4; do
+  "$python" mixer_abx.py "/path/to/Mixer-$n-15.wav" "$plugin" "build/stack-trial-$n" --origin hardware --tones "$n" --level .8 --profile "build/stack-profile/Mixer profile.json"
+done
+```
+
+The worst software error across all held-out recordings was 0.106% at 48 kHz and 0.037% at 96 kHz, rounded upward. The software already implements the shared nonlinear stage. Testing real oscillator and mixer recordings remains necessary to establish which model best predicts a physical instrument.
+
 ## Model and uncertainty
 
 A [single owner's observation at the mixer jack](https://forum.moogmusic.com/t/matriarch-mixer-output-range-and-overdrive/22038) describes a sawtooth with substantially more clipping below zero. It also distinguishes single-channel clipping from the effect of raising several channels. This is useful evidence of direction. There is no complete measured transfer curve or calibrated recording available here.

@@ -142,6 +142,8 @@ The standalone listening kit adds result export to twelve software comparisons. 
 
 [Probe-Rotation](docs/VOICE-PROBE.md#round-robin-and-restoration) tests which oscillator takes an open slot and which stolen pitches return. The Probe MIDI files separate the four oscillators by octave. One mono recording per setting lets the analyzer predict what should happen when two keys lose their voices and both become eligible to return. The blind controls use two software performances.
 
+[Three- and four-oscillator mixer tests](docs/MIXER.md#test-three-and-four-oscillators) · [Four-oscillator blind control](build/Mixer-4-ABX.html)
+
 [Mixer calibration protocol](docs/MIXER.md#predict-independent-mixer-recordings) · [Recording checklist](build/Reference/Mixer%20checklist.csv) · [Software validation](evidence/mixer-validation.txt)
 
 [Glass Return in a beat](build/Return-Beat.wav) · [Solo bells](build/Return-Bell.wav) · [Blind beat test](build/listening/09-Return-Beat.html) · [Host measurements](evidence/returns-host.txt)

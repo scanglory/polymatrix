@@ -15,6 +15,8 @@ def db(x):
 
 
 def measure(rate, data, tones):
+    if tones not in (1,2,3,4):
+        raise ValueError("Expected one to four oscillators")
     if rate not in (48000, 96000) or data.ndim != 2 or data.shape[1] != 2:
         raise ValueError("Expected stereo 48 or 96 kHz WAV")
     if data.dtype.kind == "i":
@@ -51,6 +53,25 @@ def measure(rate, data, tones):
         base = energy(f)
         if abs(f-220)>6 or base < .3*np.sqrt(spectrum.sum()):
             raise ValueError("A3 missing or out of tune")
+        if tones >= 3:
+            row = [db(rms),f,db(energy(2*f)/base),db(energy(3*f)/base)]
+            for nominal in (337,271,407):
+                hz = peak(nominal)
+                # 2*337 - 271 produces a real 403 Hz intermodulation tone.
+                # Inspect the fourth oscillator's own band, even when it is absent.
+                if nominal == 407:
+                    relative = db(np.sqrt(spectrum[405:410].sum())/base)
+                else:
+                    relative = db(energy(hz)/base)
+                if nominal == 407 and tones == 3:
+                    if relative > -20:
+                        raise ValueError("Unexpected fourth oscillator")
+                    continue
+                if abs(hz-nominal)>3 or not -12 < relative < 12:
+                    raise ValueError(f"Check stack tuning and level near {nominal} Hz")
+                row.extend([hz,relative])
+            rows.append(row)
+            continue
         second = db(energy(g)/base)
         if (tones == 2 and (abs(g-330)>8 or not -16 < second < 16)) or (tones == 1 and second > -25):
             raise ValueError("Check oscillator count and fifth tuning")

@@ -177,6 +177,10 @@ int main(int argc, char **argv) try {
     mixerDCCheck(manager, *list[0]);
     return 0;
   }
+  if (argc == 3 && String(argv[2]) == "stack-taps") {
+    mixerTapCheck(manager, *list[0], true, true, true);
+    return 0;
+  }
   if (argc == 3 && String(argv[2]) == "curve-taps") {
     mixerTapCheck(manager, *list[0], true, true);
     return 0;
