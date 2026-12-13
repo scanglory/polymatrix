@@ -15,6 +15,8 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 
 [Playing defaults](PLAYING-DEFAULTS.md) provides an optional VST3 starting sound for the nine differences in glide, tuning, delay, clock input, keyed timing, transposition and velocity. It leaves the factory initialization and MIDI sends unchanged. [Playback checks](../evidence/playing-defaults.txt) test the software behavior. Physical control response and the 68-task inventory remain separate.
 
+[Trill](TRILL.md) tests the held-chord example from manual section 4.5. The [VST3 measurements](../evidence/trill.txt) track MIDI 54, 57 and 61 relative to their initial levels at six points in the phrase. After two voices are stolen and the upper notes lift, Reset retains only 61. Reset + recall restores all three. Hardware comparison remains open.
+
 ## Findings and fixes
 
 - **Cutoff CV, manual p. 24.** Before 0.33 Cutoff 1 failed to drive an empty Cutoff 2. Link cutoff CV now defaults on for new sounds. A silent cable into Cutoff 2 interrupts the feed. Old projects keep independent inputs. [Host tests](../test_cutoff_link.py) cover both channels and state recall.

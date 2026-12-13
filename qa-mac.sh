@@ -50,6 +50,8 @@ clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined tie_te
 "$scratch/tie-test" | tee "$scratch/tie-engine.log"
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" atlanta >"$scratch/tie-stems.log"
 "$python" atlanta_mix.py >>"$scratch/tie-stems.log"
+"$python" -W error trill.py "$plugin" | tee "$scratch/trill.log"
+cp "$scratch/trill.log" evidence/trill.txt
 "$python" playing_defaults.py "$plugin" | tee "$scratch/playing-export.log"
 "$python" test_playing_defaults.py "$plugin" | tee "$scratch/playing-host.log"
 {

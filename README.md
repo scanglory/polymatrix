@@ -6,6 +6,10 @@ Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separat
 
 [First FL Studio and Juno session](docs/FL-STUDIO-CHECK.md) · [Installation and detailed test guide](docs/Mac-test.txt)
 
+[Trill presets and MIDI](build/Bentriarch-Trill.zip) · [Keys](build/Trill-Keys.wav) · [Beat](build/Trill-Beat.wav) · [Blind test](build/Trill-Keys-ABX.html)
+
+[Trill](docs/TRILL.md) demonstrates stolen voice restoration over a held chord. Listen for the low notes at 2.7 and 6.45 seconds.
+
 [Playing defaults and Strata presets](build/Bentriarch-Strata.zip) · [Trap beat](build/Strata-Beat.wav) · [Isolated slides](build/Strata-808.wav) · [Blind test](build/Strata-808-ABX.html)
 
 **Playing defaults** adapts nine settings including gated fixed-rate glide, seven-semitone oscillator tuning and grid timing. This [optional starting patch](docs/PLAYING-DEFAULTS.md) is a separate download for 0.59. Strata repeats the same MIDI at 3.75 seconds with these settings applied.
