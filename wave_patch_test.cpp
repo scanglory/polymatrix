@@ -7,6 +7,50 @@ static void require(bool ok, const char *why) {
 }
 int main() {
   using CV = ControlVoltage;
+  for(int group : {0,4}) for(int row=0;row<6;++row) for(int j=0;j<8;++j) {
+    CV cv;
+    CV::Inputs in{};
+    in[CV::dc]=1;
+    cv.atten[row]={CV::dc,0,0,-.25f};
+    WavePatch patch;
+    patch.connect(j,1+(row+1)%6);
+    std::array<int,8> sockets{};
+    sockets[group]=row+1;
+    sockets[group+1]=CV::waveBase+j+1;
+    cv.connectMults(sockets);
+    patch.prepare(cv,1);
+    patch.tick(cv,in,{});
+    require(patch.used==(1u<<row) && patch.select(j,1,1)==-.25f,"mult override");
+    require(patch.select((j+1)%8,.75f,1)==.75f,"other jack unchanged");
+    cv.connectMults({});
+    patch.prepare(cv,1);
+    require(patch.used==(1u<<((row+1)%6)),"restore utility");
+  }
+  {
+    CV cv;
+    WavePatch patch;
+    CV::Inputs in{};
+    in[CV::dc]=1;
+    cv.atten[0].amount=.75f;
+    cv.atten[1].amount=-.5f;
+    cv.atten[2].amount=.125f;
+    int fm=CV::waveBase+1;
+    cv.connectMults({1,2,fm,fm+1,1,3,fm,fm+7});
+    patch.prepare(cv,1);
+    patch.tick(cv,in,{});
+    require(patch.select(0,0,1)==.375f,"sum unique sources across groups");
+    require(patch.select(1,0,1)==.25f && patch.select(7,0,1)==.875f,"group isolation");
+    cv.atten[1].amount=.75f;
+    patch.prepare(cv,1);
+    patch.tick(cv,in,{});
+    require(patch.select(0,0,1)==1,"limit combined signal");
+    cv.connectMults({fm});
+    patch.prepare(cv,1);
+    require(!patch.used && patch.select(0,-.5f,.25f)==1,"smooth unplug");
+    for(int i=0;i<100;++i) patch.select(0,-.5f,.25f);
+    require(patch.select(0,-.5f,.25f)==-.5f,"release to normal");
+  }
+  std::cout<<"96 mult assignments, override, deduplicated sum, saturation and smooth unplug PASS\n";
   for (int sr : {44100, 48000, 96000}) {
     for (int row = 0; row < 6; ++row) {
       Engine direct(sr), via(sr);
@@ -53,6 +97,10 @@ int main() {
     e.pulseDepth = {.45, -.45, .45, -.45};
     e.on(92);
     for (int n = 0; n < sr; ++n) {
+      if (n % 47 == 0) {
+        int jack=CV::waveBase+1+n%8;
+        e.cv.connectMults({1,3,5,jack,2,4,6,jack});
+      }
       if (n % 31 == 0)
         for (int j = 0; j < 8; ++j)
           e.wavePatch.connect(j, (n + j) % 7);

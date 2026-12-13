@@ -18,13 +18,13 @@ Mixer limit and knee selection and host automation PASS
 Asymmetric mixer taper visibility and host value PASS
 Native MIDI PC 1-12, offset 67, channel, out-of-range, recording lock and panel send PASS
 Panel UI, split 14-bit pairs by channel, reverse order, input disable PASS
-Two mults, eight sockets, 35 choices and page return PASS
+Two mults, eight sockets, 43 choices and page return PASS
 CV mirroring, all channels and MIDI 1 to 16 PASS
 Clock menu, 14 PPQN choices, external rate and return to internal PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.66.0
+Found Bentriarch 0.67.0
 Weight 808 VST3 preset, six-second stereo recall, peak error 1.19209e-07, relative RMS 1.40071e-07
 Weight 808 preset recall PASS
 808 127 vs 512 frames sample-identical PASS

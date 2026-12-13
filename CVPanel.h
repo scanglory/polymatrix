@@ -185,6 +185,9 @@ StringArray midiChannels() {
     result.add(String(i));
   return result;
 }
+String multWaveId(int i) { return "multWave" + String(i+1); }
+const StringArray multWaveChoices{"Off","Osc 1 FM","Osc 1 PWM","Osc 2 FM","Osc 2 PWM",
+                                  "Osc 3 FM","Osc 3 PWM","Osc 4 FM","Osc 4 PWM"};
 String multId(int i) { return "multSocket" + String(i + 1); }
 String multName(int i) {
   return "Mult " + String(i / 4 + 1) + " socket " + String(i % 4 + 1);
@@ -265,8 +268,9 @@ struct CVPanel final : Component {
         if (j == ControlVoltage::audioBase + 1) box.addSectionHeading("Audio destinations");
         box.addItem(choices[j], j + 1);
       }
-      combos.push_back(std::make_unique<State::ComboBoxAttachment>(s, multId(i), box));
-      box.onChange = [this] { repaint(); };
+      sources.push_back(std::make_unique<SourceMenu>(box,s,multId(i),multWaveId(i),
+                                                    multWaveChoices,"Oscillator destinations"));
+      box.setTooltip("Oscillator destinations replace the selected FM or PWM source while connected. Set Linear FM or Width in Audio.");
     }
     addAndMakeVisible(mirror);
     mirror.setTitle("Keyboard and pattern CV mirroring");

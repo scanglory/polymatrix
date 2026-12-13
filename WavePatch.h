@@ -7,6 +7,7 @@
 struct WavePatch {
   using CV = ControlVoltage;
   std::array<int, 8> route{}; // FM, PWM for each oscillator. Zero = direct.
+  std::array<unsigned, 8> masks{}, mults{};
   unsigned used = 0;
   bool cascade = false;
   std::array<float, 6> amount{}, value{};
@@ -32,12 +33,21 @@ struct WavePatch {
     if (route[jack] == row)
       return;
     route[jack] = row;
+    compile();
+  }
+  void compile() noexcept {
     used = 0;
-    for (int r : route)
-      if (r)
-        used |= 1u << (r - 1);
+    for (int j = 0; j < 8; ++j) {
+      // A driven mult replaces the jack normal. Keep its old selection for unplug.
+      masks[j] = mults[j] ? mults[j] : route[j] ? 1u << (route[j]-1) : 0u;
+      used |= masks[j];
+    }
   }
   void prepare(CV &cv, float alpha) noexcept {
+    if (mults != cv.mult.wave) {
+      mults = cv.mult.wave;
+      compile();
+    }
     cv.firstToOsc = (used & 1u) != 0;
     cascade = (used & 2u) && !cv.firstUsed();
     if (!used)
@@ -61,8 +71,16 @@ struct WavePatch {
     }
   }
   float select(int jack, float direct, float alpha) noexcept {
-    const int row = route[jack];
-    return transitions[jack].select(
-        row, row ? std::clamp(value[row - 1], -1.f, 1.f) : direct, alpha);
+    unsigned mask = masks[jack];
+    float signal = direct;
+    if (mask) {
+      signal = 0;
+      do {
+        signal += value[std::countr_zero(mask)];
+        mask &= mask - 1;
+      } while (mask);
+      signal = std::clamp(signal, -1.f, 1.f);
+    }
+    return transitions[jack].select(int(masks[jack]), signal, alpha);
   }
 };

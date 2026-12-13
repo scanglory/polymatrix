@@ -1,4 +1,4 @@
-Bentriarch 0.66.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.67.0 | Apple Silicon Mac | Pre-beta development test
 
 Stereo Delay in Panel
 Click SYNC/TAP to lock the delay to the host, arp or a patched clock. Click again to restore free timing. With sync on, use the menu to select the clock. Turn TIME to choose a note length and SPACING for the left echo. Centre SPACING for equal times. A value in ms means the patch still uses its saved offset. Turn SPACING to select a division. T means triplet and D means dotted.
@@ -26,6 +26,8 @@ In Flow, open the Stereo Delay circuit menu and choose BBD bright or BBD dark. S
 In Flow, tap three steady quarter notes on Tap under Stereo Delay. The display shows the tapped BPM. From Free, tapping selects a quarter note. If already synced, it keeps the selected division. Choose Arp / Tap, Host or an input under Clock source to leave the independent tempo, or choose Free to return to the Time knob. Delay tap does not change the arpeggiator.
 
 Long extends host-synced echoes to three seconds. In Free, enable Long and patch a positive control signal to Time 1 or Time 2. Try a Route with DC input and full amount to Time 2, with Time set to 780 ms and Spacing centered. The right echo now takes three seconds. Lower feedback before switching. Allow time for the delay to glide to the new target.
+
+For a bell patch, open Audio and turn up Linear FM on oscillators 1 and 3. In CV choose Osc 2 for Atten 1 input and Filter env for its gain control. Set Amount to zero so the envelope controls the modulation. In Mults choose Atten 1, Osc 1 FM and Osc 3 FM on the same row. A driven mult replaces the corresponding source menu in Audio. Click the mult name there to edit its sockets. Setting the destination to Off restores the previous selection. PWM needs a square or pulse waveform and nonzero Width.
 
 Open CV > Mults. Each of the two rows has four sockets. Choose Atten 1 or a Route as a source, then choose up to three audio or CV destinations in the same row. Sources add together when they share a row. Set the source amounts on the Attenuators or More routes page. A source at zero still replaces an audio input. Off removes one cable. Back returns to the utility controls.
 

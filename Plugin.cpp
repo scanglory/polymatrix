@@ -343,6 +343,11 @@ State::ParameterLayout parameters() {
   for (int i = 0; i < 12; ++i)
     result.add(std::make_unique<AudioParameterChoice>(
         ParameterID{linkId(i), 49}, linkName(i), linkOptions(i), 0));
+  // Preserve the normalized positions of all 35 original mult choices.
+  for (int i = 0; i < 8; ++i)
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{multWaveId(i), 50}, "Mult " + String(i/4+1) + " jack " +
+        String(i%4+1) + " oscillator", multWaveChoices, 0));
   return result;
 }
 #include "MidiSync.h"
@@ -433,7 +438,7 @@ public:
   std::array<std::atomic<float> *, 16> fx{};
   std::array<std::atomic<float> *, 7> jacks{};
   std::array<std::atomic<float> *, 16> signals{};
-  std::array<std::atomic<float> *, 8> sockets{};
+  std::array<std::atomic<float> *, 8> sockets{}, multWaves{};
   std::array<std::atomic<float> *, 6> utilityAudio{};
   std::array<std::atomic<float> *, 12> returns{}, utilityLinks{};
   std::array<std::atomic<float> *, 14> utilities{};
@@ -471,8 +476,11 @@ public:
                 .withOutput("Pre-volume", AudioChannelSet::stereo(), false)
                 .withOutput("Clock Out", AudioChannelSet::stereo(), false)) {
     jassert(multChoices().size() == ControlVoltage::audioBase + UtilityAudio::count);
-    for (int i = 0; i < 8; ++i)
+    static_assert(ControlVoltage::waveBase == ControlVoltage::audioBase + UtilityAudio::count - 1);
+    for (int i = 0; i < 8; ++i) {
       sockets[i] = state.getRawParameterValue(multId(i));
+      multWaves[i] = state.getRawParameterValue(multWaveId(i));
+    }
     jassert(utilityAudioChoices.size() == UtilityAudio::count);
     jassert(returnChoices.size() == ControlVoltage::clockPulse -
                                         ControlVoltage::mixerReturn + 1);
@@ -749,8 +757,10 @@ public:
     for (int j = 0; j < 8; ++j)
       e.wavePatch.connect(j, int(waveRowsIn[j]->load()));
     std::array<int, 8> connections{};
-    for (int i = 0; i < 8; ++i)
-      connections[i] = int(sockets[i]->load());
+    for (int i = 0; i < 8; ++i) {
+      const int wave = int(multWaves[i]->load());
+      connections[i] = wave ? ControlVoltage::waveBase + wave : int(sockets[i]->load());
+    }
     e.cv.connectMults(connections);
     e.audioBus.mixerDC = mixerDC->load() > .5f;
     e.utilityOversampling = oversampling->load() > .5f;
@@ -1255,6 +1265,7 @@ struct Editor final : AudioProcessorEditor,
         fxPanel.setVisible(fxButton.getToggleState());
         jackPanel.setVisible(jackButton.getToggleState());
         audioPanel.setVisible(audioButton.getToggleState());
+        if(audioPanel.isVisible()) audioPanel.showMults(cvPanel);
         arpPanel.setVisible(arpButton.getToggleState());
         modPanel.setVisible(modButton.getToggleState());
         routing.setVisible(flow.getToggleState());
@@ -1269,6 +1280,11 @@ struct Editor final : AudioProcessorEditor,
         setSize(full ? 1400 : 960, full ? 690 : button->getToggleState() ? 744 : 450);
       };
     }
+    for(auto &link:audioPanel.multLink)
+      link.onClick=[this] {
+        cvButton.setToggleState(true,sendNotificationSync);
+        cvPanel.mult.setToggleState(true,sendNotificationSync);
+      };
     bay.read = [this](int k) { return synth.depth(k); };
     bay.write = [this](int k, float v) {
       auto *param = synth.state.getParameter(routeId(k));
@@ -1366,6 +1382,7 @@ struct Editor final : AudioProcessorEditor,
       for (auto &k : controls.knobs)
         k.updateText();
     }
+    if(audioPanel.isVisible()) audioPanel.showMults(cvPanel);
     if (cvPanel.isVisible()) {
       bool patched = std::any_of(synth.waveRowsIn.begin(), synth.waveRowsIn.end(),
                                  [](auto *v){ return v->load() == 1; });

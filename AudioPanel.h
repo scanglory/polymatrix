@@ -21,11 +21,40 @@ struct AudioPanel final : Component {
   State::ButtonAttachment freeLink;
   std::array<ComboBox, 12> choices;
   std::array<ComboBox, 4> pwm;
+  std::array<TextButton,8> multLink;
+  void showMults(const CVPanel &cv) {
+    // SourceMenu exposes the resolved socket choice, including host automation.
+    std::array<unsigned,8> groups{};
+    for(int g=0;g<2;++g) {
+      bool driven=false;
+      for(int j=4*g;j<4*g+4;++j) {
+        int id=cv.socket[j].getSelectedId()-1;
+        driven |= id>0 && id<=ControlVoltage::rows;
+      }
+      if(!driven) continue;
+      for(int j=4*g;j<4*g+4;++j) {
+        int jack=cv.socket[j].getSelectedId()-ControlVoltage::waveBase-2;
+        if(jack>=0 && jack<8) groups[jack]|=1u<<g;
+      }
+    }
+    for(int j=0;j<8;++j) {
+      auto &link=multLink[j];
+      auto &menu=j%2 ? pwm[j/2] : choices[3*(j/2)+1];
+      menu.setVisible(!groups[j]);
+      link.setVisible(groups[j]!=0);
+      if(groups[j]) link.setButtonText(groups[j]==3 ? "Mult 1 + 2" : groups[j]==1 ? "Mult 1" : "Mult 2");
+    }
+  }
   std::array<PanelDial, 16> knobs;
   std::vector<std::unique_ptr<SourceMenu>> patches;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
   std::vector<std::unique_ptr<State::SliderAttachment>> bindings;
   AudioPanel(State &s) : freeLink(s, "freeWaves", freeWaves) {
+    for(int j=0;j<8;++j) {
+      addChildComponent(multLink[j]);
+      multLink[j].setTitle("Edit mult routing for "+multWaveChoices[j+1]);
+      multLink[j].setTooltip("Open CV mults. Disconnect this jack to restore the previous source.");
+    }
     addAndMakeVisible(freeWaves);
     freeWaves.setTooltip("Bypass the amp envelope on the two optional "
                          "oscillator buses. These can sound continuously.");
@@ -85,6 +114,8 @@ struct AudioPanel final : Component {
       choices[i * 3 + 1].setBounds(44, y + 11, 120, 35);
       choices[i * 3 + 2].setBounds(586, y + 11, 120, 35);
       pwm[i].setBounds(247, y + 11, 124, 35);
+      multLink[i*2].setBounds(choices[3*i+1].getBounds());
+      multLink[i*2+1].setBounds(pwm[i].getBounds());
       for (int j = 0; j < 4; j++)
         knobs[4 * i + j].setBounds(j < 2 ? 165 + 207 * j : 712 + 110 * (j - 2),
                                    y, j < 2 ? 78 : 108, 56);

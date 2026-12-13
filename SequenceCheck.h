@@ -345,17 +345,30 @@ void checkSequenceEditor() {
     require(routes.socket[0].isVisible() && !routes.page.isVisible());
     for (int i = 0; i < 8; i++) {
       auto &box = routes.socket[i];
-      require(box.getNumItems() == 35);
+      require(box.getNumItems() == 43);
+      for (int n = 36; n <= 43; ++n) {
+        box.setSelectedId(n, sendNotificationSync);
+        require(processor.multWaves[i]->load() == n - 35 && box.getSelectedId() == n);
+      }
       for (int n = 35; n >= 1; --n) {
         box.setSelectedId(n, sendNotificationSync);
-        require(processor.sockets[i]->load() == n - 1);
+        require(processor.sockets[i]->load() == n - 1 && processor.multWaves[i]->load()==0);
       }
     }
     if (!more) {
       routes.setSize(940, 286);
       int id = 0;
-      for (int option : {1, 7, 8, 18, 4, 5, 29, 30})
+      for (int option : {1, 35, 36, 8, 4, 5, 39, 42})
         routes.socket[id++].setSelectedId(option + 1, sendNotificationSync);
+      editor.audioButton.setToggleState(true,sendNotificationSync);
+      auto &audio=editor.audioPanel;
+      for(int jack=0;jack<8;++jack) {
+        bool used=jack==0 || jack==1 || jack==4 || jack==7;
+        require(audio.multLink[jack].isVisible()==used);
+        require((jack%2 ? audio.pwm[jack/2] : audio.choices[3*(jack/2)+1]).isVisible()!=used);
+      }
+      audio.multLink[0].onClick();
+      require(routes.isVisible() && routes.mult.getToggleState());
       auto image = routes.createComponentSnapshot(routes.getLocalBounds());
       auto stream = File::getCurrentWorkingDirectory().getChildFile("build/Mults.png").createOutputStream();
       require(stream != nullptr);
@@ -370,7 +383,7 @@ void checkSequenceEditor() {
             routes.signal[4].isVisible() == more && routes.menus[2].isVisible() != more);
   }
   routes.page.setToggleState(false, sendNotificationSync);
-  std::cout << "Two mults, eight sockets, 35 choices and page return PASS" << std::endl;
+  std::cout << "Two mults, eight sockets, 43 choices and page return PASS" << std::endl;
   for (int row = 0; row < 6; ++row) {
     for (int gain = 0; gain < 2; ++gain) {
       auto &menu = row < 3 ? routes.menus[2 + row * 4 + gain]

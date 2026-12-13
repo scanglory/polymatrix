@@ -1,6 +1,10 @@
-# Bentriarch Sound Lab · PM0.66 · 2026-12-13
+# Bentriarch Sound Lab · PM0.67 · 2026-12-13
 
-## Bentriarch 0.66 · Apple Silicon · Pre-beta
+## Bentriarch 0.67 · Apple Silicon · Pre-beta
+
+[Filament trap comparison](build/Filament-Beat.wav) · [Isolated bells](build/Filament-Bells.wav) · [Blind comparison](build/Filament-Bells-ABX.html) · [Audio, MIDI and patches](build/Bentriarch-Filament.zip)
+
+At 3.75 seconds the same phrase repeats with two mults connected. Oscillator 2 adds a metallic attack to oscillators 1 and 3. The auxiliary triangle and filter envelope vary their pulse widths. Open **Audio** and click a mult name to see its connections. In **CV → Mults**, disconnect a destination to restore its previous source. [Checks](docs/TESTING.md#oscillator-mult-destinations)
 
 [Switchback beat](build/Switchback-Beat.wav) · [Isolated arpeggio](build/Switchback-Arp.wav) · [Blind comparison](build/Switchback-Beat-ABX.html) · [Presets, audio and MIDI](build/Bentriarch-Switchback.zip)
 
@@ -154,7 +158,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.66.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.67.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

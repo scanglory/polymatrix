@@ -68,3 +68,38 @@ for quality in (False,True):
     p.route_1_audio_out=p.route_2_audio_out=p.route_3_audio_out="VCF 1"
     assert np.std(mixed[0])>.001 and np.array_equal(play(p),mixed)
     print("4x" if quality else "1x","split, stereo pitch, 8-socket recall, idle, silence and sum PASS")
+
+# Drive each oscillator from a different, muted oscillator. Compare the
+# assembled VST3 path to a direct assignment with the same amount.
+for i in range(1,5):
+    for kind in ("FM","PWM"):
+        p=setup(True)
+        setattr(p,f"osc_{i}_waveform","Square")
+        setattr(p,f"osc_{i}_level",.6)
+        setattr(p,f"osc_{i}_linear_fm",95.)
+        setattr(p,f"osc_{i}_pulse_depth",.23)
+        setattr(p,f"osc_{i}_mod_source","Off")
+        setattr(p,f"osc_{i}_pwm_source","Off")
+        row(p,1,.75,"Osc "+str(i%4+1))
+        row(p,2,-.25,"Osc "+str(i%4+1))
+        row(p,3,.5,"Osc "+str(i%4+1))
+        direct=f"osc_{i}_{kind.lower()}_utility"
+        setattr(p,direct,"Route 3")
+        ref=play(p)
+        setattr(p,direct,"Atten 3")
+        normal=play(p)
+        assert np.std(ref-normal)>.0001,(i,kind)
+        p.mult_1_socket_1,p.mult_1_socket_2="Route 1","Route 2"
+        p.mult_1_jack_3_oscillator=f"Osc {i} {kind}"
+        q=load_plugin(plugin)
+        q.raw_state=p.raw_state
+        assert q.mult_1_jack_3_oscillator==f"Osc {i} {kind}"
+        result=play(q,512)
+        assert np.array_equal(result,play(p))
+        assert np.max(abs(result-ref))<.0001,(i,kind,np.max(abs(result-ref)))
+        q.mult_2_socket_1="Route 1"
+        q.mult_2_jack_4_oscillator=f"Osc {i} {kind}"
+        assert np.array_equal(result,play(q))
+        q.mult_1_jack_3_oscillator=q.mult_2_jack_4_oscillator="Off"
+        assert np.array_equal(normal,play(q))
+        print("Osc",i,kind,"sum, recall, duplicate, 127/512 and restored utility PASS",flush=True)

@@ -625,3 +625,24 @@ The native editor checks in `CableCheck.h` exercise the Sync/Tap gesture handler
 Run `build/qa/venv/bin/python test_delay_tap.py /path/to/Bentriarch.vst3` to measure wet onsets at three sample rates. [Results](../evidence/delay-panel.txt) include the sound of the test note starting up. Compare against the targets with a 3 ms tolerance.
 
 With the Atlanta stems and factory bank present, run `build/qa/venv/bin/python delay_tap_beat.py --ping /path/to/Bentriarch.vst3`. The [Switchback check](../evidence/switchback.txt) compares stereo and cross-channel feedback with everything else fixed. It verifies state recall, sample identity across 127 and 512 frame blocks, equality with feedback or mix at zero, loudness after WAV export and the audio embedded in the two offline ABX pages. Both sources are Bentriarch.
+
+## Oscillator mult destinations
+
+The [0.67 results](../evidence/mult-oscillator.txt) include sanitizer tests, the editor socket sweep, a VST3 comparison for each of eight oscillator destinations and state migration from 0.66. [Filament](../evidence/filament.txt) adds the two-mult bell example. Its ABX pages compare software patches. Each mult changes the render independently and unplugging both restores the unpatched audio sample for sample.
+
+Use the extracted bundles with their adjacent Factory sounds folders and the Atlanta backing stems. Run these commands from the project root with `previous` and `plugin` pointing at the old and new VST3 bundles.
+
+```sh
+for test in wave_patch mult; do
+  clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined "${test}_test.cpp" -o "build/fan-$test"
+  "build/fan-$test"
+done
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" clock-out
+python=build/qa/venv/bin/python
+"$python" test_mult_host.py "$plugin"
+"$python" test_wave_host.py "$plugin"
+"$python" test_utility_legacy.py "$previous" "$plugin"
+"$python" mult_beat.py --osc "$plugin" "$(dirname "$previous")/Factory sounds"
+```
+
+All 35 original socket choices retain their normalized positions. Each socket also has an oscillator destination parameter. In automation, setting this additional parameter to Off returns control to the original socket parameter. A mult with no source leaves the oscillator input alone. A source at zero gain still occupies the input. Multiple driven rows sum before limiting to the normalized range. Existing FM and Width amounts scale the result. PWM follows the FM signal when Follow FM is selected and the PWM input has no override.

@@ -1,0 +1,58 @@
+Bentriarch 0.67.0 Apple Silicon VST3
+Result: 47 tests passed, 0 tests failed
+pluginval
+Strictness level: 10
+Bentriarch: Bentriarch v0.67.0
+SUCCESS
+Two mults, eight sockets, 43 choices and page return PASS
+96 mult assignments, override, deduplicated sum, saturation and smooth unplug PASS
+44100 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+48000 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+96000 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+1x: 168 unique source/destination pairs with repeated sockets PASS
+4x: 168 unique source/destination pairs with repeated sockets PASS
+Both mults, three-source sum, mixed branches, cascade, duplicates and disconnect PASS
+44100 Hz repatch every 37 samples with feedback and quality switching, peak 0.3687 PASS
+48000 Hz repatch every 37 samples with feedback and quality switching, peak 0.5082 PASS
+96000 Hz repatch every 37 samples with feedback and quality switching, peak 0.3788 PASS
+1x split, stereo pitch, 8-socket recall, idle, silence and sum PASS
+4x split, stereo pitch, 8-socket recall, idle, silence and sum PASS
+Osc 1 FM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 1 PWM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 2 FM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 2 PWM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 3 FM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 3 PWM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 4 FM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 4 PWM sum, recall, duplicate, 127/512 and restored utility PASS
+Atten 1 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Atten 2 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Atten 3 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Route 1 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Route 2 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Route 3 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Silent Osc 3 PWM patch breaks the attenuator normal and unplug restores it PASS
+Steady PWM remains audible alongside AC-coupled FM PASS
+DC into linear FM, first 50 ms and settled peak Hz 288 220
+0.66.0 to 0.67.0 preset comparisons
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

@@ -7,13 +7,17 @@ from blind_test import player
 from phrase_compare import export, phrase
 from rack_compare import compare, measure, np, rate, root, wavfile
 
+osc = "--osc" in sys.argv
+if osc:
+    sys.argv.remove("--osc")
+title="Filament" if osc else "Prism"
 plugin = str(Path(sys.argv[1]).resolve())
 folder = Path(sys.argv[2]) if len(sys.argv)>2 else Path(plugin).parent/"Factory sounds"
-dest = root/"prism"
+dest = root/title.lower()
 dest.mkdir(exist_ok=True)
 original = folder/"Glass.vstpreset"
-prism = dest/"Prism.vstpreset"
-score = dest/"Prism.mid"
+patched = dest/(title+".vstpreset")
+score = dest/(title+".mid")
 midi = phrase(score, [(66,0,3),(73,4,5),(81,6,9),(78,10,12),(69,13,15),
                       (66,16,19),(73,20,21),(81,22,25),(76,26,27),(73,28,31)])
 
@@ -25,27 +29,39 @@ def render(p, block):
 
 p = load_plugin(plugin)
 p.load_preset(str(original))
-p.attenuator_1_input="Filter env"
-p.attenuator_1_amount=.43
-p.route_1_input,p.route_1_amount="Osc 1",.58
-p.route_2_input,p.route_2_amount="Osc 3",.46
-plain = dest/"Glass direct.vstpreset"
+sockets=[f"mult_{i}_socket_{j}" for i in (1,2) for j in range(1,5)]
+if osc:
+    p.osc_1_waveform,p.osc_3_waveform="Square","Square"
+    p.osc_1_linear_fm,p.osc_3_linear_fm=465.,195.
+    p.osc_1_pulse_depth,p.osc_3_pulse_depth=.26,.19
+    p.osc_1_pwm_source=p.osc_3_pwm_source="Off"
+    p.attenuator_1_input,p.attenuator_1_control,p.attenuator_1_amount="Osc 2","Filter env",0.
+    p.route_1_input,p.route_1_amount="Aux triangle",.37
+    p.route_2_input,p.route_2_amount="Filter env",.52
+    sockets=[sockets[0],"mult_1_jack_2_oscillator","mult_1_jack_3_oscillator",sockets[3],
+             sockets[4],sockets[5],"mult_2_jack_3_oscillator","mult_2_jack_4_oscillator"]
+    values=["Atten 1","Osc 1 FM","Osc 3 FM","Off","Route 1","Route 2","Osc 1 PWM","Osc 3 PWM"]
+else:
+    p.attenuator_1_input="Filter env"
+    p.attenuator_1_amount=.43
+    p.route_1_input,p.route_1_amount="Osc 1",.58
+    p.route_2_input,p.route_2_amount="Osc 3",.46
+    values=["Atten 1","CV Cutoff 1","CV Cutoff 2","CV Delay mix",
+            "Route 1","Route 2","Audio VCF 1","Audio VCF 2"]
+plain = dest/(title+" direct.vstpreset" if osc else "Glass direct.vstpreset")
 plain.write_bytes(p.preset_data)
 dry = render(p,127)
-sockets=[f"mult_{i}_socket_{j}" for i in (1,2) for j in range(1,5)]
-values=["Atten 1","CV Cutoff 1","CV Cutoff 2","CV Delay mix",
-        "Route 1","Route 2","Audio VCF 1","Audio VCF 2"]
 for name,value in zip(sockets,values):
     setattr(p,name,value)
-prism.write_bytes(p.preset_data)
+patched.write_bytes(p.preset_data)
 wet = render(p,127)
 q = load_plugin(plugin)
-q.load_preset(str(prism))
+q.load_preset(str(patched))
 assert all(getattr(q,n)==v for n,v in zip(sockets,values))
 assert np.array_equal(wet,render(q,512))
 assert np.std(wet-dry)>.001
 for group in (0,4):
-    q.load_preset(str(prism))
+    q.load_preset(str(patched))
     for name in sockets[group:group+4]:
         setattr(q,name,"Off")
     assert np.std(wet-render(q,256))>.0001
@@ -65,12 +81,12 @@ mixes=[bed+gain*x for x in bells]
 for x in mixes:
     x[:96]*=np.linspace(0,1,96)[:,None]
     x[-960:]*=np.linspace(1,0,960)[:,None]
-with ZipFile(root/"Bentriarch-Prism.zip","w",ZIP_DEFLATED) as z:
-    for file in (plain,prism,score):
+with ZipFile(root/("Bentriarch-"+title+".zip"),"w",ZIP_DEFLATED) as z:
+    for file in (plain,patched,score):
         z.write(file,file.name)
     for tag,pair,metrics in (("Bells",bells,levels),("Beat",*compare(mixes))):
-        name="Prism-"+tag
-        export(dest,name,("Glass "+tag,"Prism "+tag),pair,metrics)
+        name=title+"-"+tag
+        export(dest,name,(("Direct " if osc else "Glass ")+tag,title+" "+tag),pair,metrics)
         audio=root/(name+".wav")
         page=root/(name+"-ABX.html")
         sr,pcm=wavfile.read(audio)
@@ -82,7 +98,15 @@ with ZipFile(root/"Bentriarch-Prism.zip","w",ZIP_DEFLATED) as z:
         print(tag,"blind player and matched PCM16 PASS",measured)
         for file in (audio,page):
             z.write(file,file.name)
-    z.writestr("Play.txt","""Prism | Bentriarch 0.50 | 128 BPM
+    z.writestr("Play.txt","""Filament | Bentriarch 0.67 | 128 BPM
+Use a fresh instance. Both presets replace the sequence bank.
+Play Filament.mid with Filament direct and then Filament.
+At 3.75 seconds the delay and beat stay fixed while both mults connect.
+Mult 1 feeds oscillator 2 through an envelope into FM on 1 and 3.
+Mult 2 sums the auxiliary triangle and filter envelope into both widths.
+Open Audio and click Mult 1 or Mult 2 to inspect the connections.
+The two offline blind comparisons use software renders.
+""" if osc else """Prism | Bentriarch 0.50 | 128 BPM
 Use a fresh instance. Load Glass direct and play Prism.mid, then load Prism.
 Both presets replace the sequence bank. Only the eight mult sockets change.
 At 3.75 seconds Mult 1 sends the filter envelope to both cutoffs and delay mix.

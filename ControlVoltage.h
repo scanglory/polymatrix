@@ -93,14 +93,16 @@ struct ControlVoltage {
   // Socket IDs are append-only host choices. Compile them once per block.
   // Six sources, then CV destinations, then audio destinations.
   static constexpr int rows = 6, audioBase = rows + targetCount - 1;
+  static constexpr int waveBase = audioBase + 11;
   struct Mult {
+    std::array<unsigned, 8> wave{}; // FM/PWM jack -> unique source rows
     std::array<unsigned, rows> cv{}, audio{};
     bool tapped = false;
   } mult;
   void connectMults(const std::array<int, 8> &sockets) noexcept {
     mult = {};
     for (int group : {0, 4}) {
-      unsigned sources = 0, control = 0, sound = 0;
+      unsigned sources = 0, control = 0, sound = 0, wave = 0;
       for (int j = group; j < group + 4; ++j) {
         int id = sockets[j];
         if (id <= 0)
@@ -109,8 +111,14 @@ struct ControlVoltage {
           sources |= 1u << (id - 1);
         else if (id <= audioBase)
           control |= 1u << (id - rows);
-        else if (id <= audioBase + 11)
+        else if (id <= waveBase)
           sound |= 1u << (id - audioBase);
+        else if (id <= waveBase + 8)
+          wave |= 1u << (id - waveBase - 1);
+      }
+      while (wave) {
+        mult.wave[std::countr_zero(wave)] |= sources;
+        wave &= wave - 1;
       }
       mult.tapped |= (sources & 1u) != 0;
       for (int i = 0; i < rows; ++i)
