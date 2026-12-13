@@ -1,4 +1,98 @@
 // Compiled only by PluginCheck, alongside the native processor and editor.
+static void checkPanelSelectors(Editor &ui) {
+  struct GestureLog final : AudioProcessorParameter::Listener {
+    AudioProcessorParameter &parameter;
+    String events;
+    explicit GestureLog(AudioProcessorParameter &p) : parameter(p) { parameter.addListener(this); }
+    ~GestureLog() override { parameter.removeListener(this); }
+    void parameterValueChanged(int,float) override { events += "V"; }
+    void parameterGestureChanged(int,bool start) override { events += start ? "B" : "E"; }
+  };
+  auto &front=ui.front;
+  auto check=[&](String id, ComboBox &detail, int count) {
+    auto require=[&](bool ok) {
+      if(!ok) throw std::runtime_error("front selector regression: "+id.toStdString());
+    };
+    auto *param=front.s.state.getParameter(id);
+    require(param && param->getNumSteps()==count && detail.getNumItems()==count);
+    GestureLog log(*param);
+    PanelDial *dial=nullptr;
+    InstrumentPanel::Selector *bank=nullptr;
+    for(auto *d:front.dials) if(d->getName()==id) dial=d;
+    for(auto *b:front.selectors) if(b->getName()==id) bank=b;
+    require((dial!=nullptr)==(count>3) && (bank!=nullptr)==(count==3));
+    if(dial) {
+      require(dial->detents==count && dial->getInterval()==1 && dial->getWantsKeyboardFocus());
+      require(dial->getMinimum()==0 && dial->getMaximum()==count-1);
+    } else {
+      for(int i=0;i<count;++i) {
+        auto &key=bank->keys[i];
+        require(key.getRadioGroupId()!=0 && key.getClickingTogglesState() && key.getWantsKeyboardFocus());
+        require(key.getTooltip().contains(detail.getItemText(i)) && key.getTitle()==key.getTooltip());
+        require(bank->getComponentAt(key.getBounds().getCentre())==&key);
+      }
+    }
+    auto verify=[&](int i) {
+      require(front.raw(id)==i && detail.getSelectedItemIndex()==i);
+      if(dial) {
+        require(dial->getValue()==i && dial->getTextFromValue(i)==detail.getItemText(i));
+      } else {
+        for(int j=0;j<count;++j) require(bank->keys[j].getToggleState()==(i==j));
+      }
+    };
+    const int initial=roundToInt(param->convertFrom0to1(param->getDefaultValue()));
+    verify(initial);
+    for(int i=count-1;i>=0;--i) {
+      param->setValueNotifyingHost(param->convertTo0to1(float(i)));
+      verify(i);
+    }
+    for(int i=1;i<count;++i) {
+      log.events.clear();
+      if(dial) require(dial->keyPressed(KeyPress(KeyPress::upKey)));
+      else bank->keys[i].setToggleState(true,sendNotificationSync);
+      verify(i);
+      require(log.events=="BVE");
+    }
+    if(dial) {
+      log.events.clear();
+      require(dial->keyPressed(KeyPress(KeyPress::rightKey)) && log.events.isEmpty());
+      require(dial->keyPressed(KeyPress(KeyPress::leftKey)));
+      verify(count-2);
+      log.events.clear();
+      const auto point=dial->getLocalBounds().getCentre().toFloat();
+      dial->mouseDoubleClick(MouseEvent(Desktop::getInstance().getMainMouseSource(),point,
+          ModifierKeys(ModifierKeys::leftButtonModifier),1,0,0,0,0,dial,dial,
+          Time(),point,Time(),2,false));
+      require(log.events=="BVE");
+    } else {
+      log.events.clear();
+      bank->keys[count-1].onClick();
+      require(log.events.isEmpty());
+      bank->keys[0].setToggleState(true,sendNotificationSync);
+      require(log.events=="BVE");
+      verify(0);
+      param->setValueNotifyingHost(param->getDefaultValue());
+    }
+    verify(initial);
+    for(int i=0;i<count;++i) {
+      detail.setSelectedItemIndex(i,sendNotificationSync);
+      verify(i);
+    }
+    detail.setSelectedItemIndex((initial+1)%count,sendNotificationSync);
+    param->setValueNotifyingHost(param->getDefaultValue());
+    verify(initial);
+  };
+  for(int i=0;i<4;++i) {
+    check(osc(i)+"Shape",ui.controls.choices[i*2],6);
+    check(osc(i)+"Range",ui.controls.choices[i*2+1],5);
+  }
+  check("arpOrder",ui.arpPanel.menus[0],3);
+  check("arpOct",ui.arpPanel.menus[1],3);
+  check("vca",ui.routing.menus[2],3);
+  check("voices",ui.voices,3);
+  std::cout<<"Eight oscillator dials and four switch banks, gestures, detail, host and reset PASS"<<std::endl;
+}
+
 void checkSequenceEditor() {
   auto require = [](bool ok) {
     if (!ok)
@@ -78,6 +172,7 @@ void checkSequenceEditor() {
     Instrument source;
     source.prepareToPlay(48000,128);
     Editor ui(source);
+    checkPanelSelectors(ui);
     for (int i = 0; i < 3; ++i) {
       auto &front = ui.front.inputs.at(i)->box;
       auto &detail = ui.cvPanel.menus[2 + 4*i];

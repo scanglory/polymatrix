@@ -1270,6 +1270,7 @@ struct Editor final : AudioProcessorEditor,
   std::unique_ptr<State::ComboBoxAttachment> waveBind, voiceBind;
   bool longTimes = false, wideShown = false;
   float peak = 0;
+  TooltipWindow help{this,650};
   Editor(Instrument &s)
       : AudioProcessorEditor(s), synth(s), strip(s, bay), mixer(s.state, s.tunings),
         cvPanel(s.state), fxPanel(s.state), jackPanel(s.state),
@@ -1307,6 +1308,20 @@ struct Editor final : AudioProcessorEditor,
     addAndMakeVisible(modButton);
     addChildComponent(routing);
     addAndMakeVisible(flow);
+    panelButton.setTooltip("Open the full instrument. Click an active page again for compact controls.");
+    sound.setTooltip("Edit the four oscillators and both envelopes.");
+    mixButton.setTooltip("Adjust mixer saturation, tuning, oscillator drift and unison.");
+    flow.setTooltip("Choose filter and VCA modes, voice allocation, glide and delay timing.");
+    modButton.setTooltip("Assign the LFOs, modulation wheel, velocity and aftertouch.");
+    arpButton.setTooltip("Play arpeggios or record and edit a step sequence.");
+    studio.setTooltip("Patch modulation cables and adjust their depth.");
+    audioButton.setTooltip("Route oscillator FM and pulse width modulation.");
+    jackButton.setTooltip("Choose audio connections, MIDI channels and clock settings.");
+    cvButton.setTooltip("Patch control voltages, attenuators, triggers and mults.");
+    fxButton.setTooltip("Open the effects rack, bass anchor and tone morph options.");
+    ember.setTooltip("Layer octaves, detuning, drift and modulation with the current sound.");
+    wave.setTooltip("Choose the waveform used by oscillators set to Global.");
+    voices.setTooltip("Set the number of notes that share the four oscillators.");
     for (auto *button :
          {&panelButton, &studio, &sound, &flow, &modButton, &arpButton, &audioButton,
           &fxButton, &jackButton, &cvButton, &mixButton}) {

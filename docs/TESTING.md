@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, FFmpeg,
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.75.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.77.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -737,3 +737,17 @@ The native processor starts with a sustained C3, G3, C4 and E4, then plays C3, A
 Version 0.74 cleared tuning selection messages on CC121 but could leave a sustained fifth note sounding. Version 0.75 also clears that channel's pedal and returns bend, modulation, pressure and expression CV to Bentriarch's initial values when the channel was their last sender. The independent Hold switch remains in effect. A reset does not unload the selected tuning table.
 
 [Results](../evidence/pedal-reset.txt) include the signed plugin test. It compares the entire stereo waveform against explicit pedal-up with the same host buffer. The one-sample boundary tests run directly on the processor because hosts can quantize controller events. Run `build/qa/venv/bin/python test_pedal_reset.py "$PLUGIN"` for the VST3 case.
+
+## First session
+
+Open First session in the 0.77 development ZIP. [Overpass instructions](First-session.txt) cover the listening comparison, preset import and project recall. The beat compares rack bypass with all four macros active over the same backing. The reference WAV contains only the instrument with its rack enabled. Its raw gain is preserved.
+
+The [generator](../first_session.py) renders MIDI through the signed plugin at three sample rates. It compares original, preset and restored plugin state, then removes each macro and both modulation sources separately and checks that the audio changes. The [extraction check](../test_first_session.py) opens the packaged MIDI and preset in a fresh host process, checks settings and compares two additional block sizes to the WAV. [Results](../evidence/first-session.txt) are from Pedalboard. FL Studio project files and a physical Juno have not been tested.
+
+## Panel control review
+
+1. On the [previous panel](../build/Before-077.png), choosing four ranges and four waveforms required opening eight menus. The [updated panel](../build/Panel-2x.png) uses two rows of stepped rotary controls. Each current value appears under its dial. Click a dial and step with the arrow keys. Double-click restores its parameter default.
+2. Change Direction, Octaves, VCA mode and Voices. Each bank displays all three positions. The active key is depressed and underlined. Full text is available on hover. The compact legends and narrow targets still need hands-on feedback at laptop scale.
+3. Open Sound, Arp or Flow to see the same parameter values in the detail pages. Return to Panel and use the colour switch. The [colour view](../build/Colour-Panel-2x.png) keeps dark print on light modules.
+
+Native checks exercise all 56 selector positions, one automation gesture per change, detail views, recalls and end stops. Screenshots alone cannot establish screen-reader support or keyboard focus in FL Studio.

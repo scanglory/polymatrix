@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.76.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.77.0 · Pre-beta
 
 **Provisional software coverage is 68/68.** Overall equivalence is unmeasured. Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -25,6 +25,8 @@ Both rows remain Partial in the evidence column. The separate credit field allow
 - **Mixer saturation.** Assume the adjustable asymmetric curve, level taper and summed drive provide the required clean-to-driven range. [48 software captures](../evidence/stages-taper.txt) check the taper and combined inputs against software predictions. Compare direct wave and mixer taps across the same knob positions on a physical unit. Reopen the assumption if the controls cannot reproduce the measured gain or compression.
 
 ## Findings and fixes
+
+- **Direct front-panel controls, 0.77.** Eight range and waveform dials and four three-position banks replace twelve dropdowns. [Panel review](TESTING.md#panel-control-review) covers keyboard operation and linked parameters. This changes access to existing functions. It does not add tasks to the inventory.
 
 - **Filter saturation, 0.76.** Optional [interstage saturation](MIXER.md#interstage-saturation) changes the transfer between ladder stages in both filters. The front panel retains the ten-section order and 18 visible patch sockets. The detail pages and additional toolbar controls differ from the hardware.
 

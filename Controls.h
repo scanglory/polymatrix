@@ -42,6 +42,7 @@ inline void modulePlate(Graphics &g, Rectangle<float> r, Colour finish) {
 }
 struct PanelDial final : Slider {
   bool lightPlate = false;
+  int detents = 0;
   void onLightPlate(bool light) {
     lightPlate = light;
     setColour(textBoxTextColourId, light ? printInk : ink);
@@ -49,6 +50,22 @@ struct PanelDial final : Slider {
   PanelDial() {
     setWantsKeyboardFocus(true);
     setMouseClickGrabsKeyboardFocus(false);
+  }
+  bool keyPressed(const KeyPress &key) override {
+    if (detents > 1 && !key.getModifiers().isAnyModifierKeyDown()) {
+      const bool up = key == KeyPress::rightKey || key == KeyPress::upKey;
+      if (up || key == KeyPress::leftKey || key == KeyPress::downKey) {
+        if (!isEnabled()) return false;
+        // JUCE sends the slider value on an arrow press without a drag.
+        // Give the host one complete gesture per step, skipping end stops.
+        if (up ? getValue() >= getMaximum() : getValue() <= getMinimum()) return true;
+        if (!isMouseButtonDown()) {
+          ScopedDragNotification gesture(*this);
+          return Slider::keyPressed(key);
+        }
+      }
+    }
+    return Slider::keyPressed(key);
   }
   void focusGained(FocusChangeType cause) override {
     Slider::focusGained(cause);
@@ -225,10 +242,11 @@ struct Skin final : LookAndFeel_V4 {
     auto *dialControl = dynamic_cast<PanelDial*>(&s);
     const bool light = dialControl && dialControl->lightPlate;
     const bool compact = radius < 26;
-    const int divisions = compact ? 12 : 30;
+    const int stops = dialControl ? dialControl->detents : 0;
+    const int divisions = stops > 1 ? stops - 1 : compact ? 12 : 30;
     for (int i = 0; i <= divisions; i++) {
       float a = start + (end - start) * i / divisions;
-      bool major = i % (divisions / 6) == 0;
+      bool major = stops || i % (divisions / 6) == 0;
       g.setColour(light ? printInk.withAlpha(major || a <= angle ? 1.f : .60f)
                         : a <= angle ? accent.brighter(.18f) : Colour(0xff929598));
       g.drawLine({point(major ? .85f : .93f, a), point(1.f, a)},

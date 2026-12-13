@@ -1,1 +1,1 @@
-00fcb78e6d40283f9b98e2ffb2de365d298da75c1f7414046c8d7e907fc5f50e  build/Bentriarch-0.76.0-Apple-Silicon.zip
+c2c6f8f9e527674d959464f14c9569bf2ebf95a6fa26a47b43b0443dd8ea3e34  build/Bentriarch-0.77.0-Apple-Silicon.zip

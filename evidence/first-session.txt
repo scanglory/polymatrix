@@ -1,0 +1,16 @@
+48000 Hz MIDI, preset and project state exact at 127/512/64 samples
+Reference LUFS and dBTP (-27.71, -14.71)
+weight removed, stereo difference SD 0.003139
+bite removed, stereo difference SD 0.0064109
+motion_fx removed, stereo difference SD 0.0031139
+bloom removed, stereo difference SD 0.0050022
+mult_1_socket_1 removed, stereo difference SD 0.0131605
+mult_2_socket_1 removed, stereo difference SD 0.0066352
+interstage_saturation removed, stereo difference SD 0.0007463
+organic_drift removed, stereo difference SD 0.0334701
+voice_allocation removed, stereo difference SD 0.0421902
+44100 Hz MIDI, preset and project state exact at 127/512/64 samples
+96000 Hz MIDI, preset and project state exact at 127/512/64 samples
+Rack off then on, matched beat LUFS and dBTP [(-19.99, -7.26), (-19.99, -6.47)]
+256 frames, extracted preset vs supplied WAV max error 0.0 PASS
+1024 frames, extracted preset vs supplied WAV max error 0.0 PASS

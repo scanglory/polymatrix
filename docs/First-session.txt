@@ -1,0 +1,39 @@
+BENTRIARCH   /   OVERPASS                                            0.77
+First session on Apple Silicon                                  128 BPM
+
+Listen first to Overpass - Beat.wav. At 3.75 seconds the FX rack switches
+on for the same two bars. Both halves have matched loudness.
+
+Start with the installation section in Read me.txt. This development build
+has an ad hoc signature and no Apple notarization. Leave security settings
+unchanged. If the scan fails, save the exact message.
+
+1   Load the sound
+    In a new project set 128 BPM and add a fresh Bentriarch instance.
+    Load Overpass.vstpreset using the host's VST3 preset loader. Import
+    Overpass.mid to the same instrument. It contains two bars of chords
+    and high notes. Keep the overlapping notes and the original timing.
+
+2   Play and compare
+    Listen to Overpass.wav on its own. Then play the MIDI from the start.
+    The WAV includes a delay tail. A room effect, moving filter and high
+    notes over a low chord should all come through. The reference is a
+    direct 48 kHz software render. Host gain and timing can differ.
+
+3   Save and reopen
+    Check Panel. The Output section should show four voices. Oscillator 2
+    should show 8 ft and Triangle. In FX, look for Weight 24%, Bite 32%,
+    Motion 42% and Bloom 38%. CV > Mults should show Route 1 feeding LFO
+    sync and Delay sync. Save the project, close it and reopen it. Confirm
+    these settings and play the same phrase. Record any missing notes,
+    changed settings, new noises or missing effects.
+
+4   Try the controls
+    Click a stepped oscillator dial and use the arrow keys. Double-click
+    to reset. Click 1, 2 and 4 under Voices while holding a chord. In
+    Direction, Ord means played order, F/B means forward and back, and
+    Rnd means random. Drn in VCA mode means Drone. Turn the master down
+    before trying Drone, which can sustain sound with all keys released.
+
+Report the FL Studio version, macOS version, sample rate, buffer size and
+which step failed. For a controller issue add the Juno model and connection.

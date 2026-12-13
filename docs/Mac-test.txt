@@ -1,4 +1,9 @@
-Bentriarch 0.76.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.77.0 | Apple Silicon Mac | Pre-beta development test
+
+Open First session/Start here.txt for a short test with one preset, a MIDI phrase and a reference WAV. Installation steps are below under the FL Studio instructions.
+
+Front panel
+The upper row of stepped oscillator dials sets the octave range. The lower row chooses the waveform. Global follows the waveform at the top. Drag or use the arrow keys to move one step. Direction, Octaves, VCA mode and Voices have three direct positions each. Hover over a control for help.
 
 Filter saturation
 In Flow, toggle Stage sat while playing a chord with the mixer levels high. Listen for changes in the attack and resonance. Try lower levels to hear the two settings converge. Off preserves the original filter.

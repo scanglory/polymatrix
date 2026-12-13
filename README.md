@@ -1,6 +1,10 @@
-# Bentriarch Sound Lab · PM0.76 · 2026-12-13
+# Bentriarch Sound Lab · PM0.77 · 2026-12-13
 
-## Bentriarch 0.76 · Apple Silicon · Pre-beta
+## Bentriarch 0.77 · Apple Silicon · Pre-beta
+
+[First session](docs/First-session.txt) · [Apple Silicon package](build/Bentriarch-0.77.0-Apple-Silicon.zip) · [Panel review](docs/TESTING.md#panel-control-review)
+
+Open First session in the package and play Overpass - Beat.wav. The FX rack enters at 3.75 seconds. The folder includes the test preset, MIDI and an isolated reference for project recall.
 
 [Filter comparison](build/Stages-Keys.wav) · [Atlanta beat](build/Stages-Beat.wav) · [Blind test](build/Stages-Keys-ABX.html) · [Provisional coverage](docs/PARITY.md#provisional-software-passes)
 
@@ -196,7 +200,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.76.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.77.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

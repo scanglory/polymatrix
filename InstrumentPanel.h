@@ -41,6 +41,75 @@ struct InstrumentPanel final : Component {
       g.drawFittedText(getButtonText(),face.toNearestInt().reduced(1,0),Justification::centred,1);
     }
   };
+  // Each bank owns one discrete host parameter. All three positions stay
+  // visible and individually focusable, even on a compact panel.
+  struct Selector final : Component {
+    struct Position final : TextButton {
+      bool keyPressed(const KeyPress &key) override {
+        if (isEnabled() && key == KeyPress::spaceKey) {
+          triggerClick();
+          return true;
+        }
+        return TextButton::keyPressed(key);
+      }
+      void paintButton(Graphics &g, bool hover, bool down) override {
+        auto face=getLocalBounds().toFloat().reduced(.75f,1.5f);
+        bool on=getToggleState();
+        g.setColour(Colours::black);
+        g.fillRoundedRectangle(face.expanded(.6f),2);
+        face=face.withTrimmedBottom(on || down ? 1 : 3).translated(0,on || down ? 1.f : 0.f);
+        ColourGradient cap(on ? Colour(0xffffdf8d) : Colour(0xff46484a),0,2,
+                           on ? Colour(0xffdc9f49) : Colour(0xff202123),0,face.getBottom(),false);
+        cap.addColour(.18,on ? Colour(0xffffefb2) : Colour(0xff393a3c));
+        g.setGradientFill(cap);
+        g.fillRoundedRectangle(face,2);
+        g.setColour(on ? printInk : enamelInk);
+        g.setFont(panelType(12.5f,.01f));
+        g.drawFittedText(getButtonText(),face.toNearestInt().reduced(1,0),Justification::centred,1);
+        if(on) g.fillRect(getWidth()/2-3,getHeight()-6,6,2);
+        if(hasKeyboardFocus(true)||hover) {
+          g.setColour(Colours::white);
+          g.drawRoundedRectangle(face,2,1.5f);
+        }
+      }
+    };
+    std::array<Position,3> keys;
+    ParameterAttachment binding;
+    Selector(RangedAudioParameter &param, const StringArray &labels)
+        : binding(param,[this](float v){
+            keys[roundToInt(v)].setToggleState(true,dontSendNotification);
+          }) {
+      jassert(param.getNumSteps()==3 && labels.size()==3);
+      for(int i=0;i<3;++i) {
+        auto &k=keys[i];
+        addAndMakeVisible(k);
+        k.setButtonText(labels[i]);
+        k.setRadioGroupId(1); // Each bank has its own parent.
+        k.setClickingTogglesState(true);
+        const auto full=param.getName(64)+" - "+param.getText(param.convertTo0to1(float(i)),64);
+        k.setTitle(full);
+        k.setTooltip(full);
+        k.setWantsKeyboardFocus(true);
+        k.onClick=[this,i]{
+          // Radio groups also notify the previously selected button.
+          if(keys[i].getToggleState()) binding.setValueAsCompleteGesture(float(i));
+        };
+      }
+      binding.sendInitialUpdate();
+    }
+    void resized() override {
+      for(int i=0;i<3;++i)
+        keys[i].setBounds(i*getWidth()/3,0,(i+1)*getWidth()/3-i*getWidth()/3,getHeight());
+    }
+  };
+  OwnedArray<Selector> selectors;
+  void bank(String id,int module,String title,int x,int y,StringArray labels) {
+    auto* b=selectors.add(new Selector(*s.state.getParameter(id),labels));
+    b->setName(id);
+    caption(module,title,x,y,94);
+    b->setBounds(x-45,y+15,90,29);
+    addAndMakeVisible(b);
+  }
   struct Port final : Button {
     InstrumentPanel &front;
     int id;
@@ -250,6 +319,24 @@ struct InstrumentPanel final : Component {
     controls.push_back({k,m,id});
     return k;
   }
+  void selectorDial(String id, int x, int y) {
+    auto *k=dials.add(new PanelDial);
+    auto *param=s.state.getParameter(id);
+    k->setName(id);
+    k->setTitle(param->getName(64));
+    k->setTooltip(param->getName(64)+" - Drag or use arrow keys. Double-click to reset.");
+    k->detents=param->getNumSteps();
+    k->setMouseClickGrabsKeyboardFocus(true);
+    k->setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
+    k->setTextBoxStyle(Slider::TextBoxBelow,true,60,15);
+    k->setColour(Slider::rotarySliderFillColourId,ink);
+    k->setBounds(x-30,y,60,53);
+    addAndMakeVisible(k);
+    da.push_back(std::make_unique<State::SliderAttachment>(s.state,id,*k));
+    k->setMouseDragSensitivity(20*(k->detents-1));
+    // SliderAttachment supplies the same choice names and reset as the host.
+    controls.push_back({k,3,id});
+  }
   void menu(String id,int x,int y,int w,StringArray labels={},int source=-1) {
     auto *c=menus.add(new ComboBox);
     auto *p=s.state.getParameter(id);
@@ -319,12 +406,12 @@ struct InstrumentPanel final : Component {
     }
     dial(0,"arpRate","RATE",61,185,80,77);
     menu("arpClock",61,285,91,{"Free","1/32","16 T","1/16","8 T","1/8","1/4"});
-    menu("arpOrder",61,320,91,{"Order","Both","Rnd"});
-    menu("arpOct",61,355,91,{"1 oct","2 oct","3 oct"});
+    bank("arpOrder",0,"DIRECTION",61,313,{"Ord","F/B","Rnd"});
+    bank("arpOct",0,"OCTAVES",61,357,{"1","2","3"});
     StringArray slots{"Arp"};
     for(int n=1;n<=12;n++) slots.add("Seq "+String(n));
-    menu("sequence",61,390,91,slots);
-    dial(0,"arpGate","GATE",61,423,80,55);
+    menu("sequence",61,403,91,slots);
+    dial(0,"arpGate","GATE",61,434,80,48);
     dial(1,"mainHz","RATE",170,185,80,77);
     dial(1,"pitchAmt","PITCH",144,287,52,60);
     dial(1,"cutAmt","CUTOFF",196,287,52,60);
@@ -343,15 +430,13 @@ struct InstrumentPanel final : Component {
       int x=341+i*64;
       dial(3,osc(i)+"Tune",i==0 ? "TUNE" : "FREQ "+String(i+1),x,185,62,74);
       key(syncIds[i],i ? String(i)+" > "+String(i+1) : "SYNC",x,283,59);
-      caption(3,"RANGE",x,315,60);
-      menu(osc(i)+"Range",x,330,61,{"32'","16'","8'","4'","2'"});
-      caption(3,"WAVE",x,363,60);
-      menu(osc(i)+"Shape",x,379,61,{"All","Saw","Sqr","Tri","Sin","Pul"});
+      selectorDial(osc(i)+"Range",x,315);
+      selectorDial(osc(i)+"Shape",x,369);
       dial(4,osc(i)+"Level","OSC "+String(i+1),616,180+62*i,80,46);
     }
-    dial(3,"spread","DETUNE",354,413,75,65);
-    dial(3,"tracking","KEY TRACK",436,413,80,65);
-    dial(3,"drive","DRIVE",518,413,75,65);
+    dial(3,"spread","DETUNE",354,423,75,58);
+    dial(3,"tracking","KEY TRACK",436,423,80,58);
+    dial(3,"drive","DRIVE",518,423,75,58);
     dial(4,"noise","NOISE",616,428,80,47);
     dial(5,"cutoff","CUTOFF",752,179,112,94);
     dial(5,"res","RES 1",710,289,76,60);
@@ -401,11 +486,11 @@ struct InstrumentPanel final : Component {
     ping->setTitle("Ping pong delay feedback");
     ping->onClick=[this] { set("cross",isPing()?1.f:2.f); refresh(); };
     dial(9,"master","VOLUME",1341,184,90,85);
-    menu("vca",1341,286,86,{"Env","Split","Drone"});
-    menu("voices",1341,319,86,{"1 voice","2 notes","4 notes"});
-    multi=key({},"MULTI TRIG",1341,351,89);
+    bank("vca",9,"VCA MODE",1341,284,{"Env","Split","Drn"});
+    bank("voices",9,"VOICES",1341,330,{"1","2","4"});
+    multi=key({},"MULTI TRIG",1341,377,89);
     multi->onClick=[this] { set("trigger",raw("trigger")>0 ? 0.f : 1.f); refresh(); };
-    dial(9,"fine","FINE TUNE",1341,389,84,75);
+    dial(9,"fine","FINE TUNE",1341,413,84,66);
     menu("link",752,468,155,{"Res linked","Independent"});
     dial(-1,"glide","GLIDE",53,546,75,76);
     key("arpOn","PLAY",38,645,53,Colour(0xff72eb80));

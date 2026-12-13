@@ -82,6 +82,13 @@ struct SoundStrip final : Component {
     next.setTitle("Next sound");
     a.setTitle("Compare sound A");
     b.setTitle("Compare sound B");
+    prev.setTooltip("Load the previous factory sound.");
+    next.setTooltip("Load the next factory sound.");
+    selector.setTooltip("Choose a factory sound.");
+    tone.setTooltip("Blend tone settings between A and B. Open FX to include more controls.");
+    a.setTooltip("Switch to sound A.");
+    b.setTooltip("Switch to sound B.");
+    copy.setTooltip("Replace the other sound with the current settings.");
     selector.onChange = [this] { load(selector.getSelectedId() - 1); };
     prev.onClick = [this] {
       load(origin < 0 ? int(bank.size()) - 1
