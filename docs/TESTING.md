@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.40.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.41.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -272,3 +272,23 @@ build/qa/venv/bin/python switch_beat.py "$plugin" --replay
 ```
 
 [Native tests](../SequenceCheck.h) exercise all twelve slots, input filtering, recording protection, range and panel binding. [VST3 tests](../ProgramCheck.h) check the host list, a raw program event at sample 43, send and receive switches, state recall and queued output order. [Switch](../switch_beat.py) sends a single early change via Pedalboard. It compares against disabled reception and an independent change exactly on the downbeat. Audio may take several samples to diverge from a different pitch. The on-beat control must match the entire queued render exactly. [Results](../evidence/programs.txt)
+
+## Tuning tables
+
+In Mix, select a user slot and load one framed MIDI Tuning Standard message from a .syx file. File import targets the selected slot regardless of the message program number. Save the project or a VST3 preset to retain the bank. A full preset replaces all scales, including when the preset predates tuning support. Reset clears the current user table and the live octave offsets. Table 0 itself cannot be overwritten.
+
+The [Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) gives keyboard access to tables 0–28 in setting 4.6, describes the supported message types on p. 70 and specifies 0–32 for RPN 3. The global parameter list separately gives 0–31. Bentriarch exposes 0–32 in both the editor and MIDI. It stores one shared tuning per instance, with the bank saved per project. This is an implementation choice. No physical unit has been checked.
+
+[Message formats](https://musescore.org/sites/musescore.org/files/2018-06/midituning.pdf) and [parser](../Tuning.h) cover bulk 1 and 4, individual notes 2 and 7, octave dumps 5 and 6, and octave offsets 8 and 9. Banked messages accept bank 0. Device IDs are accepted on the routed input. Live offsets replace previous offsets and apply on top of the selected table. The selected input channel must be included in the channel mask, or any valid channel when listening on All. Real-time changes reach sounding keys. Non-real-time messages affect future strikes. RPN 3 uses CC101 = 0, CC100 = 3 and CC6 = table. Single-note files retain unspecified keys. The reserved all-127 pitch leaves a key untouched. Dump checksums are verified except for original type 1, where the specification allows differing conventions. Raw key numbers still drive MIDI output and keyboard pitch CV. The local oscillator glide follows tuned pitch.
+
+```sh
+clang++ -std=c++20 -O1 -fsanitize=address,undefined tuning_test.cpp -o build/tune-check
+build/tune-check
+check=build/PluginCheck_artefacts/Release/PluginCheck
+"$check" "$plugin" sequence-seeds
+"$check" "$plugin" tuning
+build/qa/venv/bin/python scale_beat.py "$plugin"
+build/qa/venv/bin/python scale_beat.py "$plugin" --replay
+```
+
+[Engine tests](../tuning_test.cpp) cover the formats, protected slots, masks, malformed data, four voices and glide. [Editor tests](../SequenceCheck.h) load the octave file through the same import function as the button and save a Glass preset. [Host tests](../TuningCheck.h) measure A4 before and during a live retune and after restoring state at three rates and two buffer sizes. In the local Pedalboard test a live SysEx attempt left the pitch at 440 Hz. The JUCE host passed it. [Neutral](../scale_beat.py) independently verifies stored tuning through Pedalboard and checks both blind files plus archive playback. [Evidence](../evidence/scales.txt)

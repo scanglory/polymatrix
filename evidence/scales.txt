@@ -1,0 +1,118 @@
+28ceb2473913b85147527c1aedddcd00dd6d9262c36c43fe41da13f67ad8472d  build/Bentriarch-0.41.0-Apple-Silicon.zip
+c25c280099be7577b0dc86ee59b25b717fd1214a9903e48ff83dc34566b9cfe3  build/Bentriarch-Neutral.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.41.0
+SUCCESS
+32 slots, protected 0, bulk 1/4, notes 2/7, octave 5/6/8/9, masks, checksums, truncation, RPN, four voices and glide PASS
+44100 Hz priorities, mode switch, 9 intervals, gate, retarget and legato PASS
+48000 Hz priorities, mode switch, 9 intervals, gate, retarget and legato PASS
+96000 Hz priorities, mode switch, 9 intervals, gate, retarget and legato PASS
+Duo and four-note rotation, steal, restore, reset and paired allocation PASS
+44100 Hz route 0 peak 0.109793 tone 1000 Hz PASS
+44100 Hz route 1 peak 0.0548964 tone 1000 Hz PASS
+44100 Hz route 2 peak 0.109793 tone 1000 Hz PASS
+48000 Hz route 0 peak 0.109791 tone 1000 Hz PASS
+48000 Hz route 1 peak 0.0548966 tone 1000 Hz PASS
+48000 Hz route 2 peak 0.109793 tone 1000 Hz PASS
+96000 Hz route 0 peak 0.109797 tone 1000 Hz PASS
+96000 Hz route 1 peak 0.0548983 tone 1000 Hz PASS
+96000 Hz route 2 peak 0.109796 tone 1000 Hz PASS
+1 oscillator(s), level 0.125, RMS 0.0729973, relative compression 0 dB
+1 oscillator(s), level 0.25, RMS 0.142655, relative compression -0.20102 dB
+1 oscillator(s), level 0.5, RMS 0.263163, relative compression -0.902834 dB
+1 oscillator(s), level 0.75, RMS 0.35492, relative compression -1.82654 dB
+1 oscillator(s), level 1, RMS 0.422234, relative compression -2.81687 dB
+2 oscillator(s), level 0.125, RMS 0.101998, relative compression 0 dB
+2 oscillator(s), level 0.25, RMS 0.19292, relative compression -0.484839 dB
+2 oscillator(s), level 0.5, RMS 0.328421, relative compression -1.88439 dB
+2 oscillator(s), level 0.75, RMS 0.415029, relative compression -3.37325 dB
+2 oscillator(s), level 1, RMS 0.47208, relative compression -4.75328 dB
+44100 Hz ADSR midpoint 0.731059 retrigger 0.568252 PASS
+35 ms onset 1543 samples, 8 kHz relative to DC (dB) -4.93294 -9.86589 -14.7988 PASS
+312 ms onset 13759 samples, 8 kHz relative to DC (dB) -11.4918 -22.9835 -34.4753 PASS
+780 ms onset 34398 samples, 8 kHz relative to DC (dB) -24.3046 -48.6093 -72.9137 PASS
+48000 Hz ADSR midpoint 0.731059 retrigger 0.568252 PASS
+35 ms onset 1680 samples, 8 kHz relative to DC (dB) -3.56202 -7.12405 -10.6861 PASS
+312 ms onset 14976 samples, 8 kHz relative to DC (dB) -10.7393 -21.4786 -32.2179 PASS
+780 ms onset 37440 samples, 8 kHz relative to DC (dB) -24.4532 -48.9063 -73.3593 PASS
+96000 Hz ADSR midpoint 0.731059 retrigger 0.568252 PASS
+35 ms onset 3360 samples, 8 kHz relative to DC (dB) -4.1022 -8.20441 -12.3066 PASS
+312 ms onset 29952 samples, 8 kHz relative to DC (dB) -11.3264 -22.6527 -33.9791 PASS
+780 ms onset 74880 samples, 8 kHz relative to DC (dB) -25.0529 -50.1058 -75.1588 PASS
+Native editor expansion and 72 zero-depth defaults PASS
+21 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+Native MIDI PC 1-12, offset 67, channel, out-of-range, recording lock and panel send PASS
+CV mirroring, all channels and MIDI 1 to 16 PASS
+Clock menu, 14 PPQN choices, external rate and return to internal PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.41.0
+32 user slots, protected 0, octave file import, reset and 128-note project recall PASS
+44100 / 127 A4 held retune 452.889 Hz, table 0, recall and RPN 3 PASS
+44100 / 512 A4 held retune 452.889 Hz, table 0, recall and RPN 3 PASS
+48000 / 127 A4 held retune 452.889 Hz, table 0, recall and RPN 3 PASS
+48000 / 512 A4 held retune 452.889 Hz, table 0, recall and RPN 3 PASS
+96000 / 127 A4 held retune 452.884 Hz, table 0, recall and RPN 3 PASS
+96000 / 512 A4 held retune 452.884 Hz, table 0, recall and RPN 3 PASS
+127 frames VST3 raw program at sample 43 and state recall PASS
+127 frames host programs, receive/send filters, no echo, queued PC before note PASS
+512 frames VST3 raw program at sample 43 and state recall PASS
+512 frames host programs, receive/send filters, no echo, queued PC before note PASS
+44100 / 127 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+44100 / 127 key overlap, reroute, shared pitch, arp, receiver audio PASS
+44100 / 512 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+44100 / 512 key overlap, reroute, shared pitch, arp, receiver audio PASS
+48000 / 127 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+48000 / 127 key overlap, reroute, shared pitch, arp, receiver audio PASS
+48000 / 512 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+48000 / 512 key overlap, reroute, shared pitch, arp, receiver audio PASS
+96000 / 127 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+96000 / 127 key overlap, reroute, shared pitch, arp, receiver audio PASS
+96000 / 512 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+96000 / 512 key overlap, reroute, shared pitch, arp, receiver audio PASS
+Underpass / 127 8 balanced notes PASS
+Underpass / 512 8 balanced notes PASS
+Afterglow / 127 17 balanced notes PASS
+Afterglow / 512 17 balanced notes PASS
+44100 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+48000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+96000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+44100 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+48000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+96000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored
+0.40 Glass preset clears previously loaded A +50 cent table PASS
+Table 1 saved A4 frequency 452.8930 Hz PASS
+0  Equal temperament saved A4 frequency 440.0000 Hz PASS
+Unchanged F# onset, retuned A and 127/512 sample match PASS
+Equal Bells -20.0 LUFS -9.6 dBTP
+Neutral Bells -19.99 LUFS -9.84 dBTP
+Blind test audio SHA-256 73727b773c034e1b611857f4ca0b8208be23ace5f687feb59c8c96ddbc7ac7a9
+Equal Beat -20.01 LUFS -7.22 dBTP
+Neutral Beat -20.02 LUFS -7.2 dBTP
+Blind test audio SHA-256 2030ce2bad61a8587c6c07e0d17494b0be08096fad7c5444bd7137114125c9b7
+Beat PCM16 blind file and loudness PASS [(-20.01, -7.22), (-20.02, -7.2)]
+Bells PCM16 blind file and loudness PASS [(-20.0, -9.6), (-19.99, -9.84)]
+Archive MTS file, MIDI and preset replay at 256 frames within PCM16 rounding PASS

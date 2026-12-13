@@ -65,7 +65,7 @@ struct Engine {
   float mixTap = 0;
   bool asymmetric = false;
   float pitchVariance = 0, noiseHighPass = 0, instrumentLevel = 0;
-  std::array<float, 128> noteVariation{};
+  std::array<float, 128> tuning{}, soundingTuning{}, noteVariation{};
   std::uint32_t tuningSeed = 0x54ea75d1u;
   float modelMix = 0, noiseLP = 0, noisePole = 0, extGain = 0;
   std::array<float, 2> outputDC{};
@@ -240,6 +240,7 @@ struct Engine {
         contour.start(dt);
     }
     tuningSeed = 1664525u * tuningSeed + 1013904223u;
+    soundingTuning[midi] = tuning[midi];
     noteVariation[midi] =
         pitchVariance * (float(tuningSeed >> 8) / 8388608.f - 1);
     erase(midi);
@@ -476,21 +477,22 @@ struct Engine {
                      (n == 1 ? 0 : spread * (2.f * i / (n - 1) - 1)) +
                      wander * std::sin(tau * lfo[i]);
       offset += noteVariation[int(pitch[i])];
+      const float tunedTarget = pitch[i] + soundingTuning[int(pitch[i])];
       if (remainingGlide[i] > 0 && glideMs > 0) {
         if (!gatedGlide || held) {
           if (curve[i] == 0)
-            glidePitch[i] += (pitch[i] - glidePitch[i]) / remainingGlide[i];
+            glidePitch[i] += (tunedTarget - glidePitch[i]) / remainingGlide[i];
           else {
             // Evaluate from the original interval to avoid rounding drift on slow slides.
             double t = double(duration[i] - remainingGlide[i] + 1) / duration[i];
             double fraction = curve[i] == 1 ? t : (1. - std::exp(-5. * t)) / (1. - std::exp(-5.));
-            glidePitch[i] = float(origin[i] + (pitch[i] - origin[i]) * fraction);
+            glidePitch[i] = float(origin[i] + (tunedTarget - origin[i]) * fraction);
           }
           --remainingGlide[i];
         }
       } else {
         remainingGlide[i] = 0;
-        glidePitch[i] = pitch[i];
+        glidePitch[i] = tunedTarget;
       }
       float hz = 440 * std::exp2((glidePitch[i] - 69 + offset * 0.01f) / 12);
       steps[i] = smooth(increment[i], std::clamp(hz * dt, 1e-7f, 0.45f)) / os;
@@ -977,6 +979,7 @@ private:
       float target = voicesMode == 1 ? trackingNote : allocation
                          ? assigned[voicesMode == 2 && !paired() ? i / 2 : i]
                          : notes[held - voices + slot];
+      const float tuned = target + soundingTuning[int(target)];
       if (!played || target != pitch[i] || (!connected && legatoGlide)) {
         remainingGlide[i] = played && (!legatoGlide || connected)
                                 ? int(rate * glideMs * .001f)
@@ -984,14 +987,14 @@ private:
         curve[i] = glideType;
         origin[i] = glidePitch[i];
         if (curve[i] == 1)
-          remainingGlide[i] = int(std::round(remainingGlide[i] * std::abs(target - origin[i]) / 12.));
+          remainingGlide[i] = int(std::round(remainingGlide[i] * std::abs(tuned - origin[i]) / 12.));
         duration[i] = remainingGlide[i];
         pitch[i] = target;
         if (!remainingGlide[i])
-          glidePitch[i] = target;
+          glidePitch[i] = tuned;
       }
       if (amp.value == 0 && !remainingGlide[i] && vcaMode != 2)
-        increment[i] = 440 * dt * std::exp2((pitch[i] - 69) / 12);
+        increment[i] = 440 * dt * std::exp2((tuned - 69) / 12);
     }
     played = true;
   }

@@ -1,6 +1,8 @@
 #include "BassAnchor.h"
 #include "Ember.h"
 #include "MidiNoteOut.h"
+#include "Tuning.h"
+#include <thread>
 #include "PatchPanel.h"
 using namespace juce;
 #include "FactorySounds.h"
@@ -280,6 +282,8 @@ State::ParameterLayout parameters() {
       ParameterID{"receiveProgram", 32}, "Receive program changes", true));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"sendProgram", 32}, "Send program changes", false));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"tuningTable", 33}, "Tuning table", tuningNames(), 0));
   return result;
 }
 #include "TonePair.h"
@@ -346,6 +350,10 @@ public:
   std::atomic<float> *fxOn = nullptr;
   std::atomic<float> *anchor = state.getRawParameterValue("fxAnchor");
   MidiNoteOut output;
+  TuningBank tunings;
+  auto selectedTable() const { return int(tableIndex->load()); }
+  std::atomic<float> *tableIndex = state.getRawParameterValue("tuningTable");
+  RangedAudioParameter *tableParam = state.getParameter("tuningTable");
   std::atomic<float> *receiveProgram = state.getRawParameterValue("receiveProgram"),
                      *sendProgram = state.getRawParameterValue("sendProgram");
   std::atomic<int> incomingSlot{-1};
@@ -489,6 +497,7 @@ public:
     seenState = stateGeneration.load();
     waitingProgram = -1;
     incomingSlot.store(-1);
+    tunings.reset();
     output.restarting = true;
     output.events.ensureSize(2048 * 9);
     bridge.sink = &output;
@@ -499,6 +508,19 @@ public:
   }
   void getStateInformation(MemoryBlock &data) override {
     auto saved = state.copyState();
+    for (int i = 0; i <= TuningBank::slots; ++i) {
+      auto &t = i ? tunings.table[i] : tunings.overlay;
+      TuningBank::Scale values;
+      unsigned version;
+      while (!t.read(values, version))
+        std::this_thread::yield();
+      auto key = "scale" + String(i);
+      saved.removeProperty(key, nullptr);
+      if (values != TuningBank::Scale{})
+        saved.setProperty(
+            key, MemoryBlock(values.data(), sizeof(values)).toBase64Encoding(),
+            nullptr);
+    }
     if (auto other = pair.snapshot(); other.isValid())
       saved.appendChild(other, nullptr);
     for (int i = 0; i < 12; i++) {
@@ -525,7 +547,7 @@ public:
         // Loading a pre-0.38 preset must also close both MIDI sends.
         for (String id : {"linkCutoff", "filterNoiseOut", "extendAux", "cvMirror",
                           "sendChannel", "sendKeys", "sendPattern", "velocityCurve",
-                          "sendWheels", "sendProgram"}) {
+                          "sendWheels", "sendProgram", "tuningTable"}) {
           if (!tree.getChildWithProperty("id", id).isValid())
             tree.appendChild(ValueTree("PARAM", {{"id", id}, {"value", 0.f}}),
                              nullptr);
@@ -560,6 +582,23 @@ public:
                                                   v->getDefaultValue())}}),
                 nullptr);
         }
+        for (int i = 0; i <= TuningBank::slots; ++i) {
+          auto key = "scale" + String(i);
+          MemoryBlock data;
+          TuningBank::Scale values{};
+          if (tree.hasProperty(key) &&
+              data.fromBase64Encoding(tree.getProperty(key).toString()) &&
+              data.getSize() == sizeof(values)) {
+            std::memcpy(values.data(), data.getData(), sizeof(values));
+            for (auto &v : values)
+              if (!std::isfinite(v) || std::abs(v) > 128)
+                v = 0;
+          }
+          tree.removeProperty(key, nullptr);
+          auto &t = i ? tunings.table[i] : tunings.overlay;
+          while (!t.publish(values, t.generation.load()))
+            std::this_thread::yield();
+        }
         sequences.recording.store(-1);
         for (int i = 0; i < 12; i++) {
           auto &slot = sequences.slots[i];
@@ -589,6 +628,7 @@ public:
       return;
     }
     auto &e = *engine;
+    tunings.sync(e, selectedTable());
     e.utilityOversampling = oversampling->load() > .5f;
     for (int i = 0; i < 6; ++i)
       e.cv.audio[i] = int(utilityAudio[i]->load());
@@ -788,6 +828,8 @@ public:
     if (listening != channel) {
       // A note-off on the old channel will no longer arrive. Release key
       // ownership without a panic that would suspend independent patterns.
+      tunings.msb.fill(127);
+      tunings.lsb.fill(127);
       bridge.releaseKeys(e);
       e.bendCents = e.mod.wheel = 0;
       listening = channel;
@@ -854,8 +896,15 @@ public:
       }
     };
     for (auto event : midi) {
+      if (event.numBytes >= 8 && event.data[0] == 240 && event.data[3] == 8) {
+        render(std::clamp(event.samplePosition, 0, buffer.getNumSamples()));
+        if (tunings.parse(event.data, event.numBytes, listening))
+          tunings.sync(e, selectedTable(), event.data[1] == 127);
+        continue;
+      }
       if (event.numBytes == 2 && (event.data[0] & 240) == 192) {
-        if (event.data[1] < 12 && (!listening || (event.data[0] & 15) + 1 == listening)) {
+        if (event.data[1] < 12 &&
+            (!listening || (event.data[0] & 15) + 1 == listening)) {
           render(std::clamp(event.samplePosition, 0, buffer.getNumSamples()));
           setCurrentProgram(event.data[1]);
           selectPattern();
@@ -869,6 +918,17 @@ public:
         continue;
       auto type = event.data[0] & 240;
       int key = event.data[1];
+      if (type == 176 && (key == 100 || key == 101 || key == 6 || key == 98 ||
+                          key == 99 || key == 121)) {
+        int slot = tunings.controller(event.data[0] & 15, key, event.data[2]);
+        if (slot >= 0) {
+          render(std::clamp(event.samplePosition, 0, buffer.getNumSamples()));
+          tableParam->setValueNotifyingHost(
+              tableParam->convertTo0to1(float(slot)));
+          tunings.sync(e, slot);
+        }
+        continue;
+      }
       if (type != 128 && type != 144 && type != 208 && type != 224 &&
           !(type == 176 &&
             (key == 1 || key == 11 || key == 64 || key == 120 || key == 123)))
@@ -921,7 +981,7 @@ struct Editor final : AudioProcessorEditor,
   bool longTimes = false, wideShown = false;
   float peak = 0;
   Editor(Instrument &s)
-      : AudioProcessorEditor(s), synth(s), strip(s, bay), mixer(s.state),
+      : AudioProcessorEditor(s), synth(s), strip(s, bay), mixer(s.state, s.tunings),
         cvPanel(s.state), fxPanel(s.state), jackPanel(s.state),
         audioPanel(s.state), arpPanel(s.state, s.sequences), modPanel(s.state),
         routing(s.state), controls(s.state, s.extended) {
@@ -933,6 +993,9 @@ struct Editor final : AudioProcessorEditor,
     addAndMakeVisible(studio);
     addChildComponent(controls);
     addAndMakeVisible(sound);
+    mixer.changed = [this] {
+      synth.updateHostDisplay(AudioProcessorListener::ChangeDetails{}.withNonParameterStateChanged(true));
+    };
     addChildComponent(mixer);
     addAndMakeVisible(mixButton);
     addChildComponent(cvPanel);

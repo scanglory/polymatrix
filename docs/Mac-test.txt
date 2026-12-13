@@ -1,4 +1,8 @@
-Bentriarch 0.40.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.41.0 | Apple Silicon Mac | Pre-beta development test
+
+In Mix, choose a user table from 1 to 32 before pressing Load .syx. Select a single MIDI Tuning Standard dump to replace that table. A single-note file changes only the listed keys. Slot 0 always stores equal temperament. Reset clears the chosen table and live octave offsets. Save a copy of the project before replacing a custom tuning. Loading a project or full preset restores its own tuning bank.
+
+For hosts that pass SysEx, use bank 0 and send a tuning dump to a user slot. RPN 3 selects that slot. Real-time single-note changes can retune held notes. Scale/octave messages 8 and 9 offset the current tuning, including table 0. This instrument has one shared tuning across its four oscillators. Select a MIDI input channel to isolate a channel mask.
 
 To switch patterns, first record two sequences in Arp. Start playback and use the host program selector to choose Sequence 1 or Sequence 2. Turn on Queue to finish the current cycle before switching. In I/O, Receive programs starts on. Empty slots and changes during recording are ignored. Host program 13 returns to Arpeggio. The program list changes patterns, leaving the sound unchanged. Hosts vary in whether they map incoming MIDI program changes to this list.
 

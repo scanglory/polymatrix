@@ -6,14 +6,14 @@ Clock menu, 14 PPQN choices, external rate and return to internal PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.40.0
+Found Bentriarch 0.41.0
 Signed sine-to-cutoff automation and cable recall PASS
 Four oscillators, mixer and envelope audio recall PASS
 44100 Hz paired voicing, release update and state recall PASS
 44100 Hz asymmetric onset and tuning recall PASS
 44100 Hz CV loop, attenuator recall and amp gate override PASS
 Buffer sweep 32/64/127/128/256/512/1024 PASS
-44100 Hz PASS including Ember recall, 14965 state bytes, 960x450 editor
+44100 Hz PASS including Ember recall, 15014 state bytes, 960x450 editor
 Signed sine-to-cutoff automation and cable recall PASS
 Four oscillators, mixer and envelope audio recall PASS
 48000 Hz paired voicing, release update and state recall PASS
@@ -32,11 +32,11 @@ Legato versus separated glide, 10 s release recall and live filter transitions P
 Arpeggiator clock, gate, three directions, octave span, release and 127 vs 512 frames PASS
 120 BPM host eighth note matches 250 ms free delay, spacing and ping pong PASS
 Buffer sweep 32/64/127/128/256/512/1024 PASS
-48000 Hz PASS including Ember recall, 14965 state bytes, 960x450 editor
+48000 Hz PASS including Ember recall, 15014 state bytes, 960x450 editor
 Signed sine-to-cutoff automation and cable recall PASS
 Four oscillators, mixer and envelope audio recall PASS
 96000 Hz paired voicing, release update and state recall PASS
 96000 Hz asymmetric onset and tuning recall PASS
 96000 Hz CV loop, attenuator recall and amp gate override PASS
 Buffer sweep 32/64/127/128/256/512/1024 PASS
-96000 Hz PASS including Ember recall, 14965 state bytes, 960x450 editor
+96000 Hz PASS including Ember recall, 15014 state bytes, 960x450 editor

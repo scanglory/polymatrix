@@ -8,7 +8,25 @@ constexpr Detail mixDials[] = {
 const StringArray unisonOptions{"Use Flow allocation", "Paired",
                                 "Paired + update", "Paired + recall",
                                 "Update + recall"};
+StringArray tuningNames() {
+  StringArray names{"0  Equal temperament"};
+  for (int i = 1; i <= TuningBank::slots; ++i)
+    names.add("Table " + String(i));
+  return names;
+}
 struct MixPanel final : Component {
+  ComboBox scale;
+  TextButton importScale{"Load .syx"}, clearScale{"Reset"};
+  std::unique_ptr<FileChooser> chooser;
+  std::unique_ptr<State::ComboBoxAttachment> scaleLink;
+  TuningBank &tunings;
+  bool importFile(const File &file, int slot) {
+    MemoryBlock bytes;
+    return slot > 0 && file.getSize() <= 520 && file.loadFileAsData(bytes) &&
+           tunings.parse(static_cast<const uint8_t *>(bytes.getData()),
+                         int(bytes.getSize()), 0, slot);
+  }
+  std::function<void()> changed;
   ComboBox model, unison;
   ToggleButton noiseOut{"Apply HP to Noise Out and S/H"};
   ToggleButton offset{"Offset square & pulse"};
@@ -26,12 +44,57 @@ struct MixPanel final : Component {
     box.setTitle("Mixer curve");
     return box;
   }
-  MixPanel(State &s)
-      : modelLink(s, "mixerCurve", fill(model)),
+  MixPanel(State &s, TuningBank &tables)
+      : tunings(tables), modelLink(s, "mixerCurve", fill(model)),
         expandLink(s, "syncExpand", expand),
         offsetLink(s, "offsetPulses", offset),
         noiseLink(s, "filterNoiseOut", noiseOut),
         drive(s.getRawParameterValue("drive")) {
+    addAndMakeVisible(scale);
+    scale.setTitle("Tuning table");
+    scale.addItemList(tuningNames(), 1);
+    scaleLink =
+        std::make_unique<State::ComboBoxAttachment>(s, "tuningTable", scale);
+    addAndMakeVisible(importScale);
+    addAndMakeVisible(clearScale);
+    importScale.setTitle(
+        "Load a MIDI tuning SysEx file into the selected user table");
+    clearScale.setTitle("Reset this tuning table and live octave offsets");
+    scale.onChange = [this] {
+      importScale.setEnabled(scale.getSelectedId() > 1);
+      importScale.setButtonText("Load .syx");
+    };
+    scale.onChange();
+    importScale.onClick = [this] {
+      const int slot = scale.getSelectedId() - 1;
+      if (slot < 1)
+        return;
+      chooser = std::make_unique<FileChooser>(
+          "Load tuning into table " + String(slot), File{}, "*.syx");
+      chooser->launchAsync(
+          FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles,
+          [safe = Component::SafePointer<MixPanel>(this),
+           slot](const FileChooser &fc) {
+            if (!safe || fc.getResult() == File{} ||
+                safe->scale.getSelectedId() != slot + 1)
+              return;
+            bool ok = safe->importFile(fc.getResult(), slot);
+            safe->importScale.setButtonText(ok ? "Loaded" : "Invalid file");
+            if (ok && safe->changed)
+              safe->changed();
+          });
+    };
+    clearScale.onClick = [this] {
+      int slot = scale.getSelectedId() - 1;
+      if (slot > 0) {
+        auto &t = tunings.table[slot];
+        t.publish({}, t.generation.load());
+      }
+      tunings.overlay.publish({}, tunings.overlay.generation.load());
+      importScale.setButtonText("Load .syx");
+      if (changed)
+        changed();
+    };
     addAndMakeVisible(noiseOut);
     addAndMakeVisible(model);
     addAndMakeVisible(offset);
@@ -92,13 +155,16 @@ struct MixPanel final : Component {
     }
   }
   void resized() override {
+    scale.setBounds(284, 35, 182, 30);
+    importScale.setBounds(472, 35, 102, 30);
+    clearScale.setBounds(580, 35, 66, 30);
     offset.setBounds(24, 244, 220, 32);
     model.setBounds(27, 40, 210, 34);
     noiseOut.setBounds(675, 180, 256, 28);
     gateHold.setBounds(680, 241, 244, 31);
     for (int i = 0; i < 5; i++)
-      dials[i].setBounds((i < 3 ? 279 + 125 * i : 670 + 130 * (i - 3)), i < 3 ? 79 : 62, 124,
-                         i < 3 ? 126 : 114);
+      dials[i].setBounds((i < 3 ? 279 + 125 * i : 670 + 130 * (i - 3)), i < 3 ? 93 : 62, 124,
+                         i < 3 ? 110 : 114);
     expand.setBounds(334, 204, 282, 34);
     unison.setBounds(396, 242, 240, 33);
   }
@@ -118,7 +184,7 @@ struct MixPanel final : Component {
     const char *names[] = {"Variance", "Drift", "Tune span", "Noise HP",
                            "Instrument"};
     for (int i = 0; i < 5; i++)
-      text(names[i], dials[i].getX(), i < 3 ? 52 : 36, 124, ink);
+      text(names[i], dials[i].getX(), i < 3 ? 69 : 36, 124, ink);
     text("Mixer gate hold", 664, 211, 276, mint);
     g.setColour(base);
     g.fillRoundedRectangle(18, 86, 228, 125, 6);

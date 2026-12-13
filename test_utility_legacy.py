@@ -42,7 +42,11 @@ for preset in presets:
         b.velocity_curve, b.send_wheels = "Soft", True
     if "send_program_changes" in b.parameters:
         b.send_program_changes, b.receive_program_changes = True, False
+    if "tuning_table" in b.parameters:
+        b.tuning_table = "Table 32"
     b.load_preset(str(preset))
+    if "tuning_table" in b.parameters:
+        assert b.tuning_table == getattr(a, "tuning_table", "0  Equal temperament")
     if "send_program_changes" in b.parameters:
         assert b.send_program_changes == getattr(a, "send_program_changes", False)
         assert b.receive_program_changes == getattr(a, "receive_program_changes", True)

@@ -696,3 +696,66 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
               << std::endl;
   }
 }
+
+// Load through the same file parser as Mix, then round-trip through a VST3
+// instance. The preset carries the scale even on hosts that drop SysEx.
+void tuningSeed(AudioPluginFormatManager &manager,
+                const PluginDescription &desc) {
+  auto dir = File::getCurrentWorkingDirectory().getChildFile("build/tuning");
+  if (!dir.createDirectory().wasOk())
+    throw std::runtime_error("tuning folder");
+  std::vector<uint8_t> bytes{240, 126, 127, 8, 6, 0, 1};
+  for (char c : std::string("F# neutral third"))
+    bytes.push_back(uint8_t(c));
+  for (int k = 0; k < 12; ++k) {
+    bytes.push_back(k == 9 ? 96 : 64);
+    bytes.push_back(0);
+  }
+  uint8_t sum = 0;
+  for (size_t i = 1; i < bytes.size(); ++i)
+    sum ^= bytes[i];
+  bytes.insert(bytes.end(), {sum, 247});
+  auto file = dir.getChildFile("Neutral.syx");
+  if (!file.replaceWithData(bytes.data(), bytes.size()))
+    throw std::runtime_error("syx export");
+  Instrument source;
+  Editor ui(source);
+  ui.strip.load(6);
+  auto &mix = ui.mixer;
+  if (mix.importScale.isEnabled() || mix.importFile(file, 0))
+    throw std::runtime_error("protected scale");
+  for (int slot = 32; slot > 0; --slot) {
+    mix.scale.setSelectedId(slot + 1, sendNotificationSync);
+    if (source.selectedTable() != slot || !mix.importScale.isEnabled())
+      throw std::runtime_error("scale binding");
+  }
+  if (!mix.importFile(file, 1))
+    throw std::runtime_error("syx import");
+  MemoryBlock bytesOut, state;
+  source.getStateInformation(bytesOut);
+  XmlElement xml("VST3PluginState");
+  xml.createNewChildElement("IComponent")
+      ->addTextElement(bytesOut.toBase64Encoding());
+  AudioProcessor::copyXmlToBinary(xml, state);
+  String error;
+  auto p = manager.createPluginInstance(desc, 48000, 512, error);
+  if (!p || !p->getVST3Client())
+    throw std::runtime_error("scale host");
+  p->prepareToPlay(48000, 512);
+  p->setStateInformation(state.getData(), int(state.getSize()));
+  auto preset = p->getVST3Client()->getPreset();
+  if (preset.getSize() < 48 ||
+      !dir.getChildFile("Neutral.vstpreset")
+           .replaceWithData(preset.getData(), preset.getSize()))
+    throw std::runtime_error("scale preset export");
+  mix.clearScale.onClick();
+  if (source.tunings.table[1].value[69].load() != 0)
+    throw std::runtime_error("scale reset");
+  source.setStateInformation(bytesOut.getData(), int(bytesOut.getSize()));
+  for (int k = 0; k < 128; ++k)
+    if (source.tunings.table[1].value[k].load() != (k % 12 == 9 ? .5f : 0.f))
+      throw std::runtime_error("file tuning recall");
+  std::cout << "32 user slots, protected 0, octave file import, reset and "
+               "128-note project recall PASS"
+            << std::endl;
+}

@@ -44,7 +44,7 @@ Setting,Manual control,Status,Source,Scope or difference
 4.3,Paraphonic Unison,Available,MixPanel.h,Paired unison. Assignment verification open
 4.4,Update Unison on Note-Off,Available,MixPanel.h,Paired plus update or update plus recall
 4.5,Restore Stolen Voices on Note-Off,Available,MixPanel.h,Recall options. Physical steal comparison open
-4.6,Tuning Scale Select,Missing,MidiBridge.h,No stored tuning scale selection or MIDI Tuning Standard
+4.6,Tuning Scale Select,Available,Tuning.h,Protected 0 plus 32 user scales. MTS import and RPN 3. Shared tuning saved with project
 4.7,Sequence Random Repeat,Available,Arpeggiator.h,Random can avoid adjacent duplicate pitches and equivalent chords
 4.8,MIDI OUT Filter - Panel Knobs,Missing,Plugin.cpp,No outgoing knob data or output filter
 4.9,MIDI OUT Filter - Pitch/Mod Wheels,Available,MidiNoteOut.h,Send wheels forwards pitch bend and CC1 as VST3 events. Opt in versus default on
