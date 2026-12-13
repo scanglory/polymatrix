@@ -72,6 +72,7 @@ struct InstrumentPanel final : Component {
   OwnedArray<LampKey> buttons;
   OwnedArray<Port> ports;
   std::vector<CaptionDial> controls;
+  std::vector<std::unique_ptr<SourceMenu>> inputs;
   Slider pitch, wheel, depth;
   TextButton disconnect{"Unplug"};
   std::vector<std::unique_ptr<State::SliderAttachment>> da;
@@ -128,7 +129,7 @@ struct InstrumentPanel final : Component {
     controls.push_back({k,m,id});
     return k;
   }
-  void menu(String id,int x,int y,int w,StringArray labels={}) {
+  void menu(String id,int x,int y,int w,StringArray labels={},int source=-1) {
     auto *c=menus.add(new ComboBox);
     auto *p=s.state.getParameter(id);
     if (labels.isEmpty()) labels=p->getAllValueStrings();
@@ -138,7 +139,11 @@ struct InstrumentPanel final : Component {
     c->addItemList(labels,1);
     c->setBounds(x-w/2,y,w,29);
     addAndMakeVisible(c);
-    ca.push_back(std::make_unique<State::ComboBoxAttachment>(s.state,id,*c));
+    if (source>=0) {
+      inputs.push_back(std::make_unique<SourceMenu>(*c,s.state,id,returnId(source),
+          StringArray{"Direct","Mix","VCF 1","VCF 2","Dly L","Dly R","Eur L","Eur R"},"Returns"));
+      inputs.back()->addLinks(s.state,source,true);
+    } else ca.push_back(std::make_unique<State::ComboBoxAttachment>(s.state,id,*c));
   }
   LampKey* key(String id,String name,int x,int y,int w,Colour tint=Colour(0xffff5747)) {
     auto *k=buttons.add(new LampKey(name,tint));
@@ -206,7 +211,7 @@ struct InstrumentPanel final : Component {
     menu("shapeMain",170,455,98,{"Sine","Saw","Ramp","Square","Steps","Random","S & H"});
     for (int i=0;i<3;i++) {
       int x=i<2 ? 265 : 880, m=i<2 ? 2 : 6, y=i==0 ? 184 : 342;
-      menu(cvId(2+4*i),x,y,70,{"DC","Main","Aux","F EG","A EG","F end","A end","Gate","Mod","Vel","Press","Ext L","Ext R","Osc 1","Osc 2","Osc 3","Osc 4","Noise","Pitch"});
+      menu(cvId(2+4*i),x,y,70,{"DC","Main","Aux","F EG","A EG","F end","A end","Gate","Mod","Vel","Press","Ext L","Ext R","Osc 1","Osc 2","Osc 3","Osc 4","Noise","Pitch"},2*i);
       dial(m,cvId(5+4*i),"ATTEN "+String(i+1),x,y+30,68,60);
       menu(cvId(4+4*i),x,y+107,70,{"Off","Cut 1","Cut 2","Env","VCA 1","VCA 2","Time 1","Time 2","FB 1","FB 2","Mix","Pit 1","Pit 2","Pit 3","Pit 4","Main","Aux"});
     }

@@ -41,6 +41,8 @@ struct ControlVoltage {
     delayReturn2,
     mainReturnL,
     mainReturnR,
+    clockPulse,
+    rowOut1, rowOut2, rowOut3, rowOut4, rowOut5, rowOut6,
     sourceCount
   };
   enum Target {
@@ -123,6 +125,9 @@ struct ControlVoltage {
   }
   bool firstToOsc = false, firstToClock = false;
   bool firstUsed() const noexcept {
+    for (const auto &row : atten)
+      if (row.source == rowOut1 || row.cv == rowOut1)
+        return true;
     return mult.tapped || firstToOsc || firstToClock || audio[0] != 0 || atten[0].target != open || trigger[0] == utility1 ||
            trigger[1] == utility1;
   }

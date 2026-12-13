@@ -8,6 +8,21 @@ void checkSequenceEditor() {
     Instrument source;
     source.prepareToPlay(48000,128);
     Editor ui(source);
+    for (int i = 0; i < 3; ++i) {
+      auto &front = ui.front.inputs.at(i)->box;
+      auto &detail = ui.cvPanel.menus[2 + 4*i];
+      require(front.getNumItems() == detail.getNumItems());
+      for (int id = 1; id <= detail.getNumItems(); ++id) {
+        detail.setSelectedId(id, sendNotificationSync);
+        require(front.getSelectedId() == id && front.getText().isNotEmpty());
+      }
+      for (int id = front.getNumItems(); id > 0; --id) {
+        front.setSelectedId(id, sendNotificationSync);
+        require(detail.getSelectedId() == id && detail.getText().isNotEmpty());
+      }
+      require(source.utilityLinks[2*i]->load() == 0 && source.returns[2*i]->load() == 0);
+    }
+    std::cout << "Front and CV attenuator menus, both directions, all sources PASS" << std::endl;
     for (int i = 0; i < 2; ++i) {
       auto &box = ui.cvPanel.menus[i];
       require(box.getNumItems() == triggers.size() + 3);
@@ -345,6 +360,15 @@ void checkSequenceEditor() {
         menu.setSelectedId(direct + option, sendNotificationSync);
         require(tap->load() == option && menu.getText() == returnChoices[option]);
       }
+      const int idx = 2 * row + gain;
+      auto options = linkOptions(idx);
+      auto *link = processor.utilityLinks[idx];
+      for (int opt = 1; opt < options.size(); ++opt) {
+        menu.setSelectedId(direct + returnChoices.size() - 1 + opt, sendNotificationSync);
+        require(link->load() == opt && menu.getText() == options[opt]);
+      }
+      menu.setSelectedId(direct + 2, sendNotificationSync);
+      require(link->load() == 0 && tap->load() == 2);
       menu.setSelectedId(ControlVoltage::osc2 + 1, sendNotificationSync);
       require(tap->load() == 0 && menu.getText() == "Osc 2");
       menu.setSelectedId(1, sendNotificationSync);

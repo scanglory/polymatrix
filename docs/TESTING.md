@@ -589,3 +589,13 @@ ffmpeg -framerate 60 -i build/cable-frames/%03d.png -vf 'pad=ceil(iw/2)*2:ceil(i
 ```
 
 The embedded dial, socket and plug images are checked in. To regenerate them on this Mac, run `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P filter_panel.py -- --controls`. Render the six nickel plugs with the same Blender command using `-P plug_art.py` in place of `-P filter_panel.py -- --controls`. Blender is only needed when changing the artwork.
+
+## Utility links and Ripple
+
+Select **CV → Input** or **Gain CV → Patch sources**. Each of the three attenuators and three additional routes can receive Clock Out, any of the six utility outputs, or its own output. The three attenuators also gain the extended sources previously found only in More routes. The front panel abbreviates names to fit. **Clock** is Clock Out and **Clk S** is Step clock. The [manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) describes Clock Out on pp. 58–59 and settings 2.2 and 3.2.
+
+A link takes precedence over a return, which takes precedence over the direct input. Choosing an ordinary source in the editor clears both overrides. Host automation can select Direct for the link to reveal the previous return. The twelve new selectors default to Direct. The existing choice ranges retain their previous automation mapping.
+
+The engine samples Clock Out in the current frame. Each utility connection reads the preceding frame of the source row and limits it to ±1. The extra sample per link makes cycles deterministic. Connecting Atten 1 anywhere on a row breaks the normal to Atten 2, including at zero gain. Removing that connection restores the normal if no other output is patched. This design does not model electrical loading.
+
+Run `bash qa-utility-links.sh "$previous" "$plugin"` with the extracted 0.62 VST3 and current VST3 after building PluginCheck and generating the Atlanta stems. The [results](../evidence/utility-links.txt) cover engine pulses, routing, native controls, clock buses, preset compatibility and host playback. [Ripple measurements](../evidence/ripple.txt) use the same MIDI and accompaniment with two amp trigger settings. The keyboard holds the first pass. Clock Out through Atten 1 and Route 1 retriggers the second pass while a key is held. The blind tests distinguish two software patches only.

@@ -457,7 +457,12 @@ struct Engine {
                        delayTap[0],
                        delayTap[1],
                        preVolume[0],
-                       preVolume[1]};
+                       preVolume[1],
+                       float(clockOut.high)};
+    // Snapshot all utility outputs before evaluating any row. Links are
+    // causal even for self-patches and independent of the panel row order.
+    for (int i = 0; i < CV::rows; ++i)
+      signals[CV::rowOut1 + i] = cv.output[i];
     // Switch all three jacks together before utilities and audio branches.
     // Rests and closed gates are still part of the running sequence.
     if (mirrorMode != legacyCV) {

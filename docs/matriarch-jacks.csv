@@ -1,4 +1,4 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.59,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.63,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
 Oscillator 1,Lin FM,In,AC,Frequency modulation,Independent FM source and depth or six utilities,16-17
 Oscillator 1,PWM,In,CV,Square and pulse duty,PWM source with six utilities or Follow FM,16-17
@@ -57,14 +57,14 @@ Modulation,Sync,In,Trigger,Resets phase,LFO sync via More routes including six u
 Modulation,Noise,Out,Audio/CV,Noise source,Mixer and utility input with selectable shared HP,38-39
 Modulation,S/H,Out,CV,Held random values,Independent Sample & hold route,38-39
 Modulation,Wave,Out,CV,Selected shape,Main LFO source,38-39
-Attenuator 1,Input,In,Audio/CV,Signal or DC offset,DC or selected signal through utility,40-44
-Attenuator 1,CV,In,CV,Gain modulation,Additive bipolar gain CV,40-44
+Attenuator 1,Input,In,Audio/CV,Signal or DC offset,DC or selected signal including previous-frame utility outputs and Clock Out,40-44
+Attenuator 1,CV,In,CV,Gain modulation,Additive bipolar gain CV including utility outputs and Clock Out,40-44
 Attenuator 1,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,Concurrent audio and CV outputs with 1 to 2 normal,40-44
-Attenuator 2,Input,In,Audio/CV,Signal or DC offset,DC or selected signal through utility,40-44
-Attenuator 2,CV,In,CV,Gain modulation,Additive bipolar gain CV,40-44
+Attenuator 2,Input,In,Audio/CV,Signal or DC offset,DC or selected signal including previous-frame utility outputs and Clock Out,40-44
+Attenuator 2,CV,In,CV,Gain modulation,Additive bipolar gain CV including utility outputs and Clock Out,40-44
 Attenuator 2,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,Concurrent audio and CV outputs with 1 to 2 normal,40-44
-Attenuator 3,Input,In,Audio/CV,Signal or DC offset,DC or selected signal through utility,40-44
-Attenuator 3,CV,In,CV,Gain modulation,Additive bipolar gain CV,40-44
+Attenuator 3,Input,In,Audio/CV,Signal or DC offset,DC or selected signal including previous-frame utility outputs and Clock Out,40-44
+Attenuator 3,CV,In,CV,Gain modulation,Additive bipolar gain CV including utility outputs and Clock Out,40-44
 Attenuator 3,Output,Out,Audio/CV,Scaled signal with 1 to 2 normal when 1 untapped,Concurrent audio and CV outputs with 1 to 2 normal,40-44
 Aux LFO,Rate,In,CV,Oscillation frequency,Rate destination via CV to 620 Hz,43-44
 Aux LFO,Tri,Out,CV,Triangle,Simultaneous triangle and square routes,43-44
@@ -88,4 +88,4 @@ Rear keyboard,KB Gate,Out,Gate,Key held,Key gate with optional step mirror,57-58
 Rear arp/seq,Clock,In,Clock,External timing,External L or R or six utilities with one step per pulse or 14 PPQN settings,58-59 and 64-66
 Rear arp/seq,On / Off,In,Gate,Run enable,Run gate via external input or six utilities,58-59
 Rear arp/seq,Reset,In,Trigger,Return to start,Step reset via external input or six utilities,58-59
-Rear arp/seq,Clock,Out,Clock,Timing pulses,Optional Clock Out bus with 14 PPQN choices and play or always. Separate Step clock source,58-59
+Rear arp/seq,Clock,Out,Clock,Timing pulses,Host bus and internal source for all six utility inputs and gains. 14 PPQN choices and play or always. Separate Step clock source,58-59

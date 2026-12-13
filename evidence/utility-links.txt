@@ -1,0 +1,106 @@
+47beda7582a1aade0a6d0b9318ce017ed4e8c9b8abbf56827b42ba9a95b0248e  build/Bentriarch-0.63.0-Apple-Silicon.zip
+Signed VST3 validation
+Result: 47 tests passed, 0 tests failed
+pluginval level 10
+SUCCESS
+44100 Hz all clock rates, four-stage chain, reverse links, stopped tails, silent patch and normal restore PASS
+48000 Hz all clock rates, four-stage chain, reverse links, stopped tails, silent patch and normal restore PASS
+96000 Hz all clock rates, four-stage chain, reverse links, stopped tails, silent patch and normal restore PASS
+Self and mutual feedback remain bounded for 48000 samples PASS
+Eight rotary controls, arrow steps, fixed caps and 2x index travel PASS
+Panel colours, editor reopen and byte-identical patch state PASS
+Native editor expansion and 72 zero-depth defaults PASS
+Panel bounds, shared cutoff, signed cable, tap, trigger and clock lights PASS
+Source drag, signed depth, state restore, fan-out and occupied socket protection PASS
+Cable drag, negative depth, moving hit test, settling, undo/redo, cancel and fan-in PASS
+21 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+Front and CV attenuator menus, both directions, all sources PASS
+Both envelope menus, three routes and attenuator restore PASS
+Utility clock menus, 30 routes, direct restore and tap priority PASS
+Clocked delay circuit menu and legacy selection PASS
+Three-tap delay, inconsistent interval, retap, division and Arp isolation PASS
+Wave bus toggle and 48 FM/PWM utility selections PASS
+Mixer limit and knee selection and host automation PASS
+Asymmetric mixer taper visibility and host value PASS
+Native MIDI PC 1-12, offset 67, channel, out-of-range, recording lock and panel send PASS
+Panel UI, split 14-bit pairs by channel, reverse order, input disable PASS
+Two mults, eight sockets, 35 choices and page return PASS
+CV mirroring, all channels and MIDI 1 to 16 PASS
+Clock menu, 14 PPQN choices, external rate and return to internal PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.63.0
+44100 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+48000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+96000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+attenuator_1 clock overrides return, 4 pulses, input and gain, stop and reload PASS
+attenuator_2 clock overrides return, 4 pulses, input and gain, stop and reload PASS
+attenuator_3 clock overrides return, 4 pulses, input and gain, stop and reload PASS
+route_1 clock overrides return, 4 pulses, input and gain, stop and reload PASS
+route_2 clock overrides return, 4 pulses, input and gain, stop and reload PASS
+route_3 clock overrides return, 4 pulses, input and gain, stop and reload PASS
+44100 Hz Clock Out to Route 3 to Atten 2 gain to Route 1 to amp, unplug and preset PASS
+48000 Hz Clock Out to Route 3 to Atten 2 gain to Route 1 to amp, unplug and preset PASS
+96000 Hz Clock Out to Route 3 to Atten 2 gain to Route 1 to amp, unplug and preset PASS
+Mixer out attenuator_1 input, DC x gain, isolation and recall PASS
+VCF 1 out attenuator_2 input, DC x gain, isolation and recall PASS
+VCF 2 out attenuator_3 input, DC x gain, isolation and recall PASS
+Delay L route_1 input, DC x gain, isolation and recall PASS
+Delay R route_2 input, DC x gain, isolation and recall PASS
+Euro L route_3 input, DC x gain, isolation and recall PASS
+Euro R attenuator_1 input, DC x gain, isolation and recall PASS
+44100 Hz VCF 2 into VCF 1, opposite return null PASS
+48000 Hz VCF 2 into VCF 1, opposite return null PASS
+96000 Hz VCF 2 into VCF 1, opposite return null PASS
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored
+1x: 168 unique source/destination pairs with repeated sockets PASS
+4x: 168 unique source/destination pairs with repeated sockets PASS
+Both mults, three-source sum, mixed branches, cascade, duplicates and disconnect PASS
+44100 Hz repatch every 37 samples with feedback and quality switching, peak 0.3687 PASS
+48000 Hz repatch every 37 samples with feedback and quality switching, peak 0.5082 PASS
+96000 Hz repatch every 37 samples with feedback and quality switching, peak 0.3788 PASS
+44100 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+48000 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+96000 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+44100 Hz simultaneous CV, DC rejection, normal restore, patch step 0.00452006, rapid repatch peak 0.221365 PASS
+48000 Hz simultaneous CV, DC rejection, normal restore, patch step 0.00415391, rapid repatch peak 0.222348 PASS
+96000 Hz simultaneous CV, DC rejection, normal restore, patch step 0.00208014, rapid repatch peak 0.18997 PASS
+Four phases, wrapped impulse, DC 1, group delay 31.875 host samples
+20001 frequencies, through 0.42 Fs max error 0.00606224 dB, from 0.5 to 2 Fs max -62.7681 dB
+Bipolar DC, gain CV, cascade, trigger tap, pitch normalization and cutoff isolation PASS
+44100 Hz independent triggers, two loops, end gates, external thresholds, delay time and feedback isolation PASS
+48000 Hz independent triggers, two loops, end gates, external thresholds, delay time and feedback isolation PASS
+96000 Hz independent triggers, two loops, end gates, external thresholds, delay time and feedback isolation PASS
+44100 Hz all 30 clock routes, rising edges, reset, run hysteresis, delay, disconnect, MIDI isolation and PPQN PASS
+48000 Hz all 30 clock routes, rising edges, reset, run hysteresis, delay, disconnect, MIDI isolation and PPQN PASS
+96000 Hz all 30 clock routes, rising edges, reset, run hysteresis, delay, disconnect, MIDI isolation and PPQN PASS
+44100 Hz both triggers on all six rows, threshold, keyboard restore and routed self loops PASS
+48000 Hz both triggers on all six rows, threshold, keyboard restore and routed self loops PASS
+96000 Hz both triggers on all six rows, threshold, keyboard restore and routed self loops PASS
+44100 Hz 210 external conversions, clock loss and 70 internal rate cases PASS
+44100 Hz swing vs straight master pulses, immediate and grid starts, gated stop PASS
+48000 Hz 210 external conversions, clock loss and 70 internal rate cases PASS
+48000 Hz swing vs straight master pulses, immediate and grid starts, gated stop PASS
+96000 Hz 210 external conversions, clock loss and 70 internal rate cases PASS
+96000 Hz swing vs straight master pulses, immediate and grid starts, gated stop PASS

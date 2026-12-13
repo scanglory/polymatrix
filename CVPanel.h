@@ -80,7 +80,25 @@ String returnName(int i) {
          (i % 2 ? " gain return" : " input return");
 }
 
-// One menu, two parameters. The original normalized choice range stays intact
+// Appended selector keeps both existing host choice ranges intact.
+String linkId(int i) { return "utilityLink" + String(i); }
+String linkName(int i) { return returnName(i).replace(" return", " link"); }
+StringArray linkOptions(int i) {
+  StringArray names{"Direct", "Clock Out", "Atten 1", "Atten 2", "Atten 3",
+                    "Route 1", "Route 2", "Route 3"};
+  if (i < 6) {
+    auto extended = signalOptions(4);
+    for (int j = cvSources.size(); j < extended.size(); ++j)
+      names.add(extended[j]);
+  }
+  return names;
+}
+int linkSource(int choice) {
+  return choice <= 7 ? ControlVoltage::clockPulse + choice - 1
+                     : ControlVoltage::sampleHold + choice - 8;
+}
+
+// One menu, multiple parameters. The original normalized choice range stays intact
 // for DAW automation. A return takes precedence until Direct is restored.
 struct SourceMenu {
   ComboBox &box;
@@ -88,6 +106,19 @@ struct SourceMenu {
   ParameterAttachment direct, feedback;
   std::unique_ptr<ParameterAttachment> clockPatch;
   int row = 0, rowBase = 0;
+  void addLinks(State &s, int index, bool compact = false) {
+    rowBase = box.getNumItems();
+    box.addSectionHeading("Patch sources");
+    auto names = linkOptions(index);
+    if (compact)
+      names = {"Direct","Clock","Att 1","Att 2","Att 3","Rt 1","Rt 2","Rt 3",
+               "S & H","Tri","Sqr","Vel S","Pit S","Gate S","Clk S","Exp"};
+    for (int i = 1; i < names.size(); ++i)
+      box.addItem(names[i], rowBase + i);
+    clockPatch = std::make_unique<ParameterAttachment>(*s.getParameter(linkId(index)),
+        [this](float v) { row = int(v); refresh(); });
+    clockPatch->sendInitialUpdate();
+  }
   void addClockRows(State &s, int index) {
     rowBase = box.getNumItems();
     box.addSectionHeading("Utilities");
@@ -304,6 +335,7 @@ struct CVPanel final : Component {
         } else if (field >= 0 && field % 4 < 2) {
           int index = (more ? 6 : 0) + 2 * (field / 4) + field % 4;
           sources.push_back(std::make_unique<SourceMenu>(m, s, id, returnId(index), returnChoices, "Returns"));
+          sources.back()->addLinks(s, index);
         } else {
           combos.push_back(std::make_unique<State::ComboBoxAttachment>(s, id, m));
           m.onChange = [this] { repaint(); };

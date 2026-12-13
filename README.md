@@ -1,6 +1,10 @@
-# Bentriarch Sound Lab · PM0.62 · 2026-12-12
+# Bentriarch Sound Lab · PM0.63 · 2026-12-12
 
-## Bentriarch 0.62 · Apple Silicon · Pre-beta
+## Bentriarch 0.63 · Apple Silicon · Pre-beta
+
+[Ripple trap comparison](build/Ripple-Beat.wav) · [Solo keys](build/Ripple-Keys.wav) · [Blind test](build/Ripple-Beat-ABX.html) · [Presets and MIDI](build/Bentriarch-Ripple.zip)
+
+In **CV**, use **Patch sources** in the input and gain menus to feed Clock Out or any utility output into another row. Ripple turns a held chord into a sixteenth-note pulse at 3.75 seconds. [Routing and listening checks](docs/TESTING.md#utility-links-and-ripple)
 
 [Graphite](build/Patched-Panel.png) · [Colour panels](build/Colour-Panel.png) · [Patch bay](build/Patch.png) · [Front panel gesture](build/Bentriarch-Front.mp4) · [Watch a cable move](build/Bentriarch-Repatch.mp4)
 
@@ -136,7 +140,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.62.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.63.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

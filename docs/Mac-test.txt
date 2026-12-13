@@ -1,4 +1,8 @@
-Bentriarch 0.62.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.63.0 | Apple Silicon Mac | Pre-beta development test
+
+Ripple demonstrates internal Clock Out patching. In a fresh instance load Ripple/Ripple.vstpreset and play Ripple.mid at 128 BPM. Compare Sustain.vstpreset or play Ripple-Beat.wav. The change happens at 3.75 seconds. Both presets enable Always send clock.
+
+In CV, each utility input and gain menu now has Patch sources. Select Clock Out for the master pulses or choose the output of any attenuator or route. Each utility-to-utility connection adds one sample. Selecting an ordinary source releases the override. A cable from Atten 1 breaks its normal feed to Atten 2 even at zero gain.
 
 The instrument opens in Panel. Click Panel again for the compact eight-knob view. Click any detail page to open it. Click Panel to return to the instrument. Both views share automation and presets.
 

@@ -81,7 +81,12 @@ for preset in presets:
         b.deep_tone = True
     if "morph_mixer" in b.parameters:
         b.morph_mixer = True
+    links = [k for k in b.parameters if k.endswith(("_input_link","_gain_link"))]
+    for k in links:
+        setattr(b,k,"Clock Out")
     b.load_preset(str(preset))
+    for k in links:
+        assert getattr(b,k) == getattr(a,k,"Direct")
     if "morph_mixer" in b.parameters:
         assert b.morph_mixer == getattr(a,"morph_mixer",False)
     if "deep_tone" in b.parameters:

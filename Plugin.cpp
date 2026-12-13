@@ -340,6 +340,9 @@ State::ParameterLayout parameters() {
         ParameterID{triggerRouteId(i), 47}, cvName(i) + " route", triggerRoutes, 0));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"morphMixer", 48}, "Morph mixer", false));
+  for (int i = 0; i < 12; ++i)
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{linkId(i), 49}, linkName(i), linkOptions(i), 0));
   return result;
 }
 #include "MidiSync.h"
@@ -426,7 +429,7 @@ public:
   std::array<std::atomic<float> *, 16> signals{};
   std::array<std::atomic<float> *, 8> sockets{};
   std::array<std::atomic<float> *, 6> utilityAudio{};
-  std::array<std::atomic<float> *, 12> returns{};
+  std::array<std::atomic<float> *, 12> returns{}, utilityLinks{};
   std::array<std::atomic<float> *, 14> utilities{};
   std::array<std::atomic<float> *, 7> mix{};
   std::array<std::atomic<float> *, 5> pulseOptions{};
@@ -465,10 +468,12 @@ public:
     for (int i = 0; i < 8; ++i)
       sockets[i] = state.getRawParameterValue(multId(i));
     jassert(utilityAudioChoices.size() == UtilityAudio::count);
-    jassert(returnChoices.size() == ControlVoltage::sourceCount -
+    jassert(returnChoices.size() == ControlVoltage::clockPulse -
                                         ControlVoltage::mixerReturn + 1);
-    for (int i = 0; i < 12; ++i)
+    for (int i = 0; i < 12; ++i) {
       returns[i] = state.getRawParameterValue(returnId(i));
+      utilityLinks[i] = state.getRawParameterValue(linkId(i));
+    }
     for (int i = 0; i < 6; ++i)
       utilityAudio[i] = state.getRawParameterValue(utilityAudioId(i));
     for (int j = 0; j < 8; ++j)
@@ -789,9 +794,10 @@ public:
     }
     for (int i = 0; i < 12; ++i) {
       int tap = int(returns[i]->load());
-      if (tap) {
+      int link = int(utilityLinks[i]->load());
+      if (link || tap) {
         auto &row = e.cv.atten[i / 2];
-        (i % 2 ? row.cv : row.source) = ControlVoltage::mixerReturn + tap - 1;
+        (i % 2 ? row.cv : row.source) = link ? linkSource(link) : ControlVoltage::mixerReturn + tap - 1;
       }
     }
     const int bassMode = int(anchor->load());
@@ -1350,6 +1356,8 @@ struct Editor final : AudioProcessorEditor,
                                  [](auto *v){ return v->load() == 1; });
       patched |= std::any_of(synth.clockRows.begin(), synth.clockRows.end(),
                              [](auto *v){ return v->load() == 1; });
+      patched |= std::any_of(synth.utilityLinks.begin(), synth.utilityLinks.end(),
+                             [](auto *v){ return v->load() == 2; });
       if (cvPanel.firstToOsc != patched) {
         cvPanel.firstToOsc = patched;
         cvPanel.repaint();

@@ -1,0 +1,12 @@
+Sustain Keys -20.0 LUFS -13.55 dBTP
+Ripple Keys -20.0 LUFS -4.71 dBTP
+Blind test audio SHA-256 0b2134b71638a34a7f11aea2db976078448ca56c4757609f89969d8877339161
+Keys PCM loudness, true peaks, 127/512 preset recall and blind player PASS [(-20.0, -13.55), (-20.0, -4.71)]
+Sustain Beat -20.0 LUFS -7.44 dBTP
+Ripple Beat -20.0 LUFS -7.06 dBTP
+Blind test audio SHA-256 488d52883c40d43d7b995326c316d0e71315956f6f4c6a6e9f30ae1949466bf9
+Beat PCM loudness, true peaks, 127/512 preset recall and blind player PASS [(-20.0, -7.44), (-20.0, -7.06)]
+Sustain packaged MIDI and 256-frame replay match PCM16 after level adjustment PASS
+Ripple packaged MIDI and 256-frame replay match PCM16 after level adjustment PASS
+Keys archive player, integrated LUFS and dBTP (-20.0, -13.55) (-20.0, -4.71) PASS
+Beat archive player, integrated LUFS and dBTP (-20.0, -7.44) (-20.0, -7.06) PASS
