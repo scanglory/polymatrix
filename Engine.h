@@ -2,7 +2,7 @@
 #include "Arpeggiator.h"
 #include "DelayClock.h"
 #include "Filter.h"
-#include "PulseClock.h"
+#include "ClockOutput.h"
 #include "Matrix.h"
 #include "MixerModel.h"
 #include "Modulation.h"
@@ -20,6 +20,7 @@
 struct Engine {
   Arpeggiator arp;
   PulseClock pulseClock;
+  ClockOutput clockOut;
   int clockPPQN = 0;
   Modulation mod;
   using CV = ControlVoltage;
@@ -314,6 +315,7 @@ struct Engine {
     } else
       clockHigh = false;
     bool reset = resetInput && external[resetInput - 1] > .25f;
+    bool incomingEdge = edge;
     double hz = arpSpeed();
     if (pulseClock.ppqn) {
       edge = pulseClock.tick(edge, rate, externalBeats(), arp.swing);
@@ -324,6 +326,13 @@ struct Engine {
     } else {
       arp.tick(*this, rate, edge, reset, hz);
     }
+    // Division and swing affect the steps, not the master pulse output.
+    // In Free mode one step represents a sixteenth note.
+    double quarters = arpDivision ? arp.stepHz * arpDurations[arpDivision]
+                                  : hz * .25;
+    clockOut.tick(rate, quarters, arp.patternPlaying(), arp.rephased,
+                  stepInput, stepInput ? clockPPQN : 0, incomingEdge,
+                  arpDivision ? externalBeats() : .25);
     auto &volts = cv.values;
     bool sync = modSync == 1   ? arp.sounding >= 0
                 : modSync == 2 ? arp.clockGate()

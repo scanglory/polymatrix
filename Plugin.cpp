@@ -260,6 +260,12 @@ State::ParameterLayout parameters() {
       ParameterID{"cvMirror", 28}, "CV mirroring", mirrorChoices, Engine::separateCV));
   result.add(std::make_unique<AudioParameterChoice>(
       ParameterID{"inputChannel", 28}, "MIDI input channel", midiChannels(), 0));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"outputPPQN", 29}, "Clock output pulses", outputRates(), 3));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"clockAlways", 29}, "Always send clock", false));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"keyGrid", 29}, "Lock keys to grid", false));
   return result;
 }
 #include "TonePair.h"
@@ -268,6 +274,9 @@ public:
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
   TonePair pair;
+  std::atomic<float> *outputPPQN = state.getRawParameterValue("outputPPQN");
+  std::atomic<float> *clockAlways = state.getRawParameterValue("clockAlways");
+  std::atomic<float> *keyGrid = state.getRawParameterValue("keyGrid");
   std::atomic<float> *mirror = state.getRawParameterValue("cvMirror");
   std::atomic<float> *inputChannel = state.getRawParameterValue("inputChannel");
   int listening = 0;
@@ -334,7 +343,8 @@ public:
                 .withOutput("Delay", AudioChannelSet::stereo(), false)
                 .withOutput("VCF 1 + 2", AudioChannelSet::stereo(), false)
                 .withOutput("Mixer", AudioChannelSet::stereo(), false)
-                .withOutput("Pre-volume", AudioChannelSet::stereo(), false)) {
+                .withOutput("Pre-volume", AudioChannelSet::stereo(), false)
+                .withOutput("Clock Out", AudioChannelSet::stereo(), false)) {
     jassert(utilityAudioChoices.size() == UtilityAudio::count);
     jassert(returnChoices.size() == ControlVoltage::sourceCount -
                                         ControlVoltage::mixerReturn + 1);
@@ -538,6 +548,9 @@ public:
                        int(utilities[j + 2]->load()),
                        std::round(utilities[j + 3]->load() * 1000.f) / 1000.f};
     }
+    e.clockOut.ppqn = PulseClock::resolutions[1 + int(outputPPQN->load())];
+    e.clockOut.continuous = clockAlways->load() > .5f;
+    e.arp.lockGrid = keyGrid->load() > .5f;
     e.modSync = int(signals[0]->load());
     e.bendRange = bendRange->load();
     e.mod.unipolarSquare = positiveSquare->load() > .5f;
@@ -727,8 +740,8 @@ public:
     auto *l = buffer.getWritePointer(0);
     auto *r = buffer.getWritePointer(1);
     bool external = getTotalNumInputChannels() == 2;
-    std::array<float *, 12> taps{};
-    for (int bus = 1; bus < 7; bus++)
+    std::array<float *, 14> taps{};
+    for (int bus = 1; bus < 8; bus++)
       if (getChannelCountOfBus(false, bus) == 2)
         for (int ch = 0; ch < 2; ch++) {
           int index = getChannelIndexInProcessBlockBuffer(false, bus, ch);
@@ -742,9 +755,10 @@ public:
         e.external = external ? std::array<float, 2>{l[pos], r[pos]}
                               : std::array<float, 2>{};
         auto x = e.tick();
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 14; i++)
           if (taps[i])
-            taps[i][pos] = i >= 10 ? .35f * e.preVolume[i - 10]
+            taps[i][pos] = i >= 12 ? (e.clockOut.high ? .8f : 0.f)
+                           : i >= 10 ? .35f * e.preVolume[i - 10]
                                    : .25f * (i < 4   ? e.oscTap[i]
                                              : i < 6 ? e.delayTap[i - 4]
                                              : i < 8 ? e.vcfTap[i - 6]

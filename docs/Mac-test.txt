@@ -1,4 +1,10 @@
-Bentriarch 0.36.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.37.0 | Apple Silicon Mac | Pre-beta development test
+
+Clock Out is an optional stereo audio bus. Keep it out of speakers and the master mix. Route one side at unity to a second instrument's clock input. The I/O page selects 1–12, 24 or 48 pulses per quarter note. The default is 4 PPQN while playing. Always send continues through gaps in playback. Without external pulses an external source cannot keep sending.
+
+For two instances set the first to Always send and 24 PPQN. Select 1/16 and tap the tempo or use the host tempo. Route Clock Out to the second instance, then choose External L and 24 PPQN on its CV > More routes page. Run an arpeggio on the second instance and hold a chord.
+
+Lock keys to grid on I/O waits for the next internal step when you start a phrase. With it off the first key restarts timing. The internal grid starts when processing starts. It follows tempo without reading song position. External clock edges keep priority.
 
 Open CV and leave MIDI IN at All for your first controller test. To isolate an input choose the channel delivered by the host, 1 to 16. Changing it releases held keys and clears sustain. The on-screen keyboard still plays.
 

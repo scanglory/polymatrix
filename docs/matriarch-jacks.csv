@@ -1,4 +1,4 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.36,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.37,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
 Oscillator 1,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
 Oscillator 1,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
@@ -88,4 +88,4 @@ Rear keyboard,KB Gate,Out,Gate,Key held,Key gate with optional step mirror,57-58
 Rear arp/seq,Clock,In,Clock,External timing,External L or R one step per pulse or 14 PPQN settings,58-59 and 64-66
 Rear arp/seq,On / Off,In,Gate,Run enable,Run gate via external input,58-59
 Rear arp/seq,Reset,In,Trigger,Return to start,Step reset via external input,58-59
-Rear arp/seq,Clock,Out,Clock,Timing pulses,Internal Step clock 2 ms pulse,58-59
+Rear arp/seq,Clock,Out,Clock,Timing pulses,Optional Clock Out bus with 14 PPQN choices and play or always. Separate Step clock source,58-59

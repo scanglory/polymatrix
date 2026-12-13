@@ -21,7 +21,7 @@ struct PulseClock {
   double quarterMs(double rate) const {
     return 1000. * period * ppqn / rate;
   }
-  bool tick(bool edge, double rate, double beats, double swing) {
+  bool tick(bool edge, double rate, double beats, double swing, double inputBeats = 1.) {
     if (armed && ++elapsed > (period ? 2 * period : 4 * rate)) {
       armed = false;
       period = 0;
@@ -38,7 +38,7 @@ struct PulseClock {
     }
     if (edge) {
       // Ignore chatter above 600 BPM without changing the pulse origin.
-      if (elapsed * ppqn < .1 * rate)
+      if (elapsed * ppqn < .1 * rate * inputBeats)
         edge = false;
     }
     double progress;

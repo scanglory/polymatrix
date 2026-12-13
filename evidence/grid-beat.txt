@@ -1,0 +1,11 @@
+Immediate 48 kHz onset 8437 expected trigger 8437
+Grid 48 kHz onset 11250 expected trigger 11250
+Immediate Arp -20.0 LUFS -10.97 dBTP
+Locked Arp -19.98 LUFS -10.48 dBTP
+Blind test audio SHA-256 8309ddd63b35760c5f574f6cc60cb9d451be3dc30210345fcb0646789bdde8dd
+Immediate Beat -20.0 LUFS -7.77 dBTP
+Locked Beat -19.99 LUFS -7.81 dBTP
+Blind test audio SHA-256 00f5e34424413a55607e64feaf88b191f22b8af933db56a539e40eb5112d6d07
+Beat PCM16 blind file and level match PASS [(-20.0, -7.77), (-19.99, -7.81)]
+Arp PCM16 blind file and level match PASS [(-20.0, -10.97), (-19.98, -10.48)]
+Steps preset and early MIDI matched both arpeggios at 256 frames within PCM16 rounding PASS

@@ -31,6 +31,20 @@ void checkSequenceEditor() {
   anchor.setSelectedId(6, sendNotificationSync);
   require(processor.anchor->load() == 5 && anchor.getText() == "160 Hz");
   anchor.setSelectedId(1, sendNotificationSync);
+  auto &io = editor.jackPanel;
+  require(io.pulses.getSelectedId() == 4 && !io.always.getToggleState() &&
+          !io.locked.getToggleState());
+  for (int i = 1; i <= 14; ++i) {
+    io.pulses.setSelectedId(i, sendNotificationSync);
+    require(processor.outputPPQN->load() == i - 1);
+    require(io.pulses.getText() == String(PulseClock::resolutions[i]) + " PPQN");
+  }
+  io.pulses.setSelectedId(4, sendNotificationSync);
+  for (bool state : {true, false}) {
+    io.always.setToggleState(state, sendNotificationSync);
+    io.locked.setToggleState(state, sendNotificationSync);
+    require(processor.clockAlways->load() == state && processor.keyGrid->load() == state);
+  }
   auto &routes = editor.cvPanel;
   for (int row = 0; row < 6; ++row) {
     for (int gain = 0; gain < 2; ++gain) {

@@ -9,6 +9,7 @@ void check(bool pass, const char *label) {
 #include "ExternalCheck.h"
 #include "MixerTapCheck.h"
 #include "PulseClockCheck.h"
+#include "ClockOutCheck.h"
 #include "TrapCheck.h"
 void checkSequenceEditor();
 void sequenceSeeds(AudioPluginFormatManager &, const PluginDescription &);
@@ -112,6 +113,10 @@ int main(int argc, char **argv) try {
   if (argc == 3 && String(argv[2]) == "pulse-demo") {
     pulseClockDemo(manager, *list[0],
                    File::getCurrentWorkingDirectory().getChildFile(argv[1]));
+    return 0;
+  }
+  if (argc == 3 && String(argv[2]) == "clock-out") {
+    clockOutCheck(manager, *list[0]);
     return 0;
   }
   if (argc == 3 && String(argv[2]) == "pulse-clock") {
@@ -479,7 +484,7 @@ int main(int argc, char **argv) try {
       custom = create();
       custom->releaseResources();
       auto layout = custom->getBusesLayout();
-      check(layout.inputBuses.size() == 1 && layout.outputBuses.size() == 7,
+      check(layout.inputBuses.size() == 1 && layout.outputBuses.size() == 8,
             "VST3 bus count");
       layout.inputBuses.getReference(0) = AudioChannelSet::stereo();
       for (auto &bus : layout.outputBuses)
@@ -488,9 +493,10 @@ int main(int argc, char **argv) try {
       custom->prepareToPlay(rate, 512);
       for (int i = 1; i <= 4; i++)
         adjust("Osc " + String(i) + " input", i == 1 ? 5.f / 7 : 1.f);
-      AudioBuffer<float> routedBlock(14, 512);
+      AudioBuffer<float> routedBlock(16, 512);
       MidiBuffer midiIn;
-      float peaks[14]{};
+      float peaks[16]{};
+      adjust("Always send clock", 1);
       for (int block = 0; block < 55; block++) {
         routedBlock.clear();
         midiIn.clear();
@@ -509,13 +515,13 @@ int main(int argc, char **argv) try {
         if (block < 3)
           check(routedBlock.getMagnitude(0, 0, 512) < 1e-7,
                 "external bus leak");
-        for (int ch = 0; ch < 14; ch++)
+        for (int ch = 0; ch < 16; ch++)
           peaks[ch] = std::max(peaks[ch], routedBlock.getMagnitude(ch, 0, 512));
       }
       for (float peak : peaks)
         check(peak > .00001f && peak < 1, "silent or clipped route bus");
       std::cout << "Host external stereo input, stereo main, four oscillator "
-                   "taps delay, VCF and mixer taps PASS"
+                   "taps delay, VCF, mixer and clock taps PASS"
                 << std::endl;
       custom = create();
       custom->releaseResources();

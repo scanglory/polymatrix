@@ -20,17 +20,17 @@ Setting,Manual control,Status,Source,Scope or difference
 1.9,Receive Program Change,Missing,MidiBridge.h,No sequence selection by program change
 1.10,Send Program Change,Missing,Plugin.cpp,No program change output
 2.1,Arp / Seq Clock Input Mode,Available,PulseClock.h,Step or follow. Defaults to step versus clock
-2.2,Arp / Seq Clock Output,Partial,Arpeggiator.h,Step clock during playback only
+2.2,Arp / Seq Clock Output,Available,ClockOutput.h,Playback only or continuous pulses on optional Clock Out bus
 2.3,Arp / Seq MIDI Output,Missing,Plugin.cpp,No generated note output
 2.4,Sequencer Transpose Mode,Available,Arpeggiator.h,First note and middle C. Default middle C versus first note
 2.5,Sequence Keyboard Control,Available,Arpeggiator.h,Keyboard control or independent playback
 2.6,Sequence Keyed Restart,Available,Arpeggiator.h,Restart or resume on next step under keyboard control
-2.7,Arp / Seq Keyed Timing Reset,Missing,Arpeggiator.h,No keyed master clock reset selector
+2.7,Arp / Seq Keyed Timing Reset,Available,Arpeggiator.h,Lock keys to grid waits for next internal step. Default immediate versus waiting
 2.8,FW / BW Repeat,Available,Arpeggiator.h,Optional endpoint repeat
 2.9,Delay Sequence Change,Available,Arpeggiator.h,Immediate or queued at the cycle boundary
 2.10,ARP /SEQ Swing,Available,Plugin.cpp,22 to 78 percent in steps of two
 3.1,Clock Input PPQN,Available,PulseClock.h,14 input resolutions
-3.2,Clock Output PPQN,Missing,Arpeggiator.h,No output PPQN setting
+3.2,Clock Output PPQN,Available,ClockOutput.h,14 pulse resolutions from 1 to 48. Default 4
 3.3,KB CV OUT Range,Hardware,Engine.h,Keyboard pitch voltage range
 3.4,Arp/Seq CV OUT Range,Hardware,Engine.h,Pattern pitch voltage range
 3.5,KB VEL OUT Range,Hardware,Engine.h,Keyboard velocity voltage range

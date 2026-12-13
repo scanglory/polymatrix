@@ -70,6 +70,10 @@ struct Arpeggiator {
   float lastVelocity = 0, lastPitch = 0;
   int clockSamples = 0;
   bool external = false, resetHigh = false, waiting = true;
+  // The internal grid advances through rests and gaps between key presses.
+  bool lockGrid = false, rephased = false;
+  double gridPhase = 1., gridDuration = 1.;
+  bool gridOdd = false;
   double measured = 0;
   int elapsed = 0;
   bool clockGate() const { return clockSamples > 0; }
@@ -81,7 +85,7 @@ struct Arpeggiator {
     keyVelocity = levels[key];
   }
   bool patternPlaying() const {
-    if (!running() || (external && waiting))
+    if (!running() || ((external || lockGrid) && waiting))
       return false;
     return slot < 0 || (bank && bank->slots[slot].length.load() > 0);
   }
@@ -194,12 +198,34 @@ struct Arpeggiator {
     }
     bool force = reset && !resetHigh;
     resetHigh = reset;
+    rephased = false;
+    bool gridEdge = false;
+    if (!external && lockGrid) {
+      if (force) {
+        gridPhase = gridDuration = 1.;
+        gridOdd = false;
+      }
+      gridEdge = gridPhase >= gridDuration - 1.e-10;
+      if (gridEdge) {
+        gridPhase = std::max(0., gridPhase - gridDuration);
+        gridDuration = 2. * (gridOdd ? 1. - swing : swing);
+        gridOdd = !gridOdd;
+      }
+      gridPhase += (hz > 0 ? hz : stepHz) / rate;
+    } else {
+      gridPhase = gridDuration = 1.;
+      gridOdd = false;
+    }
     if (!running()) {
       clockSamples = 0;
       return;
     }
     if (force) {
       restart();
+    }
+    if (!external && lockGrid && waiting && !gridEdge) {
+      release(v);
+      return;
     }
     if (external && waiting && !edge && !force) {
       release(v);
@@ -209,7 +235,8 @@ struct Arpeggiator {
       waiting = false;
       phase = duration;
     }
-    const bool advance = external ? (edge || force) : phase >= duration - 1.e-10;
+    const bool advance = external ? (edge || force)
+                         : lockGrid ? gridEdge : phase >= duration - 1.e-10;
     if (pending >= 0 && bank && slot >= 0) {
       int length = bank->slots[slot].length.load();
       int period = order == 1 && length > 1
@@ -253,7 +280,12 @@ struct Arpeggiator {
       }
       clockSamples = std::max(1, int(rate * .002));
       phase = std::max(0., phase - duration);
-      duration = external ? 1. : 2.0 * ((cursor & 1) ? 1 - swing : swing);
+      rephased = !external && (force || (waiting && !lockGrid));
+      waiting = false;
+      duration = external ? 1. : lockGrid ? gridDuration
+                                          : 2.0 * ((cursor & 1) ? 1 - swing : swing);
+      if (!external && lockGrid)
+        phase = 0;
       int pos = position(cursor++);
       repeated = -1;
       tied = false;
@@ -302,7 +334,7 @@ struct Arpeggiator {
       }
       ratchets = std::clamp(int((word >> 32) & 255), 1, 8);
     }
-    if (external && phase >= duration) {
+    if ((external || lockGrid) && phase >= duration) {
       release(v);
       return;
     }

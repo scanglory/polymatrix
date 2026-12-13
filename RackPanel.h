@@ -89,10 +89,27 @@ StringArray jackOptions(int i) {
     list.add("VCF 2");
   return list;
 }
+inline StringArray outputRates() {
+  auto rates = pulseOptionsList();
+  rates.remove(0);
+  return rates;
+}
 struct JackPanel final : Component {
+  ComboBox pulses;
+  ToggleButton always{"Always send"}, locked{"Lock keys to grid"};
+  State::ButtonAttachment alwaysLink, lockLink;
   std::array<ComboBox, 7> menus;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> links;
-  JackPanel(State &s) {
+  JackPanel(State &s)
+      : alwaysLink(s, "clockAlways", always), lockLink(s, "keyGrid", locked) {
+    addAndMakeVisible(pulses);
+    pulses.addItemList(outputRates(), 1);
+    pulses.setTitle("Clock output pulses per quarter note");
+    links.push_back(std::make_unique<State::ComboBoxAttachment>(s, "outputPPQN", pulses));
+    addAndMakeVisible(always);
+    always.setTitle("Send clock even when patterns are stopped");
+    addAndMakeVisible(locked);
+    locked.setTitle("Wait for the next internal step instead of restarting the clock");
     for (int i = 0; i < 7; i++) {
       auto &m = menus[i];
       addAndMakeVisible(m);
@@ -103,6 +120,9 @@ struct JackPanel final : Component {
     }
   }
   void resized() override {
+    pulses.setBounds(20, 177, 195, 32);
+    always.setBounds(20, 213, 195, 30);
+    locked.setBounds(20, 246, 195, 30);
     for (int i = 0; i < 7; i++)
       menus[i].setBounds(20 + ((i + 1) / 2) * 235,
                          86 + (i && !(i % 2) ? 101 : 0), 195, 35);
@@ -131,11 +151,6 @@ struct JackPanel final : Component {
     }
     g.setColour(gold);
     g.setFont(FontOptions(14, Font::bold));
-    g.drawText("HOST OUTPUTS", 0, 175, 235, 24, Justification::centred);
-    g.setColour(ink);
-    g.setFont(FontOptions(14));
-    g.drawText("Osc 1-4  /  Delay L + R", 0, 205, 235, 22,
-               Justification::centred);
-    g.drawText("VCF 1 + 2  /  Mixer", 0, 229, 235, 22, Justification::centred);
+    g.drawText("CLOCK OUT", 0, 151, 235, 23, Justification::centred);
   }
 };

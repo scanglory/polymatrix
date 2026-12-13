@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.36.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.37.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -210,3 +210,14 @@ The selector on More routes implements both directions of the manual's mirroring
 Settings 5.1 and 5.2 describe pitch, gate and velocity. They do not fully specify timing. In this implementation key pitch and velocity follow the newest retained key, return to the previous key on release and hold their last value with gate low. Hold and sustain retain keys. An empty slot or waiting for the first external edge counts as idle. A programmed rest, a closed gate between steps and a running CV-only sequence count as playback. No output voltage calibration or physical test is implied.
 
 The [split demo](../evidence/mirror-beat.txt) sends the same two-channel MIDI to two plugin instances and compares both against isolated MIDI. The pad uses key gate and key pitch at the two cutoff inputs. Follow active switches those inputs to the sequence without changing the played chords. Two complete mixes and two solo renders are matched to within 0.1 LU for listening.
+
+## Master clock output and key timing
+
+Run `bash qa-clock-out.sh /path/to/0.36/Bentriarch.vst3 /path/to/current/Bentriarch.vst3` after building PluginCheck and running package-mac.sh. Keep the previous Factory sounds folder next to the previous bundle. [Clock results](../evidence/clock-output.txt) and [listening results](../evidence/grid-beat.txt) are software controls.
+
+- Clock Out is the last optional stereo output. It sends identical unipolar 0.8 pulses on both sides, separate from the six audio taps. Route one side at unity to a clock input. Keep both out of monitors and the master mix. This signal has no calibrated physical voltage. It carries no MIDI events.
+- At 4 PPQN a quarter note produces four pulses. The choices are 1 to 12, 24 and 48. Clock Out follows the tapped or host tempo regardless of Division and swing. Free rate treats a step as one sixteenth. The CV source Step clock retains its existing per-step behavior.
+- Always send keeps the internal pulse train going while the arpeggiator is idle. Playing only gates pulses to pattern playback. An external clock supplies the timing when selected. The first received pulse starts the output. A second pulse is needed to measure an interval before higher output rates can interpolate. Missing subdivisions during acquisition are skipped. With Step advance, a received pulse spans one selected division. Pulses are nominally 2 ms, shortened at high rates to preserve a low gap.
+- Lock keys to grid waits for an internal step boundary after a phrase starts. Its grid runs from audio processing start and follows tempo. It does not seek to DAW song position. Off starts a new phrase immediately and resets the internal clock. Bentriarch defaults to immediate for compatibility. Matriarch setting 2.7 defaults to waiting. An external input still controls external timing.
+- At each of three rates the native tests cover 15 input choices by 14 outputs, missing pulses, five internal tempos and swung key starts. The VST3 host routes the last bus while all intermediate outputs are disabled, sends its left channel to a second instance and checks the resulting notes. A different run enables every stereo output. No physical clock or FL Studio test is implied.
+- In the listening pack, the same chords arrive half a sixteenth early at 128 BPM. Steps has 56% swing, so the demo explicitly selects 50%. The renderer sets the normalized tap value and verifies 128 BPM because host text conversion can select 128.1. The archive check replays both solo parts at 256 frames and verifies the blind tests against the exported audio.

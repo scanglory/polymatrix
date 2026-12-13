@@ -1,0 +1,56 @@
+0ef132c4b7584af9eaf6bac587bb0121f21e84285eb39856bc0bcbadf859d0fe  build/Bentriarch-0.37.0-Apple-Silicon.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.37.0
+SUCCESS
+44100 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+48000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+96000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+44100 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+48000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+96000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+44100 Hz 210 external conversions, clock loss and 70 internal rate cases PASS
+44100 Hz swing vs straight master pulses, immediate and grid starts, gated stop PASS
+48000 Hz 210 external conversions, clock loss and 70 internal rate cases PASS
+48000 Hz swing vs straight master pulses, immediate and grid starts, gated stop PASS
+96000 Hz 210 external conversions, clock loss and 70 internal rate cases PASS
+96000 Hz swing vs straight master pulses, immediate and grid starts, gated stop PASS
+44100 Hz 168 PPQN, division and swing combinations within one sample PASS
+44100 Hz 16 bars at 128 BPM, 4/12/24/48 PPQN, 192 triplet steps each, maximum error 1.5 samples PASS
+44100 Hz R pulse, gate timing, pitch order, CV division, Arp delay and mode reset PASS
+48000 Hz 168 PPQN, division and swing combinations within one sample PASS
+48000 Hz 16 bars at 128 BPM, 4/12/24/48 PPQN, 192 triplet steps each, maximum error 1 samples PASS
+48000 Hz R pulse, gate timing, pitch order, CV division, Arp delay and mode reset PASS
+96000 Hz 168 PPQN, division and swing combinations within one sample PASS
+96000 Hz 16 bars at 128 BPM, 4/12/24/48 PPQN, 192 triplet steps each, maximum error 1 samples PASS
+96000 Hz R pulse, gate timing, pitch order, CV division, Arp delay and mode reset PASS
+Internal restart, resume, transpose, panic, cancel, replace and 3 cycle modes PASS
+External restart, resume, transpose, panic, cancel, replace and 3 cycle modes PASS
+Random duplicate pitches, reordered chords, MIDI 127 and 256 identical steps PASS
+44100 Hz CV pitch, velocity and gate, 4 modes, empty slot, external wait, ties, rests, CV only, release and arp PASS
+48000 Hz CV pitch, velocity and gate, 4 modes, empty slot, external wait, ties, rests, CV only, release and arp PASS
+96000 Hz CV pitch, velocity and gate, 4 modes, empty slot, external wait, ties, rests, CV only, release and arp PASS
+44100 Hz restart/resume, queue timing 127/512, random repeated pitch, VST3 recall PASS
+48000 Hz restart/resume, queue timing 127/512, random repeated pitch, VST3 recall PASS
+96000 Hz restart/resume, queue timing 127/512, random repeated pitch, VST3 recall PASS
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored
