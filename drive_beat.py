@@ -76,7 +76,7 @@ for name,pair in (("Keys",takes),("Beat",[bed+gain*y for y in takes])):
 with ZipFile(root/"Bentriarch-Kiln.zip","w",ZIP_DEFLATED) as z:
     for path in files:
         z.write(path,path.name)
-    z.writestr("Play.txt","""Kiln | Bentriarch 0.74 | 128 BPM
+    z.writestr("Play.txt","""Kiln | Bentriarch 0.75 | 128 BPM
 Start with the isolated keys at a comfortable level. The first half uses
 standard drive. At 3.75 seconds the same two bars repeat with HQ drive.
 Listen to the high notes between the drum hits. Both are software renders.

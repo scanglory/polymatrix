@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.74.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.75.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -18,6 +18,8 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 [Trill](TRILL.md) tests the held-chord example from manual section 4.5. The [VST3 measurements](../evidence/trill.txt) track MIDI 54, 57 and 61 relative to their initial levels at six points in the phrase. After two voices are stolen and the upper notes lift, Reset retains only 61. Reset + recall restores all three. Hardware comparison remains open.
 
 ## Findings and fixes
+
+- **Sustain reset, 0.75.** [Pedal handoffs](TESTING.md#pedal-handoffs) cover 96 overlapping-chord transitions. A MIDI reset now releases the addressed pedal without dropping held keys. The physical Matriarch's oscillator selection under steals remains unverified.
 
 - **Shared timing, 0.74.** Either mult can send the same pulse to LFO sync, arp clock, reset, run or delay sync. [Software checks](TESTING.md#shared-timing) cover the added paths. These extend existing tasks and leave the 66/68 count unchanged.
 

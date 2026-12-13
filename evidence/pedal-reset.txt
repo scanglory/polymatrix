@@ -1,0 +1,9 @@
+CC121 channel isolation, pressure, expression and one wheel reset at sample 79 PASS
+96 pedal handoffs across six allocations, two channels, CC64/121 and +/- one sample PASS
+48000 127 fifth-note steal, reset vs pedal lift, channel isolation and two pedals exact PASS
+44100 512 fifth-note steal, reset vs pedal lift, channel isolation and two pedals exact PASS
+96000 64 fifth-note steal, reset vs pedal lift, channel isolation and two pedals exact PASS
+Result: 47 tests passed, 0 tests failed
+pluginval strictness 10
+SUCCESS
+20 legacy presets and all six audio destinations restored

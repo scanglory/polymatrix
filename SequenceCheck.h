@@ -5,6 +5,76 @@ void checkSequenceEditor() {
       throw std::runtime_error("sequence regression");
   };
   {
+    Instrument synth;
+    synth.prepareToPlay(48000,128);
+    synth.state.getParameter("sendWheels")->setValueNotifyingHost(1.f);
+    AudioBuffer<float> audio(2,128);
+    MidiBuffer midi;
+    auto process = [&] {
+      audio.clear();
+      synth.processBlock(audio,midi);
+    };
+    process();
+    midi.clear();
+    midi.addEvent(MidiMessage::pitchWheel(2,12288),3);
+    midi.addEvent(MidiMessage::controllerEvent(2,1,95),5);
+    midi.addEvent(MidiMessage::controllerEvent(2,11,90),7);
+    midi.addEvent(MidiMessage::channelPressureChange(2,83),9);
+    midi.addEvent(MidiMessage::controllerEvent(1,121,0),11);
+    process();
+    auto &e=*synth.engine;
+    require(e.bendCents==100 && e.mod.wheel>.7f && e.expressionPedal>.7f && e.pressure>.6f);
+    midi.clear();
+    midi.addEvent(MidiMessage::controllerEvent(2,121,0),79);
+    midi.addEvent(MidiMessage::controllerEvent(2,121,0),99);
+    process();
+    require(e.bendCents==0 && e.mod.wheel==0 && e.expressionPedal==0 && e.pressure==0);
+    int bends=0, wheels=0;
+    for (auto event : midi) {
+      require(event.samplePosition==79);
+      auto m=event.getMessage();
+      if(m.isPitchWheel() && m.getPitchWheelValue()==8192) ++bends;
+      if(m.isControllerOfType(1) && !m.getControllerValue()) ++wheels;
+    }
+    require(bends==1 && wheels==1);
+    std::cout<<"CC121 channel isolation, pressure, expression and one wheel reset at sample 79 PASS"<<std::endl;
+    synth.state.getParameter("voices")->setValueNotifyingHost(1.f);
+    for(int policy=1;policy<=6;++policy) {
+      auto *param=synth.state.getParameter("allocation");
+      param->setValueNotifyingHost(param->convertTo0to1(float(policy)));
+      for(int cc:{64,121}) for(int channel:{1,2}) for(int order:{-1,0,1,2}) {
+        midi.clear();
+        midi.addEvent(MidiMessage::controllerEvent(1,64,127),0);
+        for(int key:{48,55,60,64}) {
+          midi.addEvent(MidiMessage::noteOn(1,key,(uint8)96),5);
+          midi.addEvent(MidiMessage::noteOff(1,key),40);
+        }
+        process();
+        midi.clear();
+        // Lift a sample before, same sample in either order, or a sample after.
+        auto lift=MidiMessage::controllerEvent(1,cc,0);
+        if(order<=0) midi.addEvent(lift,64+order);
+        for(int key:{48,57,60,65})
+          midi.addEvent(MidiMessage::noteOn(channel,key,(uint8)96),64);
+        if(order>0) midi.addEvent(lift,63+order);
+        process();
+        std::array<int,4> pitches{};
+        for(int i=0;i<4;++i) {
+          require(e.voiceActive(i));
+          pitches[i]=int(e.assignedPitches()[i]);
+        }
+        std::sort(pitches.begin(),pitches.end());
+        require(pitches==std::array<int,4>{48,57,60,65});
+        midi.clear();
+        for(int key:{48,57,60,65})
+          midi.addEvent(MidiMessage::noteOff(channel,key),12);
+        process();
+        require(!e.arp.keyGate());
+      }
+    }
+    std::cout<<"96 pedal handoffs across six allocations, two channels, CC64/121 and +/- one sample PASS"<<std::endl;
+  }
+  {
     Instrument source;
     source.prepareToPlay(48000,128);
     Editor ui(source);

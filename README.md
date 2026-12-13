@@ -1,6 +1,10 @@
-# Bentriarch Sound Lab · PM0.74 · 2026-12-13
+# Bentriarch Sound Lab · PM0.75 · 2026-12-13
 
-## Bentriarch 0.74 · Apple Silicon · Pre-beta
+## Bentriarch 0.75 · Apple Silicon · Pre-beta
+
+[Ember Study trap beat](build/EmberStudy-Beat.wav) · [Isolated chords](build/EmberStudy-Keys.wav) · [Blind comparison](build/EmberStudy-Keys-ABX.html) · [MIDI and presets](build/Bentriarch-EmberStudy.zip)
+
+At 3.75 seconds all four oscillator levels rise from 20% to 80% with playback loudness matched. [Mixer measurements](docs/MIXER.md#ember-study) · [Sustain reset fix](docs/TESTING.md#pedal-handoffs)
 
 [Pendulum trap beat](build/Pendulum-Beat.wav) · [Bells](build/Pendulum-Bells.wav) · [Blind comparison](build/Pendulum-Bells-ABX.html) · [MIDI and presets](build/Bentriarch-Pendulum.zip)
 
@@ -188,7 +192,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.74.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.75.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

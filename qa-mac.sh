@@ -91,6 +91,7 @@ clang++ -std=c++20 -O2 -fsanitize=address,undefined live_assignment_test.cpp -o 
 "$scratch/live-assignment" | tee "$scratch/live-engine.log"
 "$python" test_live_assignment.py "$plugin" | tee "$scratch/live-host.log"
 "$python" test_chord_release.py "$plugin" | tee "$scratch/chord-release.log"
+"$python" test_pedal_reset.py "$plugin" | tee "$scratch/pedal-reset.log"
 "$python" chord_probe.py "$scratch/lift" --software "$plugin" | tee "$scratch/chord-probe.log"
 bash qa-voice-probe.sh "$plugin"
 "$python" voice_capture.py --extended "$scratch/voices" --plugin "$plugin" --out "$scratch/voices.csv" | tee "$scratch/voices.log"

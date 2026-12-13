@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "Target Mac architectures")
-project(Bentriarch VERSION 0.74.0 LANGUAGES C CXX)
+project(Bentriarch VERSION 0.75.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 add_subdirectory(vendor/JUCE EXCLUDE_FROM_ALL)
 juce_add_console_app(SoundLab PRODUCT_NAME "Bentriarch Sound Lab")

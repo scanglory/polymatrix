@@ -1187,11 +1187,13 @@ public:
               tableParam->convertTo0to1(float(slot)));
           tunings.sync(e, slot);
         }
-        continue;
+        // CC121 clears RPN selection above and also resets live controls.
+        if (key != 121)
+          continue;
       }
       if (type != 128 && type != 144 && type != 208 && type != 224 &&
           !(type == 176 &&
-            (key == 1 || key == 11 || key == 64 || key == 120 || key == 123)))
+            (key == 1 || key == 11 || key == 64 || key == 120 || key == 121 || key == 123)))
         continue;
       render(std::clamp(event.samplePosition, 0, buffer.getNumSamples()));
       output.position = std::max(0, std::min(pos, buffer.getNumSamples() - 1));

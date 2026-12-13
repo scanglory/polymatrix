@@ -1,4 +1,7 @@
-Bentriarch 0.74.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.75.0 | Apple Silicon Mac | Pre-beta development test
+
+Sustain reset
+Hold four notes with Reset + recall. Hold the sustain pedal and play a fifth note, then release that key. Send Reset All Controllers (CC121) on the same channel. The original chord should return. Release the remaining keys and check that the sound fades. Turn Hold off for this test.
 
 Shared timing
 In CV select Aux square for Route 1 with amount 100%. Open Mults and choose Route 1, Arp clock, LFO sync and Delay sync on the first mult. Enable the arp, hold a chord and choose a synced delay division. Vary Aux rate around 4 Hz. Allow two pulses for the delay to follow. Set the source socket to Off to restore the individual inputs.

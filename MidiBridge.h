@@ -61,6 +61,31 @@ struct MidiBridge final : juce::MidiInputCallback {
   std::array<uint16_t, 128> pressed{}, sustained{};
   uint16_t pedals = 0;
   bool hold = false;
+  // In Omni mode each shared controller follows its most recent sender.
+  int bendOwner=-1, wheelOwner=-1, pressureOwner=-1, expressionOwner=-1;
+  void resetControllers(Engine &engine, int channel) noexcept {
+    pedals &= ~(1u << channel);
+    if (!hold)
+      clearSustained(engine);
+    if (bendOwner == channel) {
+      if (sink && engine.bendCents != 0) sink->wheel(true,8192);
+      engine.bendCents = 0;
+      bendOwner = -1;
+    }
+    if (wheelOwner == channel) {
+      if (sink && engine.mod.wheel != 0) sink->wheel(false,0);
+      engine.mod.wheel = 0;
+      wheelOwner = -1;
+    }
+    if (pressureOwner == channel) {
+      engine.pressure = 0;
+      pressureOwner = -1;
+    }
+    if (expressionOwner == channel) {
+      engine.expressionPedal = 0;
+      expressionOwner = -1;
+    }
+  }
   void clearSustained(Engine &engine) noexcept {
     for (int i = 0; i < 128; i++) {
       if (!sustained[i])
@@ -136,13 +161,17 @@ struct MidiBridge final : juce::MidiInputCallback {
           if (!hold)
             clearSustained(engine);
         }
+      } else if (status == 176 && key == 121) {
+        resetControllers(engine,channel);
       } else if (status == 176 && key == 80) {
         engine.setVoices(value < 43 ? 1 : value < 85 ? 2 : 4);
       } else if (status == 176 && key == 81) {
         engine.wave = std::min(4, value * 5 / 128);
-      } else if (status == 208)
+      } else if (status == 208) {
+        pressureOwner = channel;
         engine.pressure = key / 127.f;
-      else if (status == 224) {
+      } else if (status == 224) {
+        bendOwner = channel;
         const int pitch = (value << 7) + key;
         engine.bendCents = (pitch - 8192) * 200.f / 8192;
         if (sink) sink->wheel(true, pitch);
@@ -157,9 +186,11 @@ struct MidiBridge final : juce::MidiInputCallback {
                           (value - 64) / (value < 64 ? 64.f : 63.f));
       else if (key == 105 && value == 127)
         engine.matrix.depth = {};
-      else if (key == 11)
+      else if (key == 11) {
+        expressionOwner = channel;
         engine.expressionPedal = value / 127.f;
-      else if (key == 1) {
+      } else if (key == 1) {
+        wheelOwner = channel;
         engine.mod.wheel = value / 127.f;
         if (sink) sink->wheel(false, value);
       } else if (key == 25)

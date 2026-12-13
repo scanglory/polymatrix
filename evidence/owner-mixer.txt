@@ -1,0 +1,16 @@
+Triangle 18000.0 LUFS at 20/50/80% -55.82 -32.21 -24.92
+Triangle 1203.6309814 LUFS at 20/50/80% -54.75 -31.16 -23.85
+Saw 18000.0 LUFS at 20/50/80% -54.92 -31.36 -24.0
+Saw 1203.6309814 LUFS at 20/50/80% -53.95 -30.67 -23.77
+Square 18000.0 LUFS at 20/50/80% -50.23 -27.44 -23.88
+Square 1203.6309814 LUFS at 20/50/80% -49.46 -26.98 -23.91
+Pulse 18000.0 LUFS at 20/50/80% -52.85 -29.1 -22.88
+Pulse 1203.6309814 LUFS at 20/50/80% -51.39 -28.5 -23.43
+20 percent Keys -20.0 LUFS -8.16 dBTP
+80 percent Keys -20.0 LUFS -13.74 dBTP
+Blind test audio SHA-256 d8dd2f1fd139c447312c334e412b783b7aa62f86b1f8c703868fa8f17fe252c3
+EmberStudy-Keys PCM16 and blind replay PASS [(-20.0, -8.16), (-20.0, -13.74)]
+20 percent Beat -20.0 LUFS -7.95 dBTP
+80 percent Beat -20.0 LUFS -7.74 dBTP
+Blind test audio SHA-256 487bff8b7e5dc97170c103aa4d4b08f316e258ec4f17517ef258c751cf082168
+EmberStudy-Beat PCM16 and blind replay PASS [(-20.0, -7.95), (-20.0, -7.74)]

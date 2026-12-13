@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, FFmpeg,
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.74.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.75.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -727,3 +727,13 @@ Open CV → Mults. Choose Route 1 as a source and Arp clock, LFO sync and Delay 
 The engine sums distinct rows once per destination, including across both mults. A silent source still takes priority. Removing the last source restores the selected utility or direct input. Changes to the set of source rows invalidate the clock period. The UI keeps the original host parameter ranges by appending a separate timing choice per socket. If automated simultaneously, timing takes priority over envelope triggers, oscillator inputs and the original socket choices in that order.
 
 [Regression results](../evidence/mult-timing.txt) · [Pendulum listening levels](../evidence/pendulum.txt). Run `build/qa/venv/bin/python mult_beat.py --timing "$PLUGIN"` after generating the Atlanta stems and factory bank. The listening test compares two software patches. The second changes both filter modulation and clock routing.
+
+## Pedal handoffs
+
+A [Matriarch controller discussion](https://www.reddit.com/r/moog/comments/z7uxuw) describes a piano plugin losing notes around pedal lifts. It suggests a timing test. The report does not establish a Matriarch voice-allocation rule.
+
+The native processor starts with a sustained C3, G3, C4 and E4, then plays C3, A3, C4 and F4. The first and third pitches overlap. Send a pedal lift or [Reset All Controllers](https://midi.org/summary-of-midi-1-0-messages) one sample before the second chord, at the same sample in either order, or one sample later. Repeat on the original channel and a second channel with six allocation policies. Check all four assigned pitches after processing and the keyboard gate after release. This verifies note survival. The test does not require identical oscillator positions or envelope retriggering for different event orders.
+
+Version 0.74 cleared tuning selection messages on CC121 but could leave a sustained fifth note sounding. Version 0.75 also clears that channel's pedal and returns bend, modulation, pressure and expression CV to Bentriarch's initial values when the channel was their last sender. The independent Hold switch remains in effect. A reset does not unload the selected tuning table.
+
+[Results](../evidence/pedal-reset.txt) include the signed plugin test. It compares the entire stereo waveform against explicit pedal-up with the same host buffer. The one-sample boundary tests run directly on the processor because hosts can quantize controller events. Run `build/qa/venv/bin/python test_pedal_reset.py "$PLUGIN"` for the VST3 case.
