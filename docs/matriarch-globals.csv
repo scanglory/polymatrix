@@ -24,10 +24,10 @@ Setting,Manual control,Status,Source,Scope or difference
 2.3,Arp / Seq MIDI Output,Missing,Plugin.cpp,No generated note output
 2.4,Sequencer Transpose Mode,Available,Arpeggiator.h,First note and middle C. Default middle C versus first note
 2.5,Sequence Keyboard Control,Available,Arpeggiator.h,Keyboard control or independent playback
-2.6,Sequence Keyed Restart,Partial,Arpeggiator.h,Restart only. No keyed resume switch
+2.6,Sequence Keyed Restart,Available,Arpeggiator.h,Restart or resume on next step under keyboard control
 2.7,Arp / Seq Keyed Timing Reset,Missing,Arpeggiator.h,No keyed master clock reset selector
 2.8,FW / BW Repeat,Available,Arpeggiator.h,Optional endpoint repeat
-2.9,Delay Sequence Change,Partial,Arpeggiator.h,Immediate selection only. No queued change
+2.9,Delay Sequence Change,Available,Arpeggiator.h,Immediate or queued at the cycle boundary
 2.10,ARP /SEQ Swing,Available,Plugin.cpp,22 to 78 percent in steps of two
 3.1,Clock Input PPQN,Available,PulseClock.h,14 input resolutions
 3.2,Clock Output PPQN,Missing,Arpeggiator.h,No output PPQN setting
@@ -45,7 +45,7 @@ Setting,Manual control,Status,Source,Scope or difference
 4.4,Update Unison on Note-Off,Available,MixPanel.h,Paired plus update or update plus recall
 4.5,Restore Stolen Voices on Note-Off,Available,MixPanel.h,Recall options. Physical steal comparison open
 4.6,Tuning Scale Select,Missing,MidiBridge.h,No stored tuning scale selection or MIDI Tuning Standard
-4.7,Sequence Random Repeat,Partial,Arpeggiator.h,Random can repeat. No adjacent repeat suppression
+4.7,Sequence Random Repeat,Available,Arpeggiator.h,Random can avoid adjacent duplicate pitches and equivalent chords
 4.8,MIDI OUT Filter - Panel Knobs,Missing,Plugin.cpp,No outgoing knob data or output filter
 4.9,MIDI OUT Filter - Pitch/Mod Wheels,Missing,Plugin.cpp,No outgoing wheel data or output filter
 4.10,MIDI OUT Filter – Keys,Missing,Plugin.cpp,No outgoing key data or output filter

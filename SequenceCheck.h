@@ -455,6 +455,10 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
       add(55);
       add(-1);
       add(60);
+      for (int key : {72, 69, 67, 65})
+        source.sequences.slots[1].append(key + 1);
+      for (int key : {48, 48, 60, 60})
+        source.sequences.slots[2].append(key + 1);
       set("wave", 3);
       set("voices", 2);
       set("allocation", 1);
@@ -500,7 +504,25 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
     }
     panel.pattern.setSelectedId(2, sendNotificationSync);
     panel.update(-1, 8);
+    if (type == 0) {
+      panel.menus[0].setSelectedId(3, sendNotificationSync);
+      panel.update(-1, 8);
+      if (!panel.avoid.isVisible() || panel.repeat.isVisible() ||
+          !panel.resume.isEnabled() || !panel.queue.isVisible())
+        throw std::runtime_error("sequence mode visibility");
+      for (auto *control : {&panel.queue, &panel.resume, &panel.avoid})
+        control->setToggleState(true, sendNotificationSync);
+      if (!source.queueChanges->load() || !source.resumeKeys->load() ||
+          !source.avoidRepeats->load())
+        throw std::runtime_error("sequence mode binding");
+      for (auto *control : {&panel.queue, &panel.resume, &panel.avoid})
+        control->setToggleState(false, sendNotificationSync);
+      panel.menus[0].setSelectedId(1, sendNotificationSync);
+    }
     panel.keyMode.setSelectedId(3, sendNotificationSync);
+    panel.update(-1, 8);
+    if (panel.resume.isEnabled())
+      throw std::runtime_error("resume requires keyed playback");
     panel.on.setToggleState(true, sendNotificationSync);
     panel.cvOnly.setToggleState(type == 2, sendNotificationSync);
     if (!panel.keyMode.isVisible() || source.seqKeys->load() != 2 ||

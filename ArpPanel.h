@@ -50,7 +50,10 @@ struct ArpPanel final : Component {
     setTempo(float(60000. * n / sum));
   }
   ComboBox pattern, ratchet, keyMode;
-  ToggleButton cvOnly{"CV only"};
+  ToggleButton cvOnly{"CV only"}, resume{"Resume"}, queue{"Queue"},
+      avoid{"No repeats"};
+  int playing = -1;
+  State::ButtonAttachment resumeLink, queueLink, avoidLink;
   std::unique_ptr<State::ComboBoxAttachment> keyLink;
   std::unique_ptr<State::ButtonAttachment> cvLink;
   TextButton record{"Record"}, rest{"Rest"}, tie{"Tie"}, back{"Back"},
@@ -67,7 +70,15 @@ struct ArpPanel final : Component {
   bool following = false;
   float hz = 0;
   ~ArpPanel() override { bank.recording.store(-1); }
-  ArpPanel(State &s, SequenceBank &data) : bank(data) {
+  ArpPanel(State &s, SequenceBank &data)
+      : bank(data), resumeLink(s, "resumeKeys", resume),
+        queueLink(s, "queueChanges", queue), avoidLink(s, "avoidRepeats", avoid) {
+    addChildComponent(resume);
+    addChildComponent(queue);
+    addChildComponent(avoid);
+    resume.setTitle("Resume on the next step when a key is pressed");
+    queue.setTitle("Finish the current cycle before switching sequences");
+    avoid.setTitle("Avoid adjacent duplicate pitches in random sequences");
     addAndMakeVisible(pattern);
     addAndMakeVisible(cvOnly);
     cvOnly.setTitle("Send pattern to CV only and play live keys directly");
@@ -184,11 +195,19 @@ struct ArpPanel final : Component {
         b->setVisible(slot >= 0);
       ratchet.setVisible(slot >= 0);
       keyMode.setVisible(slot >= 0);
+      queue.setVisible(slot >= 0);
+      resume.setVisible(slot >= 0);
       repaint();
     }
     if (slot >= 0) {
       int len = bank.slots[slot].length.load();
-      int pos = bank.playhead.load();
+      int current = bank.playingSlot.load();
+      if (playing != current) {
+        playing = current;
+        repaint();
+      }
+      int pos = playing == slot ? bank.playhead.load() : -1;
+      resume.setEnabled(keyMode.getSelectedId() != 3);
       bool rec = bank.recording.load() == slot;
       if (rec && len != n)
         page = std::max(0, len - 1) / 8;
@@ -210,6 +229,9 @@ struct ArpPanel final : Component {
     bool free = !following && menus[2].getSelectedId() == 1;
     tap.setEnabled(!following);
     hold.setEnabled(bank.recording.load() < 0);
+    bool randomSequence = slot >= 0 && menus[0].getSelectedId() == 3;
+    avoid.setVisible(randomSequence);
+    repeat.setVisible(!randomSequence);
     repeat.setEnabled(menus[0].getSelectedId() == 2);
     float bpm = tapParam->convertFrom0to1(tapParam->getValue());
     host.setEnabled(!following && bpm >= 30);
@@ -241,6 +263,9 @@ struct ArpPanel final : Component {
       menus[i].setBounds(298 + i * 198, 28, 182, 34);
     hold.setBounds(20, 72, 89, 31);
     repeat.setBounds(112, 72, 165, 31);
+    avoid.setBounds(repeat.getBounds());
+    resume.setBounds(588, 244, 109, 32);
+    queue.setBounds(701, 244, 105, 32);
     speed.setBounds(10, 132, 96, 99);
     gate.setBounds(108, 132, 96, 99);
     swing.setBounds(206, 132, 96, 99);
@@ -269,7 +294,11 @@ struct ArpPanel final : Component {
     if (!speed.isVisible())
       label(following && hz == 0 ? String("—") : String(hz, 2) + " Hz", 10, 163, 96, ink);
     if (slot >= 0) {
-      label(String(n) + " / 256 steps", 622, 82, 198, ink);
+      if (playing >= 0 && playing != slot && queue.getToggleState())
+        label("Playing " + String(playing + 1) + " / Next " + String(slot + 1),
+              622, 82, 198, gold);
+      else
+        label(String(n) + " / 256 steps", 622, 82, 198, ink);
       for (int i = 0; i < 8; i++) {
         int at = page * 8 + i, x = 320 + i * 74;
         g.setColour(at == head ? gold.darker(.6f) : base);
@@ -294,11 +323,6 @@ struct ArpPanel final : Component {
         }
       }
       label("Keyboard", 313, 249, 100, gold);
-      label(record.getToggleState() ? "Release keys to write"
-            : keyMode.getSelectedId() == 3 ? "Run and play along"
-            : keyMode.getSelectedId() == 2 ? "Key sets first pitch"
-                                           : "C4 plays original pitch",
-            580, 249, 220, ink);
       return;
     }
     g.setColour(base);

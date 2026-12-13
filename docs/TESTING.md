@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.34.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.35.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -180,3 +180,13 @@ The [archive test](../evidence/independent-pack.txt) uses the actual ZIP as its 
 Run `bash qa-modulation.sh /path/to/0.32/Bentriarch.vst3 /path/to/0.33/Bentriarch.vst3 /path/to/current/Bentriarch.vst3` after extracting the packages. Leave Factory sounds next to each plugin. Generate the Atlanta stems with package-mac.sh first. The [results](../evidence/modulation-ranges.txt) cover 44.1, 48 and 96 kHz. Pitch measurements use the peak of a Hann-windowed steady sine, allowing 0.5 Hz error. Wheel input uses full negative and half positive travel. Changing the pitch range leaves the wheel available to the modulation matrix. The new square mode uses the positive half-cycle and zero. The auxiliary CV test counts edges, allowing one cycle at the observation boundary. The noise test checks that utility and S/H taps follow the same filtered source. Exact hardware gain and frequency response remain open.
 
 The comparison uses the 0.34 factory preset Wide Body 808. The 128 BPM MIDI includes wheel movements. The [beat and solo measurements](../evidence/bend-beat.txt) use fixed gain per clip with integrated loudness within 0.1 LU. The playback switches at 3.75 s. This is a software comparison.
+
+## Sequence playback options
+
+Run `bash qa-sequence-modes.sh /path/to/Bentriarch.vst3` after building PluginCheck and the Atlanta stems. [Tests](../evidence/sequence-modes.txt) use Moog global settings 2.6, 2.9 and 4.7 as the reference. The switches default off, preserving previous playback. The following interpretations need physical verification.
+
+- **Resume** resumes at the next step, including rests. The new key supplies transposition. A fresh trigger starts immediately on the internal clock or waits for an external edge. Panic, Run off and changing the keyboard mode clear the saved position. Independent sequences run continuously, so Resume is disabled. This does not implement global setting 2.7 for master clock phase.
+- **Queue** applies between running sequence slots. Selecting the current slot cancels a pending change. Otherwise the latest selection wins. The display shows the selected slot and identifies the playing slot. A cycle in forward or random mode lasts the stored step count. Forward/back traverses both directions, counting the endpoint repeat setting. Stopping, entering record or changing keyboard mode ends the wait. The pending position is live transport state. Reloading a project starts at the selected pattern.
+- **No repeats** compares the stored pitches of adjacent random steps. Reordered chords count as the same chord. A programmed rest clears the comparison and a tie retains it. A bounded scan finds a different playable step when possible. Identical patterns can still repeat. Ratchets within one step stay intact. Transposition changes and partially overlapping chords may still repeat individual notes.
+
+The native tests cover cycle lengths and switch timing under both clocks, panic with a selection pending, and duplicate notes in different slots. The host checks real notes and silences in the VST3 at 44.1, 48 and 96 kHz. The [listening pack](../build/Bentriarch-Resume.zip) contains a copy of Underpass and a new MIDI phrase. The [archive check](../evidence/resume-beat.txt) renders both variants at 256 frames and compares the exported stems after the same end fade and a single gain adjustment. No Matriarch audio was used.

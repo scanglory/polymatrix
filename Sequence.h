@@ -22,5 +22,5 @@ struct Sequence {
 struct SequenceBank {
   std::array<Sequence, 12> slots;
   std::atomic<int> recording{-1}, playhead{-1};
-  std::atomic<int> repeats{1};
+  std::atomic<int> repeats{1}, playingSlot{-1};
 };

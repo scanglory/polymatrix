@@ -6,7 +6,8 @@
 
 struct Arpeggiator {
   SequenceBank *bank = nullptr;
-  int slot = -1;
+  int slot = -1, pending = -1;
+  bool resumeKeys = false, queueChanges = false, avoidRepeats = false;
   enum Keyboard { middleC, firstNote, independent };
   int keyboard = middleC;
   bool cvOnly = false, suspended = false;
@@ -23,6 +24,15 @@ struct Arpeggiator {
     bool next = run && record < 0;
     if (selected < 0)
       mode = middleC;
+    // Changing a requested slot is reversible until the next cycle.
+    // A stop, recording or routing change always takes effect immediately.
+    pending = -1;
+    if (queueChanges && next && running() && selected >= 0 && slot >= 0 &&
+        selected != slot && mode == keyboard && disconnected == cvOnly &&
+        bank && cursor && bank->slots[slot].length.load() > 0) {
+      pending = selected;
+      return;
+    }
     if (selected != slot || record != armed || mode != keyboard ||
         disconnected != cvOnly || next != active) {
       const bool wasDirect = direct();
@@ -48,8 +58,10 @@ struct Arpeggiator {
         }
       }
     }
-    if (bank && (!running() || slot < 0))
+    if (bank && (!running() || slot < 0)) {
       bank->playhead.store(-1);
+      bank->playingSlot.store(-1);
+    }
   }
   int order = 0, octaves = 1, sounding = -1;
   double stepHz = 8, gate = .6, swing = .5;
@@ -82,20 +94,33 @@ struct Arpeggiator {
     release(v);
     if (active && autonomous())
       suspended = true;
+    // Consume a queued selection before suspending. Otherwise the host's
+    // next parameter block sees a new slot and starts it after panic.
+    if (pending >= 0)
+      slot = pending;
     clockSamples = 0;
-    if (bank)
+    restart();
+    pending = -1;
+    if (bank) {
       bank->playhead.store(-1);
+      bank->playingSlot.store(-1);
+    }
   }
   template <class Voice> void enable(Voice &v, bool on) {
     if (on != active)
-      configure(v, slot, on, keyboard, cvOnly);
+      configure(v, pending >= 0 ? pending : slot, on, keyboard, cvOnly);
   }
   template <class Voice> void press(Voice &v, int key, float velocity) {
     if (key < 0 || key > 127)
       return;
     erase(key);
-    if (!count && !autonomous())
-      restart();
+    if (!count && !autonomous()) {
+      if (resumeKeys && active && slot >= 0) {
+        waiting = true;
+        phase = duration = 1;
+      } else
+        restart();
+    }
     if (armed >= 0 && bank && bank->recording.load() == armed && captured < 4) {
       bool duplicate = false;
       for (int j = 0; j < captured; j++)
@@ -131,8 +156,14 @@ struct Arpeggiator {
     if (direct() && (cvOnly || std::find(playing.begin(), playing.begin() + playingCount,
                                          key) == playing.begin() + playingCount))
       v.off(key);
-    if (active && !count && !autonomous())
+    if (active && !count && !autonomous()) {
       release(v);
+      if (pending >= 0) {
+        slot = pending;
+        pending = -1;
+        restart();
+      }
+    }
   }
   template <class Voice>
   void tick(Voice &v, double rate, bool edge = false, bool reset = false,
@@ -164,6 +195,20 @@ struct Arpeggiator {
       waiting = false;
       phase = duration;
     }
+    const bool advance = external ? (edge || force) : phase >= duration - 1.e-10;
+    if (pending >= 0 && bank && slot >= 0) {
+      int length = bank->slots[slot].length.load();
+      int period = order == 1 && length > 1
+                       ? 2 * (length - (repeatEnds ? 0 : 1))
+                       : length;
+      if (!period || (advance && (reset || cursor % period == 0))) {
+        release(v);
+        slot = pending;
+        pending = -1;
+        cursor = 0;
+        previousNotes = 0;
+      }
+    }
     auto *sequence = slot >= 0 && bank ? &bank->slots[slot] : nullptr;
     int length = sequence ? sequence->length.load() : count * octaves;
     if (!length) {
@@ -187,9 +232,11 @@ struct Arpeggiator {
       }
       return pos;
     };
-    if (external ? (edge || force) : phase >= duration - 1.e-10) {
-      if (reset)
+    if (advance) {
+      if (reset) {
         cursor = 0;
+        previousNotes = 0;
+      }
       clockSamples = std::max(1, int(rate * .002));
       phase = std::max(0., phase - duration);
       duration = external ? 1. : 2.0 * ((cursor & 1) ? 1 - swing : swing);
@@ -197,8 +244,25 @@ struct Arpeggiator {
       repeated = -1;
       tied = false;
       if (sequence) {
-        bank->playhead.store(pos);
         word = sequence->data[pos].load();
+        // Compare pitch sets, ignoring ratchet counts, velocity and key order.
+        // Keep rests and ties intact. Scan at most one cycle for an alternative.
+        if (order == 2 && avoidRepeats && previousNotes && uint32_t(word) &&
+            sameNotes(previousNotes, uint32_t(word))) {
+          for (int i = 1; i < length; ++i) {
+            int other = (pos + i) % length;
+            auto candidate = sequence->data[other].load();
+            if (uint32_t(candidate) && !sameNotes(previousNotes, uint32_t(candidate))) {
+              pos = other;
+              word = candidate;
+              break;
+            }
+          }
+        }
+        if (word != Sequence::tie)
+          previousNotes = uint32_t(word);
+        bank->playingSlot.store(slot);
+        bank->playhead.store(pos);
         tied = sequence->data[position(cursor)].load() == Sequence::tie;
         transpose = 0;
         if (!autonomous()) {
@@ -263,7 +327,22 @@ private:
   std::array<int, 128> keys{};
   std::array<float, 128> levels{};
   int count = 0;
-  std::uint32_t cursor = 0;
+  static bool sameNotes(uint32_t a, uint32_t b) {
+    if (a == b)
+      return true;
+    while (a) {
+      uint32_t note = a & 255;
+      int i = 0;
+      while (i < 32 && ((b >> i) & 255) != note)
+        i += 8;
+      if (i == 32)
+        return false;
+      b &= ~(255u << i);
+      a >>= 8;
+    }
+    return !b;
+  }
+  std::uint32_t cursor = 0, previousNotes = 0;
   std::array<int, 4> playing{};
   int playingCount = 0, armed = -1, captured = 0, ratchets = 1, repeated = -1,
       transpose = 0;
@@ -275,6 +354,7 @@ private:
     waiting = true;
     phase = duration = 1;
     cursor = 0;
+    previousNotes = 0;
   }
   void erase(int key) {
     for (int i = 0; i < count; i++)

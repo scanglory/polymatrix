@@ -1,4 +1,6 @@
-Bentriarch 0.34.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.35.0 | Apple Silicon Mac | Pre-beta development test
+
+In Arp select a sequence. Resume continues at the next step when you release and play a key again. Independent runs without a trigger key so Resume is disabled. Queue lets the current cycle finish before the next selection starts. Choosing the current sequence again cancels the request. Random shows No repeats. This skips an immediately repeated pitch or chord when another is available. All three options start off.
 
 In Mod, set Pitch bend from Off through 12 semitones. Off leaves the wheel available as a patch source. Unipolar square moves the main square between zero and positive. CV up to 620 Hz extends the auxiliary LFO through its rate input. Its knob still stops at 520 Hz. In Mix, Apply HP to Noise Out and S/H also filters the noise used for modulation. Older sessions keep both extensions off.
 

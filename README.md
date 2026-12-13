@@ -1,8 +1,14 @@
-# Bentriarch Sound Lab · PM0.34 · 2026-12-12
+# Bentriarch Sound Lab · PM0.35 · 2026-12-12
 
-## Bentriarch 0.34 · Apple Silicon · Pre-beta
+## Bentriarch 0.35 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[Resume in a beat](build/Resume-Beat.wav) · [808 only](build/Resume-Solo.wav) · [Blind comparison](build/Resume-Beat-ABX.html) · [Download the preset, MIDI and audio](build/Bentriarch-Resume.zip)
+
+On the Arp page select a sequence. **Resume** continues at the next step on a fresh key press. **Queue** finishes the current cycle before playing a different sequence. **No repeats** appears with Random and avoids repeating the previous note or chord when possible. All three start off.
+
+In the comparison the first pass restarts the bass on every trigger. The second pass starts at 3.75 s with Resume enabled. Listen for the space under the drums at 4.92 s when the second trigger hits two rests. [Test results](evidence/resume-beat.txt)
 
 [808 bend in the beat](build/Bend-Beat.wav) · [Bass only](build/Bend-Solo.wav) · [Blind test](build/Bend-Beat-ABX.html) · [MIDI](build/bend/Bend.mid)
 
@@ -10,7 +16,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.34.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.35.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

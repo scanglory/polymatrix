@@ -250,6 +250,12 @@ State::ParameterLayout parameters() {
       ParameterID{"extendAux", 26}, "Extend aux CV", true));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"filterNoiseOut", 26}, "Filter noise out", true));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"resumeKeys", 27}, "Resume sequence", false));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"queueChanges", 27}, "Queue sequence changes", false));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"avoidRepeats", 27}, "Avoid random repeats", false));
   return result;
 }
 #include "TonePair.h"
@@ -258,6 +264,9 @@ public:
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
   TonePair pair;
+  std::atomic<float> *resumeKeys = state.getRawParameterValue("resumeKeys");
+  std::atomic<float> *queueChanges = state.getRawParameterValue("queueChanges");
+  std::atomic<float> *avoidRepeats = state.getRawParameterValue("avoidRepeats");
   std::atomic<float> *seqKeys = state.getRawParameterValue("seqKeys");
   std::atomic<float> *arpCVOnly = state.getRawParameterValue("arpCVOnly");
   std::atomic<float> *bendRange = state.getRawParameterValue("bendRange");
@@ -691,6 +700,9 @@ public:
       run = e.runHigh;
     bridge.setHold(e, ar[6]->load() > .5f && !recording,
                    run != e.arp.active || recording);
+    e.arp.resumeKeys = resumeKeys->load() > .5f;
+    e.arp.queueChanges = queueChanges->load() > .5f;
+    e.arp.avoidRepeats = avoidRepeats->load() > .5f;
     e.arp.configure(e, int(pattern->load()) - 1, run, int(seqKeys->load()),
                     arpCVOnly->load() > .5f);
     bridge.drain(e);

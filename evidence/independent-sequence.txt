@@ -1,4 +1,4 @@
-Found Bentriarch 0.32.0
+Found Bentriarch 0.35.0
 Trace | 4 steps saved
 Underpass | 32 steps saved
 Afterglow | 16 steps saved

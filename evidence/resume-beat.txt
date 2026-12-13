@@ -1,0 +1,11 @@
+128 BPM, matching first trigger and 127/512 recall PASS
+Second trigger RMS, restart and resume 0.1140788457026058 0.00025708887864225253
+Restart solo -20.0 LUFS -12.0 dBTP
+Resume solo -20.0 LUFS -11.14 dBTP
+Blind test audio SHA-256 1e9c13eaa0774ca94bb785d156b351d17e10a1011fd5e6ae0364612cca4620ec
+Restart mix -20.0 LUFS -8.18 dBTP
+Resume mix -20.02 LUFS -8.09 dBTP
+Blind test audio SHA-256 3e7e09f39e0798d9e7c9ea788a9f3de6dfbe24cdcd9980e2ab997cbae8c02209
+Solo archive audio and level checks PASS [-20.0, -20.0]
+Beat archive audio and level checks PASS [-20.0, -20.02]
+Packed preset and MIDI rendered at 256 frames, both solo stems matched PASS
