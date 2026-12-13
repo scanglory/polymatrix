@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "Target Mac architectures")
-project(Bentriarch VERSION 0.69.0 LANGUAGES C CXX)
+project(Bentriarch VERSION 0.70.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 add_subdirectory(vendor/JUCE EXCLUDE_FROM_ALL)
 juce_add_console_app(SoundLab PRODUCT_NAME "Bentriarch Sound Lab")
@@ -34,7 +34,7 @@ target_sources(PluginCheck PRIVATE PluginCheck.cpp Plugin.cpp)
 target_compile_definitions(PluginCheck PRIVATE JUCE_PLUGINHOST_VST3=1)
 
 juce_add_binary_data(BentriarchArt NAMESPACE InstrumentArt HEADER_NAME InstrumentArt.h
-    SOURCES artwork/Dial.png artwork/Socket.png artwork/Plugs.png)
+    SOURCES artwork/Dial.png artwork/Socket.png artwork/Plugs.png artwork/Finish.png artwork/Lens0.png artwork/Lens1.png artwork/Lens2.png artwork/Lens3.png)
 foreach(app IN ITEMS BentriarchSynth PluginCheck BentriarchApp)
     target_link_libraries(${app} PRIVATE BentriarchArt)
 endforeach()

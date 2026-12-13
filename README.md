@@ -1,6 +1,10 @@
-# Bentriarch Sound Lab · PM0.69 · 2026-12-13
+# Bentriarch Sound Lab · PM0.70 · 2026-12-13
 
-## Bentriarch 0.69 · Apple Silicon · Pre-beta
+## Bentriarch 0.70 · Apple Silicon · Pre-beta
+
+[Native panel](build/Panel.png) · [Clock lights in motion](build/Bentriarch-Lights.mp4) · [Blender material study](build/Bentriarch-Panel.png) · [Editable scene](build/Bentriarch-Panel.blend) · [Checks](evidence/finish.txt)
+
+The live controls use Blender renders for the turned caps, fluted grips, pilot lamps and powder coat. The angled study shows those materials at a larger scale. The playable panel keeps its front view and existing signal indicators.
 
 [Kiln beat](build/Kiln-Beat.wav) · [Isolated keys](build/Kiln-Keys.wav) · [Blind comparison](build/Kiln-Keys-ABX.html) · [Audio, MIDI and presets](build/Bentriarch-Kiln.zip)
 
@@ -166,7 +170,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.69.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.70.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

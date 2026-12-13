@@ -23,15 +23,22 @@ struct InstrumentPanel final : Component {
       bool lit=glow || getToggleState() || (showPress && down);
       g.setColour(Colours::black);
       g.fillRoundedRectangle(r.expanded(1.5f),4);
-      auto c=lit ? lamp : lamp.darker(2.3f);
-      g.setGradientFill(ColourGradient(lit ? lamp.brighter(.9f) : c.brighter(.15f),
-                                      r.getCentreX(),r.getCentreY(),c,r.getRight(),r.getBottom(),true));
+      // A dark skirt stays behind the translucent, spring-loaded key.
+      g.setColour(lamp.darker(3.2f));
       g.fillRoundedRectangle(r,3);
-      g.setColour(hasKeyboardFocus(true)||hover ? ink : lamp.withAlpha(.65f));
-      g.drawRoundedRectangle(r,3,1.3f);
+      auto face=r.withTrimmedBottom(down ? 1.f : 3.f).withTrimmedTop(down ? 2.f : 0.f);
+      auto c=lit ? lamp : lamp.darker(2.3f);
+      g.setGradientFill(ColourGradient(lit ? lamp.brighter(1.f) : c.brighter(.2f),
+                                      face.getCentreX(),face.getCentreY(),c,face.getRight(),face.getBottom(),true));
+      g.fillRoundedRectangle(face,3);
+      g.setGradientFill(ColourGradient(Colours::white.withAlpha(.45f),0,face.getY(),
+                                       Colours::white.withAlpha(0.f),0,face.getY()+5,false));
+      g.fillRoundedRectangle(face.reduced(1.f),2);
+      g.setColour(hasKeyboardFocus(true)||hover ? ink : lamp.withAlpha(.58f));
+      g.drawRoundedRectangle(face,3,1.2f);
       g.setColour(lit ? printInk : ink);
       g.setFont(FontOptions(12,Font::bold));
-      g.drawFittedText(getButtonText(),getLocalBounds().reduced(3,0),Justification::centred,1);
+      g.drawFittedText(getButtonText(),face.toNearestInt().reduced(1,0),Justification::centred,1);
     }
   };
   struct Port final : Button {
@@ -80,6 +87,11 @@ struct InstrumentPanel final : Component {
   std::vector<std::unique_ptr<State::ButtonAttachment>> ba;
   LampKey *tap=nullptr,*delayTap=nullptr,*ping=nullptr,*multi=nullptr;
   int pending=-1, lastSlot=-1;
+  const Image lenses[4]{
+    ImageCache::getFromMemory(InstrumentArt::Lens0_png,InstrumentArt::Lens0_pngSize),
+    ImageCache::getFromMemory(InstrumentArt::Lens1_png,InstrumentArt::Lens1_pngSize),
+    ImageCache::getFromMemory(InstrumentArt::Lens2_png,InstrumentArt::Lens2_pngSize),
+    ImageCache::getFromMemory(InstrumentArt::Lens3_png,InstrumentArt::Lens3_pngSize)};
   unsigned lastLights=0;
   std::array<float,72> last{};
   double tapStart=0, delayStart=0;
@@ -513,14 +525,14 @@ struct InstrumentPanel final : Component {
       auto c=j==3 && (lastLights&16) ? Colour(0xffffcf39) :
              j==3 && (lastLights&32) ? Colour(0xff59ff83) : Colour(0xffff3522);
       bool on=lastLights&(1u<<j);
-      g.setColour(Colours::black);
-      g.fillEllipse(x-4,y-4,8,8);
       if(on) {
         g.setGradientFill(ColourGradient(c,x,y,c.withAlpha(0.f),x+10,y,true));
         g.fillEllipse(x-10,y-10,20,20);
       }
-      g.setColour(on ? c.brighter(1) : c.darker(2.2f));
-      g.fillEllipse(x-3,y-3,6,6);
+      const int lens=!on ? 0 : j==3 && (lastLights&16) ? 2 : j==3 && (lastLights&32) ? 3 : 1;
+      g.setOpacity(1.f);
+      g.setImageResamplingQuality(Graphics::highResamplingQuality);
+      g.drawImage(lenses[lens],Rectangle<float>(x-5,y-5,10,10));
     }
   }
   bool moving=false, pulling=false;

@@ -4,6 +4,18 @@ void checkInstrumentPanel() {
   Editor ui(synth);
   auto &f=ui.front;
   auto require=[](bool ok,int line=__builtin_LINE()) { if(!ok) throw std::runtime_error("instrument panel regression at line "+std::to_string(line)); };
+  for(auto &lens:f.lenses)
+    require(lens.getWidth()==96 && lens.getHeight()==96 && lens.getPixelAt(0,0).isTransparent());
+  auto lensPixel=[&](unsigned state) {
+    f.lastLights=state;
+    auto image=f.createComponentSnapshot({f.leds[3]-10,303,20,20},true,1.f);
+    return image.getPixelAt(10,10);
+  };
+  auto dark=lensPixel(0), ruby=lensPixel(8), amber=lensPixel(24), green=lensPixel(40);
+  require(ruby.getRed()>dark.getRed()+60 && ruby.getRed()>ruby.getGreen());
+  require(amber.getGreen()>ruby.getGreen() && green.getGreen()>green.getRed());
+  f.lastLights=0;
+  std::cout<<"Panel lens off, red, amber and green at native scale PASS"<<std::endl;
   auto &atlas=ui.bay.plugs;
   require(atlas.getWidth()==768 && atlas.getHeight()==2048);
   for(int pose=0;pose<8;++pose) {

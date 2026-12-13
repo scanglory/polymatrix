@@ -19,6 +19,15 @@ inline void modulePlate(Graphics &g, Rectangle<float> r, Colour finish) {
   g.setGradientFill(ColourGradient(finish.brighter(.06f), r.getX(), r.getY(),
                                    finish.darker(.14f), r.getRight(), r.getBottom(), false));
   g.fillRoundedRectangle(r, 4);
+  // Tile a small Cycles sample under the legends. Preserve the colour coding.
+  static const Image enamel=ImageCache::getFromMemory(InstrumentArt::Finish_png,
+                                                       InstrumentArt::Finish_pngSize);
+  g.setTiledImageFill(enamel,0,0,finish==printInk ? .36f : .075f);
+  g.fillRoundedRectangle(r.reduced(1),3);
+  g.setColour(Colours::black.withAlpha(.46f));
+  g.drawHorizontalLine(roundToInt(r.getBottom()-2),r.getX()+4,r.getRight()-4);
+  g.setColour(Colours::white.withAlpha(.12f));
+  g.drawHorizontalLine(roundToInt(r.getY()+1),r.getX()+4,r.getRight()-4);
   g.setColour(Colours::white.withAlpha(.35f));
   g.drawRoundedRectangle(r.reduced(.65f), 4, 1.3f);
 }

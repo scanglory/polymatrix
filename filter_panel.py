@@ -8,12 +8,12 @@ out = Path('build').resolve()
 b.ops.wm.read_factory_settings(use_empty=True)
 s=b.context.scene
 s.render.engine='CYCLES'
-s.cycles.samples=12
+s.cycles.samples=40
 s.cycles.use_denoising=True
 s.render.resolution_x,s.render.resolution_y=1500,620
 s.render.resolution_percentage=100
 s.world=b.data.worlds.new('Studio')
-s.world.color=(.21,.23,.26)
+s.world.color=(.065,.077,.09)
 s.view_settings.look='AgX - Medium High Contrast'
 
 def mat(name,rgb,metal=0,rough=.4):
@@ -33,6 +33,35 @@ hole=mat('Socket',(.001,.001,.001),0,.99)
 rust=mat('Oxide',(.47,.092,.028),.38,.47)
 orange=mat('Marker',(.98,.24,.034),0,.3)
 gold=mat('Brass',(.54,.32,.10),.85,.29)
+# Local surface coordinates keep the grain stationary under studio lights.
+def grain(m,scale,depth):
+    tree=m.node_tree
+    bs=tree.nodes.get('Principled BSDF')
+    noise=tree.nodes.new('ShaderNodeTexNoise')
+    noise.inputs['Scale'].default_value=scale
+    noise.inputs['Detail'].default_value=2
+    uv=tree.nodes.new('ShaderNodeTexCoord')
+    tree.links.new(uv.outputs['Object'],noise.inputs['Vector'])
+    bump=tree.nodes.new('ShaderNodeBump')
+    bump.inputs['Distance'].default_value=depth
+    tree.links.new(noise.outputs['Fac'],bump.inputs['Height'])
+    tree.links.new(bump.outputs['Normal'],bs.inputs['Normal'])
+grain(panel,68,.005)
+grain(black,100,.002)
+grain(rust,68,.004)
+cap=mat('Spun aluminium',(.73,.69,.62),.98,.32)
+tree=cap.node_tree
+bs=tree.nodes.get('Principled BSDF')
+bs.inputs['Anisotropic'].default_value=.9
+tangent=tree.nodes.new('ShaderNodeTangent')
+tangent.direction_type='RADIAL'
+tangent.axis='Z'
+tree.links.new(tangent.outputs[0],bs.inputs['Tangent'])
+grain(cap,175,.00045)
+edge=mat('Polished chamfer',(.65,.64,.63),.96,.16)
+grip=mat('Fluted grip',(.016,.018,.021),.03,.38)
+grain(grip,84,.003)
+
 font=b.data.fonts.load('/System/Library/Fonts/Supplemental/Arial Bold.ttf')
 def finish(m,edge=0):
     o=b.context.object
@@ -63,7 +92,7 @@ def text(x,y,t,size,m=ink):
     f.align_x=f.align_y='CENTER'
 
 box(0,0,-.48,30,20,.35,hole)
-box(0,0,-.15,14.6,5.62,.3,panel,e=.08)
+plate=box(0,0,-.15,14.6,5.62,.3,panel,e=.08)
 box(0,-1.97,.002,14.51,1.55,.012,rust)
 box(0,1.99,.004,13.1,.014,.005,ink)
 text(-5.08,2.34,'BENTRIARCH',.39)
@@ -83,21 +112,52 @@ for x,label,angle in zip((-5.05,-1.7,1.7,5.05),('CUTOFF','SPACING','RESONANCE 1'
         r=1.08 if big else 1.125
         box(x+r*sin(a),y+r*cos(a),.008,.032 if big else .014,.19 if big else .1,.008,ink,a)
     before=set(s.objects)
-    disk(x,y,.085,.90,.154,black,.044)
-    disk(x,y,.245,.798,.23,black,.04)
-    disk(x,y,.51,.69,.55,black,.062)
-    for i in range(48):
-        a=i*pi/24
-        disk(x+.68*sin(a),y+.68*cos(a),.5,.034,.43,black,.013,10)
-    disk(x,y,.78,.56,.058,hole)
-    disk(x,y,.814,.523,.06,silver,.023)
-    for i in range(6):
-        b.ops.mesh.primitive_torus_add(major_radius=.18+.059*i,minor_radius=.0025,location=(x,y,.844))
-        finish(silver)
+    disk(x,y,.082,.89,.15,black,.046)
+    disk(x,y,.18,.86,.065,grip,.017)
+    disk(x,y,.27,.81,.14,black,.033)
+    disk(x,y,.49,.717,.50,black,.045)
+    for i in range(40):
+        a=i*pi/20
+        box(x+.712*sin(a),y+.712*cos(a),.509,.077,.088,.406,grip,a,.022)
+    disk(x,y,.722,.705,.088,black,.029)
+    disk(x,y,.764,.584,.034,edge,.012)
+    disk(x,y,.782,.557,.024,black,.008)
+    disk(x,y,.799,.538,.048,edge,.016)
+    disk(x,y,.823,.513,.009,cap,.003)
     if x==-1.7:
         dial=set(s.objects)-before
     a=radians(angle)
-    box(x+.607*sin(a),y+.607*cos(a),.793,.065,.205,.018,orange,a,.008)
+    box(x+.644*sin(a),y+.644*cos(a),.773,.065,.143,.024,ink,a,.008)
+
+# Recessed lenses and separate die emission preserve highlights even when dark.
+def pilot(x,y,name,rgb,on):
+    parts=set(s.objects)
+    disk(x,y,.025,.14,.048,black,.016)
+    disk(x,y,.048,.122,.046,edge,.014)
+    disk(x,y,.066,.105,.023,black,.008)
+    lens=mat(name,tuple(v*(.24 if on else .038) for v in rgb),.06,.22)
+    shader=lens.node_tree.nodes.get('Principled BSDF')
+    shader.inputs['Coat Weight'].default_value=.64
+    shader.inputs['Coat Roughness'].default_value=.105
+    if on:
+        shader.inputs['Emission Color'].default_value=(*rgb,1)
+        shader.inputs['Emission Strength'].default_value=2.8
+    b.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,radius=.093,location=(x,y,.067))
+    obj=finish(lens)
+    for face in obj.data.polygons: face.use_smooth=True
+    if on:
+        b.ops.object.light_add(type='POINT',location=(x,y,.197))
+        lamp=b.context.object.data
+        lamp.color=rgb
+        lamp.shadow_soft_size=.056
+        lamp.energy=1.3
+    return set(s.objects)-parts
+
+bulbs=[]
+for i,(name,rgb) in enumerate([('Standby', (1,.006,.002)),('Ruby',(1,.006,.002)),
+                               ('Amber',(1,.48,.008)),('Green',(.028,1,.18))]):
+    x=(-5.05,-1.7,1.7,5.05)[i]-1.21
+    bulbs.append((pilot(x,1.69,name,rgb,i!=0),x))
 
 for i,label in enumerate(('VCF 1 IN','VCF 2 IN','CUTOFF 1','CUTOFF 2','ENV AMT','VCF 1 OUT','VCF 2 OUT')):
     x,y=(i-3)*1.94,-1.86
@@ -123,7 +183,7 @@ for i,label in enumerate(('VCF 1 IN','VCF 2 IN','CUTOFF 1','CUTOFF 2','ENV AMT',
         c.resolution_u=32
         sp=c.splines.new('BEZIER')
         sp.bezier_points.add(3)
-        for point,xyz in zip(sp.bezier_points,[(x,y,.91),(x-.06,y-.05,1.25),(x-.62,y-.56,1.62),(-3.45,-4.2,1.95)]):
+        for point,xyz in zip(sp.bezier_points,[(x,y,.91),(x-.06,y-.05,1.25),(x-.62,y-.56,1.62),(-3.95,-5.8,1.95)]):
             point.co=xyz
             point.handle_left_type=point.handle_right_type='AUTO'
         lead=b.data.objects.new('Patch lead',c)
@@ -142,6 +202,10 @@ s.camera.rotation_euler=(-s.camera.location).to_track_quat('-Z','Y').to_euler()
 s.camera.data.type='ORTHO'
 s.camera.data.ortho_scale=15.1
 if '--controls' in sys.argv:
+    for light in s.objects:
+        if light.type=="LIGHT" and light.data.type=="AREA":
+            light.data.size*=.46
+            light.data.energy*=.68
     # Fixed lighting. JUCE draws the continuously moving indicator separately.
     # A narrow reflection defines the turned nickel at small display sizes.
     b.ops.object.light_add(type='AREA',location=(-2.35,1.05,4.8))
@@ -149,14 +213,16 @@ if '--controls' in sys.argv:
     strip.shape='RECTANGLE'
     strip.size=.78
     strip.size_y=4.6
-    strip.energy=90
+    strip.energy=51
     b.context.object.rotation_euler.z=-.53
     s.render.film_transparent=True
     s.cycles.samples=48
     for name,parts,x,y,span,size in [('Dial',dial,-1.7,.27,1.84,256),
-                                     ('Socket',socket,-3.88,-1.86,.80,128)]:
+                                     ('Socket',socket,-3.88,-1.86,.80,128),
+                                     *[('Lens'+str(i),parts,x,1.69,.30,96) for i,(parts,x) in enumerate(bulbs)],
+                                     ('Finish',{plate},0,.96,1.05,256)]:
         for obj in s.objects:
-            if obj.type in ('MESH','FONT','CURVE'):
+            if obj.type in ('MESH','FONT','CURVE') or (obj.type=='LIGHT' and obj.data.type=='POINT'):
                 obj.hide_render=obj not in parts
         s.camera.location=(x,y,25)
         s.camera.rotation_euler=(0,0,0)
@@ -165,6 +231,9 @@ if '--controls' in sys.argv:
         s.render.filepath=str(Path('artwork',name+'.png').resolve())
         b.ops.render.render(write_still=True)
 else:
+    s.camera.location=(.15,-9.6,22)
+    s.camera.rotation_euler=(-s.camera.location).to_track_quat('-Z','Y').to_euler()
+    s.render.resolution_x,s.render.resolution_y=1920,780
     s.render.filepath=str(out/'Bentriarch-Panel.png')
     b.ops.wm.save_as_mainfile(filepath=str(out/'Bentriarch-Panel.blend'))
     b.ops.render.render(write_still=True)

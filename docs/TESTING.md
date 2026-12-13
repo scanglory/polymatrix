@@ -588,7 +588,7 @@ ffmpeg -framerate 60 -i build/front-frames/%03d.png -frames:v 144 -c:v libx264 -
 ffmpeg -framerate 60 -i build/cable-frames/%03d.png -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart build/Bentriarch-Repatch.mp4
 ```
 
-The embedded dial, socket and plug images are checked in. To regenerate them on this Mac, run `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P filter_panel.py -- --controls`. Render the six nickel plugs with the same Blender command using `-P plug_art.py` in place of `-P filter_panel.py -- --controls`. Blender is only needed when changing the artwork.
+The embedded dial, four pilot lamps, finish, socket and plug images are checked in. To regenerate them on this Mac, run `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P filter_panel.py -- --controls`. Render the six nickel plugs with the same Blender command using `-P plug_art.py` in place of `-P filter_panel.py -- --controls`. Omit `-- --controls` to render the studio study and save its Blender scene. Rebuild PluginCheck and BentriarchSynth_VST3 after changing the embedded images. PluginCheck samples the clock lens in all four states at native scale and verifies the cap stays fixed under the moving indicator. Run `build/qa/venv/bin/python test_panel_sound.py "$previous" "$plugin"` with the previous extracted bundle and the new VST3 to check audio. Blender is only needed when changing the artwork.
 
 ## Utility links and Ripple
 

@@ -1,4 +1,7 @@
-Bentriarch 0.69.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.70.0 | Apple Silicon Mac | Pre-beta development test
+
+Panel appearance
+Try Panel with both the dark and colour finishes. The metal caps reflect fixed studio lights as the index moves. The small clock lamps have separate unlit, red, amber and green lenses. Press Play to check the clock and the travel of the backlit keys.
 
 HQ drive in Mix
 Open Kiln/Kiln-Keys.wav for a matched example. HQ drive switches on for the repeat at 3.75 seconds. Kiln also includes the beat, MIDI, both patches and blind listening pages.
