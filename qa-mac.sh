@@ -50,6 +50,12 @@ clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined tie_te
 "$scratch/tie-test" | tee "$scratch/tie-engine.log"
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" atlanta >"$scratch/tie-stems.log"
 "$python" atlanta_mix.py >>"$scratch/tie-stems.log"
+"$python" playing_defaults.py "$plugin" | tee "$scratch/playing-export.log"
+"$python" test_playing_defaults.py "$plugin" | tee "$scratch/playing-host.log"
+{
+  shasum -a 256 "$plugin/Contents/MacOS/Bentriarch" | cut -d ' ' -f 1
+  cat "$scratch/playing-export.log" "$scratch/playing-host.log"
+} >evidence/playing-defaults.txt
 clang++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined -O2 gate_route_test.cpp -o "$scratch/gate-test"
 "$scratch/gate-test" | tee "$scratch/gate-engine.log"
 "$python" test_gate_routes.py "$plugin" | tee "$scratch/gate-host.log"

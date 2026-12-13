@@ -13,6 +13,8 @@
 
 Run python3 audit_inventory.py to verify row counts and identifiers. Classifications are a manual review. Avoid adding overlapping tables together. For a broader percentage, map each distinct behavior once and verify range, default, disconnect and recall cases. Keep sound and usability evidence separate.
 
+[Playing defaults](PLAYING-DEFAULTS.md) provides an optional VST3 starting sound for the nine differences in glide, tuning, delay, clock input, keyed timing, transposition and velocity. It leaves the factory initialization and MIDI sends unchanged. [Playback checks](../evidence/playing-defaults.txt) test the software behavior. Physical control response and the 68-task inventory remain separate.
+
 ## Findings and fixes
 
 - **Cutoff CV, manual p. 24.** Before 0.33 Cutoff 1 failed to drive an empty Cutoff 2. Link cutoff CV now defaults on for new sounds. A silent cable into Cutoff 2 interrupts the feed. Old projects keep independent inputs. [Host tests](../test_cutoff_link.py) cover both channels and state recall.

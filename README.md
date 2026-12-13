@@ -6,6 +6,10 @@ Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separat
 
 [First FL Studio and Juno session](docs/FL-STUDIO-CHECK.md) · [Installation and detailed test guide](docs/Mac-test.txt)
 
+[Playing defaults and Strata presets](build/Bentriarch-Strata.zip) · [Trap beat](build/Strata-Beat.wav) · [Isolated slides](build/Strata-808.wav) · [Blind test](build/Strata-808-ABX.html)
+
+**Playing defaults** adapts nine settings including gated fixed-rate glide, seven-semitone oscillator tuning and grid timing. This [optional starting patch](docs/PLAYING-DEFAULTS.md) is a separate download for 0.59. Strata repeats the same MIDI at 3.75 seconds with these settings applied.
+
 [Cinder beat](build/Cinder-Beat.wav) · [Isolated bass](build/Cinder-808.wav) · [Blind comparison](build/Cinder-808-ABX.html) · [Presets, MIDI and audio](build/Bentriarch-Cinder.zip)
 
 **Cinder** uses the same 808 on both sides. The second pass at 3.75 seconds moves from the symmetric mixer to an asymmetric curve over one bar. Enable Morph mixer in FX to control the transition with Tone A to B. [Guide](docs/TESTING.md#morph-mixer) · [Checks](evidence/mixer-morph.txt)

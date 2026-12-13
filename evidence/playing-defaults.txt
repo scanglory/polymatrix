@@ -1,0 +1,22 @@
+4a69e9ecd1f77607b33155a0fb97a414032dbdd061596b3da455b5dd6dbba23e
+342 host parameters checked, nine changes and MIDI opt-ins preserved PASS
+Time 808 -20.01 LUFS -11.27 dBTP
+Rate 808 -20.0 LUFS -11.3 dBTP
+Blind test audio SHA-256 2640cd4d71df033e8f65bc28889fc534271ae702ae082232f279b5a17c7fc949
+808 matched PCM, blind player and 127/512 preset replay PASS [(-20.01, -11.27), (-20.0, -11.3)]
+Time Beat -19.99 LUFS -7.73 dBTP
+Rate Beat -20.0 LUFS -7.49 dBTP
+Blind test audio SHA-256 eca170fe8532faf4da533fb141ff540be9e803db644628e14f256e52353b13d8
+Beat matched PCM, blind player and 127/512 preset replay PASS [(-19.99, -7.73), (-20.0, -7.49)]
+44100 Hz held and released slide [61.329 63.425 64.5  ] tune 67.0 delay ms [250.   374.99] grid 0.25 Base velocity and 127/512 recall PASS
+44100 Hz first-note versus middle C transposition PASS
+44100 Hz four pulses per quarter from a routed 8 Hz square [60. 60. 67.] PASS
+44100 Hz four pulses per quarter from a routed 10 Hz square [60. 60. 67.] PASS
+48000 Hz held and released slide [61.329 63.425 64.5  ] tune 67.0 delay ms [250. 375.] grid 0.25 Base velocity and 127/512 recall PASS
+48000 Hz first-note versus middle C transposition PASS
+48000 Hz four pulses per quarter from a routed 8 Hz square [60. 60. 67.] PASS
+48000 Hz four pulses per quarter from a routed 10 Hz square [60. 60. 67.] PASS
+96000 Hz held and released slide [61.329 63.473 64.5  ] tune 67.0 delay ms [250. 375.] grid 0.25 Base velocity and 127/512 recall PASS
+96000 Hz first-note versus middle C transposition PASS
+96000 Hz four pulses per quarter from a routed 8 Hz square [60. 60. 67.] PASS
+96000 Hz four pulses per quarter from a routed 10 Hz square [60. 60. 67.] PASS
