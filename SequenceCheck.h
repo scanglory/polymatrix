@@ -32,6 +32,16 @@ void checkSequenceEditor() {
   require(processor.anchor->load() == 5 && anchor.getText() == "160 Hz");
   anchor.setSelectedId(1, sendNotificationSync);
   auto &io = editor.jackPanel;
+  require(io.send.getSelectedId() == 1 && !io.steps.getToggleState() &&
+          !io.notes.getToggleState());
+  for (int i = 16; i >= 1; --i) {
+    io.send.setSelectedId(i, sendNotificationSync);
+    require(processor.sendChannel->load() == i - 1);
+    io.notes.setToggleState(i % 2 == 0, sendNotificationSync);
+    io.steps.setToggleState(i > 1, sendNotificationSync);
+    require(processor.sendKeys->load() == (i % 2 == 0) &&
+            processor.sendPattern->load() == (i > 1));
+  }
   require(io.pulses.getSelectedId() == 4 && !io.always.getToggleState() &&
           !io.locked.getToggleState());
   for (int i = 1; i <= 14; ++i) {

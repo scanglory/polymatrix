@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.37.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.38.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -221,3 +221,19 @@ Run `bash qa-clock-out.sh /path/to/0.36/Bentriarch.vst3 /path/to/current/Bentria
 - Lock keys to grid waits for an internal step boundary after a phrase starts. Its grid runs from audio processing start and follows tempo. It does not seek to DAW song position. Off starts a new phrase immediately and resets the internal clock. Bentriarch defaults to immediate for compatibility. Matriarch setting 2.7 defaults to waiting. An external input still controls external timing.
 - At each of three rates the native tests cover 15 input choices by 14 outputs, missing pulses, five internal tempos and swung key starts. The VST3 host routes the last bus while all intermediate outputs are disabled, sends its left channel to a second instance and checks the resulting notes. A different run enables every stereo output. No physical clock or FL Studio test is implied.
 - In the listening pack, the same chords arrive half a sixteenth early at 128 BPM. Steps has 56% swing, so the demo explicitly selects 50%. The renderer sets the normalized tap value and verifies 128 BPM because host text conversion can select 128.1. The archive check replays both solo parts at 256 frames and verifies the blind tests against the exported audio.
+
+## MIDI note output
+
+Both outputs are opt-in under I/O. Send keys forwards accepted keyboard strikes and the final physical release of each pitch. The receiver handles its own sustain. Send arp / seq follows generated notes, including ratchets, ties and rests, even in CV only. A shared pitch retriggers and stays on until both sources release it. A channel change releases notes on the previous channel. Held keys need a fresh strike. The new channel picks up active generated notes. Up to 960 attacks per block leave space for note-offs within the JUCE VST3 limit of 2048 events. The host must continue processing to receive the final releases.
+
+From the project root set `plugin` to the extracted Bentriarch.vst3 path beside Factory sounds.
+
+```sh
+check=build/PluginCheck_artefacts/Release/PluginCheck
+"$check" "$plugin" sequence-seeds
+"$check" "$plugin" midi-out
+build/qa/venv/bin/python midi_out_beat.py "$plugin"
+build/qa/venv/bin/python test_relay_pack.py "$plugin"
+```
+
+[Host checks](../MidiOutCheck.h) feed a second instance and compare note offsets at 127 and 512 frames. The independent sequence test uses Afterglow to isolate local silence. Live keyboard notes still play through the internal voice. [Relay](../midi_out_beat.py) checks both sequence captures against the score at 48 kHz and saves one MIDI tick per sample at 128 BPM. [Archive replay](../test_relay_pack.py) uses a third buffer size and verifies the blind listening audio against the WAVs. These are software comparisons. [Results](../evidence/midi-output.txt)

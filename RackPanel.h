@@ -94,14 +94,30 @@ inline StringArray outputRates() {
   rates.remove(0);
   return rates;
 }
+StringArray sendChannels() {
+  StringArray result;
+  for (int i=1;i<=16;++i)
+    result.add("Channel "+String(i));
+  return result;
+}
 struct JackPanel final : Component {
+  ComboBox send;
+  ToggleButton notes{"Send keys"}, steps{"Send arp / seq"};
+  State::ButtonAttachment notesLink, stepsLink;
   ComboBox pulses;
   ToggleButton always{"Always send"}, locked{"Lock keys to grid"};
   State::ButtonAttachment alwaysLink, lockLink;
   std::array<ComboBox, 7> menus;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> links;
   JackPanel(State &s)
-      : alwaysLink(s, "clockAlways", always), lockLink(s, "keyGrid", locked) {
+      : notesLink(s, "sendKeys", notes), stepsLink(s, "sendPattern", steps),
+        alwaysLink(s, "clockAlways", always), lockLink(s, "keyGrid", locked) {
+    addAndMakeVisible(send);
+    send.addItemList(sendChannels(), 1);
+    send.setTitle("MIDI output channel");
+    links.push_back(std::make_unique<State::ComboBoxAttachment>(s, "sendChannel", send));
+    addAndMakeVisible(notes);
+    addAndMakeVisible(steps);
     addAndMakeVisible(pulses);
     pulses.addItemList(outputRates(), 1);
     pulses.setTitle("Clock output pulses per quarter note");
@@ -120,12 +136,15 @@ struct JackPanel final : Component {
     }
   }
   void resized() override {
+    send.setBounds(352, 246, 155, 30);
+    notes.setBounds(539, 246, 145, 30);
+    steps.setBounds(726, 246, 193, 30);
     pulses.setBounds(20, 177, 195, 32);
     always.setBounds(20, 213, 195, 30);
     locked.setBounds(20, 246, 195, 30);
     for (int i = 0; i < 7; i++)
       menus[i].setBounds(20 + ((i + 1) / 2) * 235,
-                         86 + (i && !(i % 2) ? 101 : 0), 195, 35);
+                         (i ? 71 : 86) + (i && !(i % 2) ? 94 : 0), 195, 35);
   }
   void paint(Graphics &g) override {
     const char *titles[] = {"MIXER", "FILTERS", "AMPLIFIERS", "STEREO DELAY"};
@@ -133,7 +152,7 @@ struct JackPanel final : Component {
                              "Filter path L", "Filter path R", "VCA 1",
                              "VCA 2"};
     for (int j = 0; j < 4; j++) {
-      faceplate(g, {j * 235.f + 2, 0, 231, 286});
+      faceplate(g, {j * 235.f + 2, 0, 231, j ? 232.f : 286.f});
       g.setColour(j == 0 ? gold : j == 1 ? mint : j == 2 ? coral : violet);
       g.setFont(FontOptions(15, Font::bold));
       g.drawText(titles[j], j * 235, 13, 235, 25, Justification::centred);
@@ -151,6 +170,10 @@ struct JackPanel final : Component {
     }
     g.setColour(gold);
     g.setFont(FontOptions(14, Font::bold));
+    faceplate(g, {237, 236, 701, 50});
+    g.setColour(gold);
+    g.setFont(FontOptions(14, Font::bold));
+    g.drawText("MIDI OUT", 245, 246, 102, 30, Justification::centred);
     g.drawText("CLOCK OUT", 0, 151, 235, 23, Justification::centred);
   }
 };

@@ -10,18 +10,18 @@ Setting,Manual control,Status,Source,Scope or difference
 0.9,Delay Filter Brightness,Available,FlowPanel.h,Bright and Dark selectable. Starts on Classic
 0.10,Delay Sync CV Bend,Available,FlowPanel.h,Synchronized divisions and bend choices
 1.1,MIDI Input Channel,Available,Plugin.cpp,All channels or 1 through 16 at the VST3 input
-1.2,MIDI Output Channel,Missing,Plugin.cpp,No MIDI output
+1.2,MIDI Output Channel,Available,MidiNoteOut.h,Channel 1 to 16 for both sends
 1.3,MIDI Echo (USB),Hardware,Plugin.cpp,USB port echo
 1.4,MIDI Echo (DIN),Hardware,Plugin.cpp,DIN port echo
 1.5,MIDI Clock Input,Partial,Plugin.cpp,Host tempo available. MIDI clock and start stop policy absent
 1.6,MIDI Clock Output,Missing,Plugin.cpp,No clock message output
 1.7,Local Control (Keyboard),Hardware,Plugin.cpp,Physical keybed local control
-1.8,Local Control (Arp / Seq),Partial,Arpeggiator.h,CV only disconnects notes but no MIDI out
+1.8,Local Control (Arp / Seq),Available,MidiNoteOut.h,CV only keeps pattern CV and MIDI while live keys play directly
 1.9,Receive Program Change,Missing,MidiBridge.h,No sequence selection by program change
 1.10,Send Program Change,Missing,Plugin.cpp,No program change output
 2.1,Arp / Seq Clock Input Mode,Available,PulseClock.h,Step or follow. Defaults to step versus clock
 2.2,Arp / Seq Clock Output,Available,ClockOutput.h,Playback only or continuous pulses on optional Clock Out bus
-2.3,Arp / Seq MIDI Output,Missing,Plugin.cpp,No generated note output
+2.3,Arp / Seq MIDI Output,Available,MidiNoteOut.h,Generated notes via VST3 event bus. Opt in versus default on
 2.4,Sequencer Transpose Mode,Available,Arpeggiator.h,First note and middle C. Default middle C versus first note
 2.5,Sequence Keyboard Control,Available,Arpeggiator.h,Keyboard control or independent playback
 2.6,Sequence Keyed Restart,Available,Arpeggiator.h,Restart or resume on next step under keyboard control
@@ -48,7 +48,7 @@ Setting,Manual control,Status,Source,Scope or difference
 4.7,Sequence Random Repeat,Available,Arpeggiator.h,Random can avoid adjacent duplicate pitches and equivalent chords
 4.8,MIDI OUT Filter - Panel Knobs,Missing,Plugin.cpp,No outgoing knob data or output filter
 4.9,MIDI OUT Filter - Pitch/Mod Wheels,Missing,Plugin.cpp,No outgoing wheel data or output filter
-4.10,MIDI OUT Filter – Keys,Missing,Plugin.cpp,No outgoing key data or output filter
+4.10,MIDI OUT Filter – Keys,Available,MidiNoteOut.h,Send keys filters live note output. Opt in versus default on
 5.1,ARP/SEQ CV OUT Mirrors KB CV,Available,Engine.h,Keys to steps or Follow active mirrors pitch gate and velocity at idle
 5.2,KB CV OUT Mirrors ARP/SEQ CV,Available,Engine.h,Steps to keys or Follow active mirrors pitch gate and velocity during playback
 5.3,MIDI Velocity Curves,Missing,MidiBridge.h,No four-way velocity curve setting

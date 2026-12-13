@@ -67,6 +67,9 @@ struct Arpeggiator {
   double stepHz = 8, gate = .6, swing = .5;
   bool repeatEnds = true;
   bool active = false;
+  unsigned attackSerial = 0;
+  int noteCount() const { return playingCount; }
+  int noteAt(int i) const { return playing[i]; }
   float lastVelocity = 0, lastPitch = 0;
   int clockSamples = 0;
   bool external = false, resetHigh = false, waiting = true;
@@ -343,6 +346,7 @@ struct Arpeggiator {
     if (pulse != repeated) {
       repeated = pulse;
       if (word != Sequence::tie) {
+        ++attackSerial;
         release(v);
         for (int j = 0; j < 4; j++) {
           int stored = int((word >> (8 * j)) & 255);

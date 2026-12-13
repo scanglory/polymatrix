@@ -1,4 +1,6 @@
-Bentriarch 0.37.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.38.0 | Apple Silicon Mac | Pre-beta development test
+
+In I/O choose the MIDI OUT channel. Send keys passes live notes. Send arp / seq sends generated notes. Both start off. Route the source to another instrument in a host that supports VST3 note output. Avoid routing back into the source. For a silent pattern source use Independent with CV only and leave the keyboard idle. Live keys still play locally. To stop an outgoing note before changing plugins, switch off both sends while the host is processing.
 
 Clock Out is an optional stereo audio bus. Keep it out of speakers and the master mix. Route one side at unity to a second instrument's clock input. The I/O page selects 1–12, 24 or 48 pulses per quarter note. The default is 4 PPQN while playing. Always send continues through gaps in playback. Without external pulses an external source cannot keep sending.
 

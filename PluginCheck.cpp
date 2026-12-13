@@ -10,6 +10,7 @@ void check(bool pass, const char *label) {
 #include "MixerTapCheck.h"
 #include "PulseClockCheck.h"
 #include "ClockOutCheck.h"
+#include "MidiOutCheck.h"
 #include "TrapCheck.h"
 void checkSequenceEditor();
 void sequenceSeeds(AudioPluginFormatManager &, const PluginDescription &);
@@ -113,6 +114,10 @@ int main(int argc, char **argv) try {
   if (argc == 3 && String(argv[2]) == "pulse-demo") {
     pulseClockDemo(manager, *list[0],
                    File::getCurrentWorkingDirectory().getChildFile(argv[1]));
+    return 0;
+  }
+  if (argc == 3 && String(argv[2]) == "midi-out") {
+    midiOutCheck(manager, *list[0]);
     return 0;
   }
   if (argc == 3 && String(argv[2]) == "clock-out") {

@@ -81,7 +81,7 @@ struct ArpPanel final : Component {
     avoid.setTitle("Avoid adjacent duplicate pitches in random sequences");
     addAndMakeVisible(pattern);
     addAndMakeVisible(cvOnly);
-    cvOnly.setTitle("Send pattern to CV only and play live keys directly");
+    cvOnly.setTitle("Disconnect local pattern notes. Keep CV, MIDI output and direct keys.");
     cvLink = std::make_unique<State::ButtonAttachment>(s, "arpCVOnly", cvOnly);
     addChildComponent(keyMode);
     keyMode.setTitle("Sequence keyboard control");

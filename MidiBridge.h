@@ -5,6 +5,12 @@
 // Producers never wait. If delivery fails, discard pending events and release
 // every note on the next audio block rather than risking a stuck gate.
 struct MidiBridge final : juce::MidiInputCallback {
+  struct NoteSink {
+    virtual void key(int, int) = 0;
+    virtual void clearKeys() = 0;
+    virtual ~NoteSink() = default;
+  };
+  NoteSink *sink = nullptr;
   struct Event {
     int status, key, value;
   };
@@ -61,6 +67,7 @@ struct MidiBridge final : juce::MidiInputCallback {
     releaseKeys(engine);
   }
   void releaseKeys(Engine &engine) noexcept {
+    if (sink) sink->clearKeys();
     depth = {};
     pressed = {};
     sustained = {};
@@ -93,6 +100,7 @@ struct MidiBridge final : juce::MidiInputCallback {
           release(engine);
           continue;
         }
+        if (sink) sink->key(key, value);
         ++depth[channel][key];
         pressed[key] |= bit;
         sustained[key] &= ~bit;
@@ -100,6 +108,7 @@ struct MidiBridge final : juce::MidiInputCallback {
       } else if (status == 128 || status == 144) {
         if (depth[channel][key] && --depth[channel][key] == 0) {
           pressed[key] &= ~bit;
+          if (sink && !pressed[key]) sink->key(key, 0);
           if ((pedals & bit) || hold)
             sustained[key] |= bit;
           if (!pressed[key] && !sustained[key])

@@ -35,7 +35,14 @@ for preset in presets:
         b.clock_input_pulses = "48 PPQN"
     if "sequence_keyboard" in b.parameters:
         b.sequence_keyboard,b.pattern_cv_only = "Independent",True
+    if "send_keys" in b.parameters:
+        b.send_keys = b.send_arp_seq = True
+        b.midi_output_channel = "Channel 16"
     b.load_preset(str(preset))
+    if "send_keys" in b.parameters:
+        assert b.send_keys == getattr(a, "send_keys", False)
+        assert b.send_arp_seq == getattr(a, "send_arp_seq", False)
+        assert b.midi_output_channel == getattr(a, "midi_output_channel", "Channel 1")
     if "sequence_keyboard" in b.parameters:
         assert b.sequence_keyboard == getattr(a,"sequence_keyboard","Middle C")
         assert b.pattern_cv_only == getattr(a,"pattern_cv_only",False)

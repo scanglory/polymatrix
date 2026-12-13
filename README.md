@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.37 · 2026-12-12
+# Bentriarch Sound Lab · PM0.38 · 2026-12-12
 
-## Bentriarch 0.37 · Apple Silicon · Pre-beta
+## Bentriarch 0.38 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[Relay beat](build/Relay-Beat.wav) · [Bass only](build/Relay-Bass.wav) · [Blind test](build/Relay-Beat-ABX.html) · [MIDI, presets and audio](build/Bentriarch-Relay.zip)
+
+In **I/O → MIDI OUT**, select a channel and send keys, the arp or sequence, or both. Both sends start off. Route the output to a second instrument in a host that accepts VST3 note events. For a silent sequence source choose Independent and CV only and leave the live keyboard idle. Relay plays the captured Underpass pattern on Weight 808, then Wide Body 808 at 3.75 seconds. [Verification](evidence/midi-output.txt)
 
 [Timing in a beat](build/Grid-Beat.wav) · [Arpeggio alone](build/Grid-Arp.wav) · [Blind test](build/Grid-Beat-ABX.html) · [Preset and MIDI pack](build/Bentriarch-Grid.zip)
 
@@ -26,7 +30,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.37.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.38.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

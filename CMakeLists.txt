@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "Target Mac architectures")
-project(Bentriarch VERSION 0.37.0 LANGUAGES C CXX)
+project(Bentriarch VERSION 0.38.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 add_subdirectory(vendor/JUCE EXCLUDE_FROM_ALL)
 juce_add_console_app(SoundLab PRODUCT_NAME "Bentriarch Sound Lab")
@@ -21,6 +21,7 @@ juce_add_plugin(BentriarchSynth
     FORMATS VST3
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
+    NEEDS_MIDI_OUTPUT TRUE
     VST3_CATEGORIES Instrument Synth
     PRODUCT_NAME "Bentriarch")
 juce_add_console_app(PluginCheck PRODUCT_NAME "PluginCheck")

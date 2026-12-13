@@ -41,6 +41,9 @@ grep '^SUCCESS' "$scratch/pluginval.log"
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined pulse_clock_test.cpp -o "$scratch/pulse_clock_test"
 "$scratch/pulse_clock_test" | tee evidence/pulse-clock.txt
 cmake --build build --config Release --target PluginCheck -j 6 >"$scratch/clock-compile.log" 2>&1
+for mode in sequence-seeds midi-out clock-out; do
+  build/PluginCheck_artefacts/Release/PluginCheck "$plugin" "$mode" | tee "$scratch/$mode.log"
+done
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" pulse-clock | tee "$scratch/pulse-clock.log"
 grep -E '^(Clock menu|Found Bentriarch|[0-9]+ Hz 24 PPQN)' "$scratch/pulse-clock.log" >evidence/pulse-clock-host.txt
 python3 reference_clips.py

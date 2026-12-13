@@ -22,3 +22,16 @@ assert [r["Setting"] for r in settings]==[f"{g}.{i}" for g,n in
         [(0,10),(1,10),(2,10),(3,10),(4,10),(5,3),(10,2)] for i in range(1,n+1)]
 assert all(Path(r["Source"]).is_file() for r in settings)
 print("Global settings",dict(Counter(row["Status"] for row in settings)))
+
+# Separate the two scopes to prevent a broad playing-task count from
+# being reported as a percentage of the entire instrument.
+assert all(r["Status"] in {"Available", "Partial", "Missing"} for r in tasks)
+assert all(r["Status"] in {"Available", "Partial", "Missing", "Hardware"} for r in settings)
+applicable = [r for r in settings if r["Status"] != "Hardware"]
+for label, rows, field in (("Playing tasks", tasks, "Player task"),
+                           ("Software globals", applicable, "Manual control")):
+    gaps = [r for r in rows if r["Status"] != "Available"]
+    print(f"{label} — {len(rows)-len(gaps)} of {len(rows)} available")
+    for row in gaps:
+        print(" ", row["Status"], row.get("Setting", ""), row[field])
+print("Overall equivalence and sound similarity remain unmeasured.")

@@ -1,6 +1,6 @@
 #include "BassAnchor.h"
 #include "Ember.h"
-#include "MidiBridge.h"
+#include "MidiNoteOut.h"
 #include "PatchPanel.h"
 using namespace juce;
 #include "FactorySounds.h"
@@ -266,6 +266,12 @@ State::ParameterLayout parameters() {
       ParameterID{"clockAlways", 29}, "Always send clock", false));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"keyGrid", 29}, "Lock keys to grid", false));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"sendChannel", 30}, "MIDI output channel", sendChannels(), 0));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"sendKeys", 30}, "Send keys", false));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"sendPattern", 30}, "Send arp / seq", false));
   return result;
 }
 #include "TonePair.h"
@@ -331,6 +337,10 @@ public:
   std::array<std::atomic<float> *, 5> pulseOptions{};
   std::atomic<float> *fxOn = nullptr;
   std::atomic<float> *anchor = state.getRawParameterValue("fxAnchor");
+  MidiNoteOut output;
+  std::atomic<float> *sendChannel = state.getRawParameterValue("sendChannel"),
+                     *sendKeys = state.getRawParameterValue("sendKeys"),
+                     *sendPattern = state.getRawParameterValue("sendPattern");
   MidiBridge bridge;
   std::atomic<int> meter{0};
   Instrument()
@@ -413,7 +423,7 @@ public:
   }
   const String getName() const override { return "Bentriarch"; }
   bool acceptsMidi() const override { return true; }
-  bool producesMidi() const override { return false; }
+  bool producesMidi() const override { return true; }
   double getTailLengthSeconds() const override { return 36; }
   int getNumPrograms() override { return 1; }
   int getCurrentProgram() override { return 0; }
@@ -440,7 +450,11 @@ public:
     engine->factor = 4;
     engine->arp.bank = &sequences;
     listening = int(inputChannel->load());
+    bridge.sink = nullptr;
     bridge.release(*engine);
+    output.restarting = true;
+    output.events.ensureSize(2048 * 9);
+    bridge.sink = &output;
   }
   void releaseResources() override {
     engine.reset();
@@ -471,7 +485,9 @@ public:
         // Previous projects keep independent cutoff jacks (through 0.32),
         // raw noise taps and the original auxiliary CV limit (through 0.33).
         // Through 0.35 keyboard CV followed the engine's sounding notes.
-        for (String id : {"linkCutoff", "filterNoiseOut", "extendAux", "cvMirror"}) {
+        // Loading a pre-0.38 preset must also close both MIDI sends.
+        for (String id : {"linkCutoff", "filterNoiseOut", "extendAux", "cvMirror",
+                          "sendChannel", "sendKeys", "sendPattern"}) {
           if (!tree.getChildWithProperty("id", id).isValid())
             tree.appendChild(ValueTree("PARAM", {{"id", id}, {"value", 0.f}}),
                              nullptr);
@@ -721,6 +737,8 @@ public:
     if (gateInput)
       run = e.runHigh;
     e.mirrorMode = int(mirror->load());
+    output.begin(1 + int(sendChannel->load()), sendKeys->load() > .5f,
+                 sendPattern->load() > .5f);
     int channel = int(inputChannel->load());
     if (listening != channel) {
       // A note-off on the old channel will no longer arrive. Release key
@@ -755,6 +773,8 @@ public:
         e.external = external ? std::array<float, 2>{l[pos], r[pos]}
                               : std::array<float, 2>{};
         auto x = e.tick();
+        output.position = pos;
+        output.follow(e.arp);
         for (int i = 0; i < 14; i++)
           if (taps[i])
             taps[i][pos] = i >= 12 ? (e.clockOut.high ? .8f : 0.f)
@@ -783,6 +803,7 @@ public:
             (key == 1 || key == 11 || key == 64 || key == 120 || key == 123)))
         continue;
       render(std::clamp(event.samplePosition, 0, buffer.getNumSamples()));
+      output.position = std::max(0, std::min(pos, buffer.getNumSamples() - 1));
       bridge.handleIncomingMidiMessage(nullptr, event.getMessage());
       bridge.drain(e);
     }
@@ -792,6 +813,7 @@ public:
     clockMs.store(clock.synced ? int(std::round(clock.base[1])) : 0);
     leftMs.store(int(std::round(clock.base[0])));
     midi.clear();
+    midi.addEvents(output.events, 0, -1, 0);
     arpNote.store(e.arp.sounding);
     meter.store(int(peak * 10000));
   }
