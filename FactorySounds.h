@@ -40,6 +40,8 @@ void recipe(const Sound &sound, Set set, Note note) {
         anchor, returns] = sound;
   if (part < 0)
     return;
+  // Existing factory sounds were voiced with all oscillators stacked.
+  set("allocation", 0);
   if (atlanta) {
     atlantaPart(part, set, note);
     if (steps) {

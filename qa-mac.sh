@@ -51,6 +51,10 @@ grep -E '^(Clock menu|Found Bentriarch|[0-9]+ Hz 24 PPQN)' "$scratch/pulse-clock
 "$python" test_clock_state.py "$plugin" | tee "$scratch/clock-state.log"
 "$python" test_panel_receive.py "$plugin" | tee "$scratch/panel-receive.log"
 python3 reference_clips.py
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined repeat_mode_test.cpp -o "$scratch/repeat_mode"
+"$scratch/repeat_mode" | tee "$scratch/repeat-mode.log"
+"$python" test_reset_host.py "$plugin" | tee "$scratch/reset-host.log"
+"$python" test_reset_migration.py "$plugin" | tee "$scratch/reset-migration.log"
 clang++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined -O1 chord_release_test.cpp -o "$scratch/chord_release"
 "$scratch/chord_release" | tee "$scratch/chord-engine.log"
 "$python" test_chord_release.py "$plugin" | tee "$scratch/chord-release.log"

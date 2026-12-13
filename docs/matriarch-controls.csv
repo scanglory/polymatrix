@@ -1,4 +1,4 @@
-Section,Manual pages,Player task,Status,0.47 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.48 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets on all or one selected channel
 Performance,11-13,Bend pitch,Available,Mod selects Off or 1 to 12 semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
@@ -7,7 +7,7 @@ Performance,11-13,Select legato glide,Available,Flow legato glide tested with ov
 Performance,10-13,Route velocity,Available,Mod velocity target and bipolar depth
 Performance,10-13,Route channel pressure,Available,Mod pressure target and bipolar depth
 Performance,50,Select mono duo or four notes,Available,Voice mode selector and mono last/low/high priority
-Performance,50,Replicate note assignment under steals and releases,Partial,Rotation and paired unison with recall and simultaneous release tested. Hardware behavior unverified
+Performance,50,Replicate note assignment under steals and releases,Partial,Reset default and fifth-note steal tested alongside paired unison and recall. Hardware behavior unverified
 Performance,50,Select single or multi trigger,Available,Flow trigger
 Oscillators,13-16,Select waveform individually on all four,Available,Sound waveform including saw square triangle and pulse
 Oscillators,13-16,Select 16 8 4 or 2 foot range individually,Available,Sound range

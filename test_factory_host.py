@@ -12,6 +12,7 @@ assert len(presets)==20 and len(list(folder.glob("*.mid")))==20
 for path in presets:
     p = load_plugin(str(plugin))
     p.load_preset(str(path))
+    assert p.voice_allocation == "Stack all", path
     events=[]
     time=0.
     for message in mido.MidiFile(path.with_suffix(".mid")):

@@ -226,7 +226,7 @@ struct Engine {
            assigned[voicesMode == 2 ? i / 2 : i] >= 0;
   }
   void setVoices(int mode) noexcept {
-    if (mode != 1 && mode != 2 && mode != 4)
+    if (mode == voicesMode || (mode != 1 && mode != 2 && mode != 4))
       return;
     gateTail = {};
     firstLift.valid = false;
@@ -538,7 +538,12 @@ struct Engine {
       auto scale = gainSource[i] == 0 ? 1.f
                                       : 1.f - std::abs(amount) +
                                             amount * controls[gainSource[i]];
-      bool active = voiceActive(i);
+      // Before the first keyboard note, Drone and external gates still
+      // need a source. Open the first key group only, never a stolen key.
+      bool idleSource = !held && !played &&
+                        (vcaMode == 2 || cv.trigger[1] != CV::keys) &&
+                        (paired() || i < 4 / voicesMode);
+      bool active = voiceActive(i) || idleSource;
       if (active)
         gateTail[i] = 0;
       bool audible = i < n && (active || gateTail[i] > 0);

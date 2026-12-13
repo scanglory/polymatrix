@@ -40,7 +40,7 @@ Setting,Manual control,Status,Source,Scope or difference
 3.9,KB GATE OUT Range,Hardware,Engine.h,Keyboard gate voltage range
 3.10,Arp/Seq GATE OUT Range,Hardware,Engine.h,Pattern gate voltage range
 4.1,Delayed Keyboard Octave Shift,Hardware,Plugin.cpp,Physical keyboard octave switch timing
-4.2,Round-Robin Mode,Available,FlowPanel.h,First free reset and rotate when using Flow allocation
+4.2,Round-Robin Mode,Available,FlowPanel.h,Reset on Initial saw. First free and rotate selectable in Flow
 4.3,Paraphonic Unison,Available,MixPanel.h,Paired unison. Assignment verification open
 4.4,Update Unison on Note-Off,Available,MixPanel.h,Paired plus update or update plus recall
 4.5,Restore Stolen Voices on Note-Off,Available,MixPanel.h,Recall options. Physical steal comparison open

@@ -1,4 +1,6 @@
-Bentriarch 0.47.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.48.0 | Apple Silicon Mac | Pre-beta development test
+
+Initial saw starts in Four notes with Reset allocation. Start a chord one key at a time. Listen for oscillator 1 first, then 2, 3 and 4. A fifth note replaces the oldest. Release the fifth while holding the original chord. Select Reset + recall in Flow to hear the displaced note return. Stack all restores the earlier initial sound. Existing factory sounds keep their original settings.
 
 Start with low monitor volume. In Flow, turn on Res boost. Set Key tracking to full, both resonances to maximum, Spacing to zero and Cutoff to 220 Hz. With all oscillator and noise levels down, hold A3 to hear the filters sing. Allow extra time for low notes to build from silence. Res boost starts off for compatibility.
 

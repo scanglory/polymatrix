@@ -221,6 +221,7 @@ int main(int argc, char **argv) try {
       throw std::runtime_error("Cutoff unavailable");
     };
     auto *cutoff = findCut(*first);
+    bool fullChord = false;
     auto play = [&](AudioPluginInstance &p, float velocity = .9f,
                     bool pressure = false, bool wheel = false,
                     bool tail = false) {
@@ -237,6 +238,10 @@ int main(int argc, char **argv) try {
           midi.addEvent(MidiMessage::channelPressureChange(1, 105), 53);
         if (i == 0 && wheel)
           midi.addEvent(MidiMessage::controllerEvent(1, 1, 124), 0);
+        if (fullChord && (i == 12 || i == 14))
+          midi.addEvent(MidiMessage::noteOn(1, i == 12 ? 64 : 67, .9f), 32);
+        if (fullChord && (i == 24 || i == 26))
+          midi.addEvent(MidiMessage::noteOff(1, i == 24 ? 64 : 67), 32);
         if (i == 10)
           midi.addEvent(MidiMessage::noteOn(1, 59, .9f), 96);
         if (i == 28)
@@ -460,6 +465,9 @@ int main(int argc, char **argv) try {
       std::cout << "Rack bypass, effects, macros, insert recall and dual VCF "
                    "disconnect PASS"
                 << std::endl;
+      // Reset needs four overlapping notes to exercise all four oscillators.
+      fullChord = true;
+      auto chordBaseline = play(*create());
       auto renderEdit = [&](String label, float value, bool filter) {
         custom = create();
         if (filter)
@@ -472,7 +480,7 @@ int main(int argc, char **argv) try {
       for (int i = 1; i <= 4; ++i)
         for (auto suffix : {" waveform", " range", " tune", " level"}) {
           String label = "Osc " + String(i) + suffix;
-          check(renderEdit(label, .68f, false) != normal, label.toRawUTF8());
+          check(renderEdit(label, .68f, false) != chordBaseline, label.toRawUTF8());
           ++tested;
         }
       for (auto label : {"Filter attack", "Filter decay", "Filter sustain",
@@ -480,20 +488,18 @@ int main(int argc, char **argv) try {
                          "Release", "Noise", "Filter amount"}) {
         bool filter = String(label).startsWith("Filter ") &&
                       String(label) != "Filter amount";
-        check(renderEdit(label, .24f, filter) != (filter ? reference : normal),
+        check(renderEdit(label, .24f, filter) != (filter ? reference : chordBaseline),
               label);
         ++tested;
       }
       std::cout << tested << " individual Sound controls affect the render PASS"
                 << std::endl;
-    }
-    if (rate == 48000) {
       for (int i = 1; i <= 4; i++) {
         String label = "Osc " + String(i);
         custom = create();
         adjust(label + " mod source", (i % 4 + 1) / 8.f);
         adjust(label + " linear FM", .55f);
-        check(play(*custom) != normal, "linear FM");
+        check(play(*custom) != chordBaseline, "linear FM");
         auto pulse = [&](float depth) {
           custom = create();
           adjust("Wave", 1);
@@ -522,11 +528,12 @@ int main(int argc, char **argv) try {
       adjust("Osc 2 input", 1.f / 7);
       adjust("Osc 3 input", 1.f / 7);
       auto multiplied = play(*custom);
-      check(multiplied != normal, "oscillator mult");
+      check(multiplied != chordBaseline, "oscillator mult");
       custom = create();
       adjust("Osc 1 gain source", 2.f / 7);
       adjust("Osc 1 gain depth", 1);
-      check(play(*custom, .2f) != normal, "modulated gain");
+      check(play(*custom, .2f) != chordBaseline, "modulated gain");
+      fullChord = false;
       std::cout << "Four linear FM and PWM inputs, mixer substitution, mult "
                    "and gain CV PASS"
                 << std::endl;
@@ -699,6 +706,7 @@ int main(int argc, char **argv) try {
         return play(*custom);
       };
       for (int i = 1; i <= 3; i++) {
+        fullChord = true;
         auto sound = [&](bool active, bool link) {
           custom = create();
           adjust("Osc " + String(i + 1) + " tune", .81f);
@@ -726,6 +734,7 @@ int main(int argc, char **argv) try {
       custom->setStateInformation(syncState.getData(),
                                   int(syncState.getSize()));
       check(play(*custom) == chain, "sync chain recall");
+      fullChord = false;
       std::cout << "Hard sync master bypass, three adjacent links and chain "
                    "recall PASS"
                 << std::endl;

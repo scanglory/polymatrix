@@ -1,0 +1,91 @@
+72f2f2812c36357030768ec483de6eb281f42e060ba866647071a1ad7e182ab8  build/Bentriarch-0.48.0-Apple-Silicon.zip
+c0c415cb32c9e45cac376ed99905815b1be527dd19c4d228292852b1a9a0b607  build/Bentriarch-Rotation.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.48.0
+SUCCESS
+60 repeated mode selections preserve steals, gate tails and releases PASS
+2 voices, update 0, recall 0, note order, steals, release and 10000 transitions PASS
+2 voices, update 1, recall 0, note order, steals, release and 10000 transitions PASS
+2 voices, update 0, recall 1, note order, steals, release and 10000 transitions PASS
+2 voices, update 1, recall 1, note order, steals, release and 10000 transitions PASS
+4 voices, update 0, recall 0, note order, steals, release and 10000 transitions PASS
+4 voices, update 1, recall 0, note order, steals, release and 10000 transitions PASS
+4 voices, update 0, recall 1, note order, steals, release and 10000 transitions PASS
+4 voices, update 1, recall 1, note order, steals, release and 10000 transitions PASS
+9944 release permutations across mono, duo, four notes, all allocation policies and up to two steals PASS
+Initial voice mode and allocation Four notes Reset
+Four notes 52 isolated oscillator pitch and silence windows, state and block size PASS
+Duo 28 isolated oscillator pitch and silence windows, state and block size PASS
+Mono 20 isolated oscillator pitch and silence windows, state and block size PASS
+Four notes initial drone group PASS
+Duo initial drone group PASS
+Mono initial drone group PASS
+Missing allocation restores legacy stack audio PASS
+Stack all explicit saved allocation and playback PASS
+Reset explicit saved allocation and playback PASS
+Rotate explicit saved allocation and playback PASS
+First free explicit saved allocation and playback PASS
+Reset + recall explicit saved allocation and playback PASS
+Rotate + recall explicit saved allocation and playback PASS
+First + recall explicit saved allocation and playback PASS
+44100 Hz notes and modulation identical at 127/512. CC11 response offsets in samples [-62, -69] RMS deltas (pedal, sync) [0.02241 0.02012]
+48000 Hz notes and modulation identical at 127/512. CC11 response offsets in samples [-29, -409] RMS deltas (pedal, sync) [0.0224  0.02139]
+96000 Hz notes and modulation identical at 127/512. CC11 response offsets in samples [-63, -310] RMS deltas (pedal, sync) [0.02242 0.01948]
+44100 Hz added mixer gate duration (ms) [  0.     5.46  49.84 125.6 ]
+44100 Hz arp pedal release and Hold chord replacement PASS
+48000 Hz added mixer gate duration (ms) [  0.     5.48  49.83 125.6 ]
+48000 Hz arp pedal release and Hold chord replacement PASS
+96000 Hz added mixer gate duration (ms) [  0.     5.47  49.84 125.6 ]
+96000 Hz arp pedal release and Hold chord replacement PASS
+Stack all and Reset preset recall and 127/512 block replay PASS
+Stack all Beat -20.0 LUFS -7.44 dBTP
+Reset Beat -20.01 LUFS -8.25 dBTP
+Blind test audio SHA-256 16b6d0c5fde334764a962aae1dfeee262339d6ae16bf6b81cefab1aa7673c28d
+Beat blind audio and PCM16 loudness PASS [(-20.0, -7.44), (-20.01, -8.25)]
+Stack all Solo -20.01 LUFS -12.34 dBTP
+Reset Solo -20.01 LUFS -13.34 dBTP
+Blind test audio SHA-256 746a920915c0e4fb4d4500a215b639526615da447ed2f8b11feaea2d30b9c5fd
+Solo blind audio and PCM16 loudness PASS [(-20.01, -12.34), (-20.01, -13.34)]
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored
+After Hours 808: peak 0.19307, RMS 0.05783
+Asymmetric 808: peak 0.22255, RMS 0.05825
+Dusk detuned: peak 0.13458, RMS 0.04000
+Dusk in motion: peak 0.15976, RMS 0.04373
+Dusk pulse: peak 0.12768, RMS 0.03599
+Dusk: peak 0.13619, RMS 0.04002
+Glass Alloy: peak 0.08346, RMS 0.01767
+Glass Return: peak 0.06855, RMS 0.01440
+Glass dark echo: peak 0.06779, RMS 0.01435
+Glass in orbit: peak 0.12131, RMS 0.02623
+Glass: peak 0.08764, RMS 0.01864
+Haze wide: peak 0.13626, RMS 0.02678
+Haze: peak 0.10130, RMS 0.02128
+Night Shift 808: peak 0.17154, RMS 0.06786
+Night Shift pad: peak 0.12985, RMS 0.03865
+Night Shift pluck: peak 0.10798, RMS 0.01663
+Steps in motion: peak 0.11421, RMS 0.02814
+Steps: peak 0.11034, RMS 0.02856
+Weight 808: peak 0.19993, RMS 0.06248
+Wide Body 808: peak 0.19873, RMS 0.06166
+20 VST3 presets and MIDI pairs loaded and sounded in Pedalboard PASS

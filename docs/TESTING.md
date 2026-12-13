@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.47.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.48.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -393,3 +393,11 @@ Flow → Res boost raises feedback on both filters. It defaults off. At full boo
 Run qa-mac.sh with the plugin ZIP. The sanitizer test measures steady pitch at octave steps from 110 to 3520 Hz at three sample rates, brackets onset at 1 kHz with 78% and 84% resonance and sweeps cutoff under overdrive. The VST3 test plays three notes per topology with full tracking and checks state recall, block sizes and independent stereo spacing. It compares pitch to the requested cutoff. The linear research model stays below the instability threshold even with Wide filter enabled.
 
 Run build/qa/venv/bin/python resonance_beat.py with the extracted VST3 path after building the Atlanta stems. Solo and Halo use identical MIDI, silent filter inputs and independent resonance in parallel mode. Only the high-pass resonance changes. Both the lead and the mix have offline blind trials. These compare two software sounds.
+
+## Initial voice allocation
+
+The VST3 starts in Four notes with Reset. Choose Stack all in Flow to restore the previous behavior. Older state chunks without allocation use Stack all, including their comparison scenes. Existing saved choices take precedence. For Drone or an external amp gate before the first key, the engine opens the first group (one oscillator in Four notes, two in Duo, four in Mono). This idle grouping is a software choice.
+
+Run qa-mac.sh with the ZIP. test_reset_host.py isolates each mixer channel, checks 100 note windows across three modes, checks the fifth pitch on oscillator 1 and compares 127-sample playback with 512-sample playback after state reload. It also checks initial Drone without MIDI. repeat_mode_test.cpp exercises redundant voice-mode messages across ten policies. The native test uses four overlapping notes for oscillator, FM, PWM and sync checks so every oscillator participates.
+
+After rendering the Atlanta stems run build/qa/venv/bin/python rotation_beat.py with the extracted plugin path. Both presets share the same settings except Voice allocation. Their nested notes reveal the order in which the four waveforms enter. These blind comparisons cover two software settings.

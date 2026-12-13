@@ -151,7 +151,7 @@ State::ParameterLayout parameters() {
   result.add(std::make_unique<AudioParameterBool>(ParameterID{"wide", 8},
                                                   "Wide filter", false));
   result.add(std::make_unique<AudioParameterChoice>(
-      ParameterID{"allocation", 8}, "Voice allocation", polyModes, 0));
+      ParameterID{"allocation", 8}, "Voice allocation", polyModes, 1));
   result.add(std::make_unique<AudioParameterBool>(ParameterID{"fxOn", 9},
                                                   "Rack on", false));
   for (auto d : fxDials)
@@ -586,7 +586,7 @@ public:
                           "sendChannel", "sendKeys", "sendPattern", "velocityCurve",
                           "sendWheels", "sendProgram", "tuningTable",
                           "sendPanel", "readPanel", "midiClockIn", "midiClockOut",
-                          "releaseChord", "mixerDC"}) {
+                          "releaseChord", "mixerDC", "allocation"}) {
           if (!tree.getChildWithProperty("id", id).isValid())
             tree.appendChild(ValueTree("PARAM", {{"id", id}, {"value", 0.f}}),
                              nullptr);
