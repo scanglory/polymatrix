@@ -69,6 +69,10 @@ cp "$scratch/releases.csv" evidence/release-windows.csv
 "$python" test_performance_host.py "$plugin" | tee "$scratch/performance.log"
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined delay_test.cpp -o "$scratch/delay-test"
 "$scratch/delay-test" | tee "$scratch/delay-engine.log"
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined bucket_test.cpp -o "$scratch/bucket-test"
+"$scratch/bucket-test" | tee "$scratch/bucket-engine.log"
+"$python" test_bucket_host.py "$plugin" | tee "$scratch/bucket-host.log"
+"$python" test_delay_reference.py "$plugin" | tee "$scratch/bucket-ref.log"
 "$python" test_delay_tap.py "$plugin" | tee "$scratch/delay-tap.log"
 "$python" test_delay_host.py "$plugin" | tee "$scratch/delay.log"
 cp "$scratch/delay.log" evidence/delay-host.txt

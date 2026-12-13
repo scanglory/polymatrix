@@ -7,7 +7,7 @@ Setting,Manual control,Status,Source,Scope or difference
 0.6,Oscillator Frequency Knob Range,Available,MixPanel.h,0 to 24 semitones. Defaults to 12 versus 7
 0.7,Square LFO Polarity,Available,Modulation.h,Main square bipolar or unipolar
 0.8,Noise Filter Cutoff,Available,Engine.h,One-pole high pass applied to mixer and optionally Noise Out and S/H. Calibration open
-0.9,Delay Filter Brightness,Available,FlowPanel.h,Bright and Dark selectable. Starts on Classic
+0.9,Delay Filter Brightness,Available,FlowPanel.h,Bright and Dark selectable with fractional or clocked delay. Starts on Classic
 0.10,Delay Sync CV Bend,Available,FlowPanel.h,Synchronized divisions and bend choices
 1.1,MIDI Input Channel,Available,Plugin.cpp,All channels or 1 through 16 at the VST3 input
 1.2,MIDI Output Channel,Available,MidiNoteOut.h,Channel 1 to 16 for both sends

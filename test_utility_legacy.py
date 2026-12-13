@@ -68,7 +68,11 @@ for preset in presets:
     if "independent_delay_tap" in b.parameters:
         b.independent_delay_tap = b.long_delay = True
         b.delay_tempo = 75.
+    if "bucket_delay" in b.parameters:
+        b.bucket_delay = "BBD dark"
     b.load_preset(str(preset))
+    if "bucket_delay" in b.parameters:
+        assert b.bucket_delay == getattr(a,"bucket_delay","Off")
     if "independent_delay_tap" in b.parameters:
         assert b.independent_delay_tap == getattr(a,"independent_delay_tap",False)
         assert b.long_delay == getattr(a,"long_delay",False)

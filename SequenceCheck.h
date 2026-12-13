@@ -9,6 +9,15 @@ void checkSequenceEditor() {
     source.prepareToPlay(48000,128);
     Editor ui(source);
     auto &delay = ui.routing;
+    require(source.bucketLine->load() == 0);
+    for (int id : {4, 5, 2, 4, 3, 5, 1}) {
+      delay.echo[0].setSelectedId(id, sendNotificationSync);
+      require(source.bucketLine->load() == std::max(0,id-3));
+      if (id <= 3)
+        require(source.echo[0]->load() == id-1);
+      require(delay.echo[0].getSelectedId() == id);
+    }
+    std::cout << "Clocked delay circuit menu and legacy selection PASS" << std::endl;
     require(source.delayTapActive->load() == 0 && source.delayBpm->load() == 120);
     const auto arpTempo = source.ar[9]->load();
     delay.tapAt(1000);

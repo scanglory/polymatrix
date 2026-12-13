@@ -66,7 +66,7 @@ struct FlowPanel final : Component {
   std::atomic<float> *voiceMode;
   std::unique_ptr<State::ButtonAttachment> gatedLink;
   std::array<ComboBox, 4> echo;
-  std::unique_ptr<SourceMenu> delaySource;
+  std::unique_ptr<SourceMenu> delaySource, circuitMenu;
   TextButton tapDelay{"Tap"};
   ToggleButton longDelay{"Long"};
   std::unique_ptr<State::ButtonAttachment> longLink;
@@ -157,7 +157,11 @@ struct FlowPanel final : Component {
       addAndMakeVisible(m);
       m.setTitle(spec.name);
       m.addItemList(spec.items, 1);
-      if (i == 1)
+      if (i == 0) {
+        circuitMenu = std::make_unique<SourceMenu>(m, state, spec.id, "bucketLine",
+                        StringArray{"Off", "BBD bright", "BBD dark"}, "Clocked delay");
+        m.setTooltip("BBD modes compress and expand a clocked signal. Longer echoes lose more treble. Lower feedback before switching.");
+      } else if (i == 1)
         delaySource = std::make_unique<SourceMenu>(m, state, spec.id, "delayTapActive",
                                                  StringArray{"Off", "Delay tap"}, "Independent");
       else

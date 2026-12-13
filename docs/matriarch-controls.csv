@@ -1,4 +1,4 @@
-Section,Manual pages,Player task,Status,0.51 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.52 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets on all or one selected channel
 Performance,11-13,Bend pitch,Available,Mod selects Off or 1 to 12 semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
@@ -39,7 +39,7 @@ Envelopes and VCA,25-31,Gate both channels with amp contour,Available,Default VC
 Envelopes and VCA,25-31,Split contours between channels,Available,Split VCA mode
 Envelopes and VCA,25-31,Hold VCAs open,Available,Drone VCA mode
 Envelopes and VCA,25-31,Set main volume,Available,Flow volume
-Delay,32-35,Blend stereo repeats,Available,Bright and Dark include fully wet crossfade
+Delay,32-35,Blend stereo repeats,Available,Bright and Dark plus both BBD modes offer fully wet crossfade
 Delay,32-35,Set feedback,Available,Bright and Dark allow sustained feedback
 Delay,32-35,Set delay time,Available,Free knob 35 to 780 ms with optional patched extension to 3000 ms
 Delay,32-35,Set left and right time offset,Available,Spacing or separate left clock division

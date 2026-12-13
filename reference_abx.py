@@ -23,11 +23,13 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def render(bundle, shape, rate, block=127):
+def render(bundle, shape, rate, block=127, *, delay_settings=None):
     settings = dict(wave=shape, voice_mode="Mono", osc_1_level=1., osc_2_level=0.,
                     osc_3_level=0., osc_4_level=0., wide_filter=True, cutoff=18000.,
                     key_tracking=0., spacing=0., resonance=0., amp_sustain=1.,
                     attack=2., release=2., drive=1., detune=0., delay=0., noise=0.)
+    if delay_settings:
+        settings.update(delay_settings)
     plug = load_plugin(str(bundle.resolve()))
     for name, value in settings.items():
         # Rewriting the factory drive through host text rounds it away from unity.

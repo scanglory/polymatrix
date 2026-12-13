@@ -126,7 +126,19 @@ for mode in ("Four","Duo"):
                               "n/a" if i<2 else "on" if i in (3,5) else "off",
                               "on" if i in (1,4,5) else "off","",""]))
 (folder/"Voice checklist.csv").write_text("\n".join(rows)+"\n")
+(folder/"Delay test.txt").write_text("""Stereo delay reference | three-A3.mid | 120 BPM
+Capture two stereo main-output passes at 48 or 96 kHz PCM24, 10 seconds
+from the MIDI start. Use one 8-foot saw oscillator at A3, mono mode,
+minimum attack and release, full sustain, stereo low pass fully open,
+zero spacing, resonance, envelope amount, detune and modulation.
+Set the delay to 375 ms (dotted eighth at 120 BPM), Bright, centered
+spacing, zero feedback and ping pong off. Disable other processing.
+Record Delay-dry.wav with Mix fully down, then Delay-wet.wav fully up.
+Use fixed gain with ample headroom. Keep both channels and all silence.
+Document mixer level, firmware and clock source. Keep repetitions and
+reserve an independent pair for listening after calibration.
+""")
 with ZipFile("build/Bentriarch-Reference.zip","w",ZIP_DEFLATED) as z:
-    for name in ("Chord-release.mid","Chord release.txt","Voice probe.txt","Voice checklist.csv","Probe-Duo.mid","Probe-Four.mid","three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Rotation.mid","Glide.mid","Mixer.mid","Mixer-Taps.mid",
+    for name in ("Delay test.txt","Chord-release.mid","Chord release.txt","Voice probe.txt","Voice checklist.csv","Probe-Duo.mid","Probe-Four.mid","three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Rotation.mid","Glide.mid","Mixer.mid","Mixer-Taps.mid",
                  "Mixer taps.txt","Mixer checklist.csv","Read me.txt"):
         z.write(folder/name,name)

@@ -1,0 +1,72 @@
+3c621cf00b71f152b7f9b9f6149ed717919283b02e9ebabd622ba86249279908  build/Bentriarch-0.52.0-Apple-Silicon.zip
+ef79b461b81d3d6f6a0caf1b9ac87cc8f7591b62e2fe72ca23848122b33a3dca  build/Bentriarch-Patina.zip
+ee783391979588e9fc3532a4e5e42b3e9298bf395a9df38c0d87d8d47fdc5603  build/Bentriarch-Reference.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.52.0
+SUCCESS
+Clocked delay circuit menu and legacy selection PASS
+44100 Hz clock change, first arrival 250.045 ms
+44100 Hz mode 3, 375 ms gain dB at 220 and 3000 Hz -0.45 -18.03, 75 ms at 3000 Hz -2.59, quiet/loud 220 Hz -0.06 -2.38
+44100 Hz mode 4, 375 ms gain dB at 220 and 3000 Hz -0.74 -32.77, 75 ms at 3000 Hz -9.14, quiet/loud 220 Hz -0.21 -2.60
+44100 Hz live handoff max step 0.004405 stress peak 0.93598
+48000 Hz clock change, first arrival 250.042 ms
+48000 Hz mode 3, 375 ms gain dB at 220 and 3000 Hz -0.45 -18.03, 75 ms at 3000 Hz -2.61, quiet/loud 220 Hz -0.06 -2.38
+48000 Hz mode 4, 375 ms gain dB at 220 and 3000 Hz -0.74 -32.75, 75 ms at 3000 Hz -9.17, quiet/loud 220 Hz -0.21 -2.60
+48000 Hz live handoff max step 0.004376 stress peak 0.93842
+96000 Hz clock change, first arrival 250.042 ms
+96000 Hz mode 3, 375 ms gain dB at 220 and 3000 Hz -0.46 -18.30, 75 ms at 3000 Hz -2.94, quiet/loud 220 Hz -0.06 -2.38
+96000 Hz mode 4, 375 ms gain dB at 220 and 3000 Hz -0.74 -33.03, 75 ms at 3000 Hz -9.57, quiet/loud 220 Hz -0.21 -2.60
+96000 Hz live handoff max step 0.002403 stress peak 0.95995
+Variable transit, bandwidth, dynamics, stereo ping pong and live switching PASS
+44100 Hz upper/low band dB Bright, BBD bright, BBD dark [-22.87 -27.44 -41.3 ] timing, override, legacy null and recall PASS
+48000 Hz upper/low band dB Bright, BBD bright, BBD dark [-22.6  -27.42 -40.76] timing, override, legacy null and recall PASS
+96000 Hz upper/low band dB Bright, BBD bright, BBD dark [-22.71 -27.94 -41.63] timing, override, legacy null and recall PASS
+44100 Hz wet L/R times ms [400.66, 800.16] state and 127/512 replay PASS
+44100 Hz wet L/R times ms [201.18, 401.2] state and 127/512 replay PASS
+44100 Hz wet L/R times ms [400.66, 1199.61] state and 127/512 replay PASS
+44100 Hz wet L/R times ms [781.2, 3001.22] state and 127/512 replay PASS
+44100 Hz wet L/R times ms [781.2, 781.22] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [400.56, 800.06] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [201.08, 401.1] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [400.56, 1199.52] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [781.1, 3001.12] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [781.1, 781.12] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [400.07, 799.57] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [200.58, 400.61] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [400.07, 1199.04] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [780.62, 3000.64] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [780.62, 780.64] state and 127/512 replay PASS
+Arpeggiator audio unchanged with independent delay tap PASS
+48000 Hz software control vs BBD bright, three matched wet pairs and four rejected inputs PASS {'delay_ms': [375, 375], 'gain_db': [-1.2593950005792578, -1.2593950005792578], 'color_change_db': [-11.117962694840854, -11.117962694840854]}
+96000 Hz software control vs BBD bright, three matched wet pairs and four rejected inputs PASS {'delay_ms': [375, 375], 'gain_db': [-1.2679736112028688, -1.2679736112028688], 'color_change_db': [-11.512253111096912, -11.512253111096912]}
+Dry bells and recalled presets identical, first echo difference 0.23535416666666667
+Bright Bells -19.99 LUFS -6.82 dBTP
+Patina Bells -20.0 LUFS -6.09 dBTP
+Blind test audio SHA-256 b3848b73f182dcba18261ba7b7f09ea074237556520c3f5e127b6d1d5f14c648
+Bells blind player and loudness PASS [(-19.99, -6.82), (-20.0, -6.09)]
+Bright Beat -20.01 LUFS -7.58 dBTP
+Patina Beat -20.0 LUFS -7.32 dBTP
+Blind test audio SHA-256 253048623d4d0cc43621bfe484aba3f540267cb3a067d8fc42604590a57049ed
+Beat blind player and loudness PASS [(-20.01, -7.58), (-20.0, -7.32)]
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

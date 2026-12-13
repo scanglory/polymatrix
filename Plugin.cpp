@@ -316,6 +316,9 @@ State::ParameterLayout parameters() {
       ParameterID{"delayBpm", 42}, "Delay tempo", NormalisableRange<float>(30, 300, .1f), 120));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"longDelay", 42}, "Long delay", false));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"bucketLine", 43}, "Bucket delay",
+      StringArray{"Off", "BBD bright", "BBD dark"}, 0));
   return result;
 }
 #include "MidiSync.h"
@@ -327,6 +330,7 @@ public:
   State state{*this, nullptr, "Bentriarch", parameters()};
   std::atomic<float> *delayTapActive = state.getRawParameterValue("delayTapActive");
   std::atomic<float> *delayBpm = state.getRawParameterValue("delayBpm");
+  std::atomic<float> *bucketLine = state.getRawParameterValue("bucketLine");
   std::atomic<float> *longDelay = state.getRawParameterValue("longDelay");
   std::atomic<float> *releaseChord = state.getRawParameterValue("releaseChord");
   std::atomic<float> *mixerTaper = state.getRawParameterValue("mixerTaper");
@@ -811,7 +815,8 @@ public:
     e.timeMs = dial[6]->load();
     e.spacingMs = dial[7]->load();
     e.depthMs = dial[8]->load();
-    e.delayCircuit = int(echo[0]->load());
+    const int bucket = int(bucketLine->load());
+    e.delayCircuit = bucket ? 2 + bucket : int(echo[0]->load());
     auto &clock = e.delayClock;
     clock.division = int(mode[4]->load());
     clock.extended = longDelay->load() > .5f;

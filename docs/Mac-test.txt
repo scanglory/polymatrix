@@ -1,4 +1,6 @@
-Bentriarch 0.51.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.52.0 | Apple Silicon Mac | Pre-beta development test
+
+In Flow, open the Stereo Delay circuit menu and choose BBD bright or BBD dark. Start with low feedback. Try 100 ms, then 600 ms, and listen for loss of treble on the longer repeats. When switching during playback, the previous echoes continue until the new line fills. Turning the time knob sweeps the clock. The Bucket delay automation parameter overrides Delay circuit until set to Off.
 
 In Flow, tap three steady quarter notes on Tap under Stereo Delay. The display shows the tapped BPM. From Free, tapping selects a quarter note. If already synced, it keeps the selected division. Choose Arp / Tap, Host or an input under Clock source to leave the independent tempo, or choose Free to return to the Time knob. Delay tap does not change the arpeggiator.
 

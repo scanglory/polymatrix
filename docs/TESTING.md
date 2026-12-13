@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.51.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.52.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -427,3 +427,29 @@ Long extends host-synced times to three seconds. Arp, independent tap and extern
 Run qa-mac.sh on the Mac ZIP. The native slow-delay test supplies 60 BPM and compares capped, extended and independent timing. test_delay_tap.py measures the wet channels at three sample rates, compares state reloads across 127 and 512 frames, and checks that the dry arpeggiator is unchanged. delay_test.cpp tests the clock and delay buffer under sanitizers.
 
 Run build/qa/venv/bin/python delay_tap_beat.py with the extracted VST3 path after rendering the Atlanta stems. Relay compares the same Steps patch with only Independent delay tap switched. Both blind trials use software recordings.
+
+## Clocked stereo delay
+
+In Flow → Stereo Delay choose BBD bright or BBD dark. Selecting Classic, Bright or Dark turns the clocked lines off. For DAW automation, Bucket delay overrides Delay circuit until Bucket delay returns to Off. Older projects start with this override off.
+
+Each channel uses 4096 effective clock slots, compression before the line and expansion after it. The slot count, filter curves and envelope timing are modeling choices. Slower clocks reduce treble and may produce aliasing. Clock leakage and circuit noise remain unmodeled. At 48 kHz, the bright model attenuated a 3 kHz tone by 2.61 dB at 75 ms and 18.03 dB at 375 ms. The dark model gave 9.17 and 32.75 dB respectively. These are [software measurements](../evidence/bucket-delay.txt).
+
+Run the following from the project root with the QA environment installed.
+
+```sh
+plugin=build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3
+python=build/qa/venv/bin/python
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined bucket_test.cpp -o build/bucket-test
+build/bucket-test
+"$python" test_bucket_host.py "$plugin"
+"$python" test_delay_reference.py "$plugin"
+"$python" bucket_beat.py "$plugin"
+```
+
+For a physical comparison follow Delay test.txt in the [reference kit](../build/Bentriarch-Reference.zip). Play three-A3.mid at 120 BPM, with 375 ms delay, centered spacing and zero feedback. Record the entire ten seconds twice at the same gain in 24-bit stereo at 48 or 96 kHz. Save the fully dry and wet passes as Delay-dry.wav and Delay-wet.wav. Use a fresh output directory for each trial.
+
+```sh
+"$python" delay_reference.py /path/to/takes "$plugin" build/new-delay-trial --mode "BBD bright" --origin hardware
+```
+
+The blind test aligns on the dry notes to preserve wet timing differences. Review both channels on all three notes for arrival time, gain and changes in treble relative to bass. These measurements include the full recording path. The automated tests use software fixtures only.
