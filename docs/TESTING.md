@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.46.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.47.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -385,3 +385,11 @@ build/qa/venv/bin/python wave_beat.py "$plugin"
 ```
 
 Use the extracted VST3. The listening test also uses the packaged Glass preset and locally generated Atlanta stems. [Measurements](../evidence/wave-patch.txt) include oscillator octave order before, during and after a note, default gate closure, muted mixer isolation, six unity-route comparisons, feedback switching, state recall, matched loudness and blind playback checks. These compare software patches. No hardware recording is involved.
+
+## Filter self-oscillation
+
+Flow → Res boost raises feedback on both filters. It defaults off. At full boost the model crosses its small-signal threshold at 80% resonance. A tiny excitation after input selection lets the loop start even with Silent patched. Low notes can take several hundred milliseconds to develop from rest. The threshold, buildup time and pitch error are software characteristics. A matched hardware recording is still needed.
+
+Run qa-mac.sh with the plugin ZIP. The sanitizer test measures steady pitch at octave steps from 110 to 3520 Hz at three sample rates, brackets onset at 1 kHz with 78% and 84% resonance and sweeps cutoff under overdrive. The VST3 test plays three notes per topology with full tracking and checks state recall, block sizes and independent stereo spacing. It compares pitch to the requested cutoff. The linear research model stays below the instability threshold even with Wide filter enabled.
+
+Run build/qa/venv/bin/python resonance_beat.py with the extracted VST3 path after building the Atlanta stems. Solo and Halo use identical MIDI, silent filter inputs and independent resonance in parallel mode. Only the high-pass resonance changes. Both the lead and the mix have offline blind trials. These compare two software sounds.

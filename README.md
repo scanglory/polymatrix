@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.46 · 2026-12-12
+# Bentriarch Sound Lab · PM0.47 · 2026-12-12
 
-## Bentriarch 0.46 · Apple Silicon · Pre-beta
+## Bentriarch 0.47 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[Halo beat](build/Halo-Beat.wav) · [Lead only](build/Halo-Lead.wav) · [Blind lead comparison](build/Halo-Lead-ABX.html) · [Both presets, MIDI and audio](build/Bentriarch-Halo.zip)
+
+**Halo** uses the filters alone to play a melody. At 3.75 seconds the high-pass filter enters an octave above the low-pass filter. Both inputs are silent. Enable **Flow → Res boost** to try it. Start with low monitoring volume. [Filter tests](docs/TESTING.md#filter-self-oscillation) · [Results](evidence/resonance.txt)
 
 [Chime beat](build/Chime-Beat.wav) · [Bells only](build/Chime-Bells.wav) · [Blind bell comparison](build/Chime-Bells-ABX.html) · [Two presets, MIDI and audio](build/Bentriarch-Chime.zip)
 
@@ -62,7 +66,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.46.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.47.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

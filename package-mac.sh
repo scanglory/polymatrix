@@ -1,13 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-name=Bentriarch-0.46.0-Apple-Silicon
+name=Bentriarch-0.47.0-Apple-Silicon
 stage=$(mktemp -d build/package.XXXXXX)
 folder="$stage/$name"
 mkdir "$folder"
 plugin="$folder/Bentriarch.vst3"
 ditto "${PLUGIN_BUILD:-build-universal}"/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3 "$plugin"
 binary="$plugin/Contents/MacOS/Bentriarch"
+[[ $(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plugin/Contents/Info.plist") == 0.47.0 ]] || { echo "Rebuild the 0.47.0 plugin before packaging" >&2; exit 1; }
 if [[ $(lipo -archs "$binary") != arm64 ]]; then
   lipo "$binary" -thin arm64 -output "$stage/thin"
   mv "$stage/thin" "$binary"

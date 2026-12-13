@@ -1,0 +1,46 @@
+61690687b2c3f3dbd61d177495b1dfcbde38ec65d40da26d14b5ba29e3935752  build/Bentriarch-0.47.0-Apple-Silicon.zip
+1c402cc5ef58fe8a4972a22287d898499873f1c102b4ca5ed1dd4ade7c9c37fc  build/Bentriarch-Halo.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.47.0
+SUCCESS
+44100 LP 110-3520 Hz max absolute error 0.466 cents
+44100 HP 110-3520 Hz max absolute error 3.580 cents
+48000 LP 110-3520 Hz max absolute error 0.466 cents
+48000 HP 110-3520 Hz max absolute error 3.578 cents
+96000 LP 110-3520 Hz max absolute error 0.466 cents
+96000 HP 110-3520 Hz max absolute error 3.640 cents
+Onset bracket and driven sweeps PASS
+Series HP / LP silent source, tracking, reload and block size PASS
+Parallel HP + LP silent source, tracking, reload and block size PASS
+Stereo LP / LP silent source, tracking, reload and block size PASS
+Both filter presets and MIDI replay sample-identical PASS
+Solo Lead -20.0 LUFS -16.0 dBTP
+Halo Lead -19.99 LUFS -13.37 dBTP
+Blind test audio SHA-256 c1b2165dd3f2d6f600072067528efe68c89d13edeab53dbf61a0aa13851364ca
+Lead blind player and matched PCM16 PASS [(-20.0, -16.0), (-19.99, -13.37)]
+Solo Beat -20.01 LUFS -8.38 dBTP
+Halo Beat -20.0 LUFS -8.23 dBTP
+Blind test audio SHA-256 2234659e3ff40a1f8bb19bf823201fba9e3b4e3f7b97839687f24ec60263ad8e
+Beat blind player and matched PCM16 PASS [(-20.01, -8.38), (-20.0, -8.23)]
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

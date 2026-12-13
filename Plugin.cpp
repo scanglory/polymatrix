@@ -302,6 +302,8 @@ State::ParameterLayout parameters() {
     result.add(std::make_unique<AudioParameterChoice>(
         ParameterID{waveRowId(j), 38}, "Osc " + String(j/2+1) +
         (j%2 ? " PWM utility" : " FM utility"), waveRows, 0));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"resonanceBoost", 39}, "Resonance boost", false));
   return result;
 }
 #include "MidiSync.h"
@@ -315,6 +317,7 @@ public:
   std::atomic<float> *mixerDC = state.getRawParameterValue("mixerDC");
   std::atomic<float> *freeWaves = state.getRawParameterValue("freeWaves");
   std::array<std::atomic<float> *,8> waveRowsIn{};
+  std::atomic<float> *resonanceBoost = state.getRawParameterValue("resonanceBoost");
   MidiSync syncPorts{state};
   double clockRate = 48000;
   bool localRun = false;
@@ -796,6 +799,7 @@ public:
     int path = int(mode[5]->load());
     if (path)
       e.pingPong = path == 2;
+    e.resonanceBoost = resonanceBoost->load() > .5f;
     e.wideFilter = wide->load() > .5f;
     e.cutoff = TonePair::interpolate(
         float(cutoffHz(p[0]->load(), e.wideFilter)),

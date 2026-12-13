@@ -58,7 +58,11 @@ for preset in presets:
         for osc in range(1,5):
             for jack in ("fm","pwm"):
                 setattr(b,f"osc_{osc}_{jack}_utility","Route 3")
+    if "resonance_boost" in b.parameters:
+        b.resonance_boost = True
     b.load_preset(str(preset))
+    if "resonance_boost" in b.parameters:
+        assert b.resonance_boost == getattr(a,"resonance_boost",False)
     if "free_wave_outputs" in b.parameters:
         assert b.free_wave_outputs == getattr(a,"free_wave_outputs",False)
         for osc in range(1,5):

@@ -8,6 +8,11 @@ void checkSequenceEditor() {
     Instrument source;
     source.prepareToPlay(48000,128);
     Editor ui(source);
+    require(!ui.routing.boost.getToggleState());
+    for (bool enabled : {true,false}) {
+      ui.routing.boost.setToggleState(enabled,sendNotificationSync);
+      require(source.resonanceBoost->load()==float(enabled));
+    }
     require(!ui.audioPanel.freeWaves.getToggleState());
     ui.audioPanel.freeWaves.setToggleState(true, sendNotificationSync);
     require(source.freeWaves->load()==1);

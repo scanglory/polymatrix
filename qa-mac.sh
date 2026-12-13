@@ -89,6 +89,9 @@ cp "$scratch/voices.csv" evidence/voice-windows.csv
 cp build/mixer-sweep/software.csv evidence/mixer-sweep.csv
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined mixer_dc_test.cpp -o "$scratch/mixer_dc_test"
 "$scratch/mixer_dc_test" | tee "$scratch/mixer-dc-engine.log"
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined resonance_test.cpp -o "$scratch/resonance_test"
+"$scratch/resonance_test" | tee "$scratch/resonance-engine.log"
+"$python" test_resonance_host.py "$plugin" | tee "$scratch/resonance-host.log"
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined wave_patch_test.cpp -o "$scratch/wave_test"
 "$scratch/wave_test" | tee "$scratch/wave-engine.log"
 "$python" test_wave_host.py "$plugin" | tee "$scratch/wave-host.log"

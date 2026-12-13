@@ -1,4 +1,6 @@
-Bentriarch 0.46.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.47.0 | Apple Silicon Mac | Pre-beta development test
+
+Start with low monitor volume. In Flow, turn on Res boost. Set Key tracking to full, both resonances to maximum, Spacing to zero and Cutoff to 220 Hz. With all oscillator and noise levels down, hold A3 to hear the filters sing. Allow extra time for low notes to build from silence. Res boost starts off for compatibility.
 
 In Audio, select Atten 1-3 or Route 1-3 under FM source or PWM source. Configure the same row on CV. For an evolving bell, load Glass, set Attenuator 1 input to Osc 2, Gain CV to Filter env and Amount to zero. On Audio select Atten 1 for Osc 1 FM with Linear FM at 800 Hz. The filter envelope now shapes the amount of frequency modulation. Switching the source back to a regular input disconnects the utility.
 

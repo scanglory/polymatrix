@@ -51,7 +51,7 @@ private:
     // Smooth bounded saturator with unit small-signal slope.
     static float clip(float x) noexcept { return x/std::sqrt(1.f+x*x); }
 
-    float step(float x, float g, float k, int model) noexcept {
+    float step(float x, float g, float k, int model, bool boostedHP=false) noexcept {
         // A trapezoidal one-pole stage has y = g*x + (1-g)*state.
         // Compute the instantaneous cascade output at zero input.
         float bias=0;
@@ -61,6 +61,20 @@ private:
         if (model==0) {
             // Input saturation, then closed-form linear resonant feedback.
             u=(clip(x)-k*bias)/(1.f+k*gain);
+        } else if (boostedHP && model==1) {
+            // High-pass poles have near-unit feedthrough at low cutoff.
+            // Solve the unclipped node a + loop*clip(a) = drive instead.
+            // The linearized root starts between zero and the true root.
+            // Newton steps approach it monotonically by symmetry and concavity.
+            const float drive=x-k*bias, loop=k*gain;
+            float a=drive/(1.f+loop);
+            for (int i=0;i<8;++i) {
+                const float slope=1.f/std::sqrt(1.f+a*a);
+                const float error=a+loop*(a*slope)-drive;
+                if (std::abs(error)<1.e-7f) break;
+                a-=error/(1.f+loop*slope*slope*slope);
+            }
+            u=clip(a);
         } else {
             // 1: saturate the summing node. 2: additionally compress the
             // signals between stages. Solve u=clip(x-k*y4(u)) implicitly.
@@ -103,17 +117,22 @@ public:
     // Extended mode crosses the four-pole oscillation threshold at high resonance.
     // FIR round-trip latency is 0, 15 or 22 base-rate samples respectively.
     float tick(float input,float cutoffHz,float resonance01,float rateHz,
-               int candidate0to2,int factor1or2or4,bool highpass=false,bool wide=false) noexcept {
+               int candidate0to2,int factor1or2or4,bool highpass=false,bool wide=false,
+               float boost=0.f) noexcept {
         const int os=factor1or2or4==4 ? 4 : factor1or2or4==2 ? 2 : 1;
         const float t=std::tan(3.14159265f*std::clamp(cutoffHz/rateHz,0.00001f,0.45f)/os);
         const float g=t/(1.f+t);
-        const float k=(wide && !highpass ? 4.32f : 3.85f)*std::clamp(resonance01,0.f,1.f);
+        const float normal=wide && !highpass ? 4.32f : 3.85f;
+        // The small-signal oscillation threshold is k = 4. Linear feedback
+        // cannot limit oscillation, so keep candidate zero below threshold.
+        const float limit=candidate0to2==0 ? 3.85f : std::lerp(normal,5.f,boost);
+        const float k=limit*std::clamp(resonance01,0.f,1.f);
         auto run=[&](float x) noexcept {
             if(!highpass)return step(x,g,k,candidate0to2);
             // Spectral reversal of every trapezoidal pole, z -> -z.
             // The complementary coefficient preserves the corner frequency.
             // Negate each unit delay inside the oversampling loop.
-            float y=step(x,1.f/(1.f+t),k,candidate0to2);
+            float y=step(x,1.f/(1.f+t),k,candidate0to2,boost>0);
             for(float& z:state)z=-z;
             return y;
         };

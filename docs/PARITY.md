@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.46.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.47.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -9,7 +9,7 @@
 | [Patch points](matriarch-jacks.csv) | 49 inputs, 33 outputs and eight mult sockets inventoried | Multiple selections substitute for mults. Six utility rows limit simultaneous connections. Physical voltage ranges are outside the plugin. |
 | Layout | Eight primary knobs, keyboard, ten pages in the expanded editor | The hardware presents modules and local sockets together. Recreating a cable path spans several pages here. |
 | Sound | Software controls and blind comparison tools | No matched physical reference. No sonic percentage. |
-| Host | [Mac validation](../evidence/wave-patch.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
+| Host | [Mac validation](../evidence/resonance.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
 
 Run python3 audit_inventory.py to verify row counts and identifiers. Classifications are a manual review. Avoid adding overlapping tables together. For a broader percentage, map each distinct behavior once and verify range, default, disconnect and recall cases. Keep sound and usability evidence separate.
 
@@ -29,6 +29,7 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 - **Chord release, 0.44.** [Release tests](TESTING.md#chord-release) cover note-off ordering, two steals, recall, pedal-up and the distinction between simultaneous and staggered releases. The manual describes pre-mixer oscillator gates and a shared amplifier on p. 50. Keeping the last sounding chord intact on a simultaneous release is a software choice. No controlled hardware take resolves the assignment question yet.
 - **Mixer DC coupling, 0.45.** The manual describes CV summing and oscillator input gates on p. 19. [DC mix](MIXER.md#using-a-control-voltage-at-the-mixer) preserves steady utility signals at the five mixer inputs. A separate check routes the raw mixer output back to pitch. The hardware connection is fixed. Bentriarch defaults to AC coupling for utility audio so older patches retain their sound. This extends existing patch tasks and leaves the saturation curve uncalibrated.
 - **Oscillator patching, 0.46.** [Host tests](TESTING.md#oscillator-wave-outputs-and-utility-modulation) verify optional continuous Wave Out pairs, utility routing to all four linear FM and PWM inputs, and the first attenuator's normal connection. The manual describes these jacks on pp. 16–17 and pre-mixer gates on p. 50. Host buses use digital levels and require the DAW to keep processing. These routes extend existing tasks.
+- **Filter self-oscillation, 0.47.** The previous task counted only low-pass oscillation. [Tests](TESTING.md#filter-self-oscillation) now cover the high pass in both parallel and series and both low passes in stereo. The boost threshold and startup time need physical measurements. This improves an existing task without changing the count.
 - **DSP.** The plugin selects model 1 at 4× in Plugin.cpp. Filter.h solves resonance with saturation at the summing node. Interstage compression is an experimental alternative. StereoDelay.h uses a filtered fractional delay with time-dependent bandwidth. Bucket-brigade clock and compander behavior remain unverified.
 
 I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) with the [verified reference hash](REFERENCE.md), and inspected the VST3 parameters, editor, MIDI path and DSP. Page numbers refer to printed pages. Available means a player can perform the stated task. Partial means limited range, coupled controls, a workaround, or unresolved behavior. Missing includes engine-only controls, even when the command-line instrument supports them. FL Studio features earn no credit. This first inventory groups related actions and excludes physical connectors as hardware, servicing and global setup. It does not certify the complete instrument or measure how closely it sounds like a Matriarch.

@@ -1,4 +1,4 @@
-Section,Manual pages,Player task,Status,0.46 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.47 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets on all or one selected channel
 Performance,11-13,Bend pitch,Available,Mod selects Off or 1 to 12 semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
@@ -26,7 +26,7 @@ Mixer,17-19,Substitute a signal at a mixer input,Available,Four oscillator repla
 Filters,20-24,Sweep common cutoff across panel range,Available,Wide filter maps 20 to 20000 Hz at control extremes
 Filters,20-24,Offset filter one in both directions,Available,Spacing
 Filters,20-24,Control both resonances independently,Available,Flow independent resonance with isolated right channel test
-Filters,20-24,Play self oscillating filters,Available,Wide low-pass resonance with no mixer signal tested at 1 and 2 kHz
+Filters,20-24,Play self oscillating filters,Available,Res boost plays high and low pass with silent inputs. Hardware onset and tuning unverified
 Filters,20-24,Set bipolar contour amount,Available,Filter amount
 Filters,20-24,Set keyboard tracking,Available,Flow key tracking
 Filters,20-24,Run stereo low pass pair,Available,Default VST path

@@ -60,6 +60,8 @@ const StringArray polyModes{
     "Reset + recall", "Rotate + recall", "First + recall"};
 struct FlowPanel final : Component {
   ComboBox poly, priority, curve;
+  ToggleButton boost{"Res boost"};
+  std::unique_ptr<State::ButtonAttachment> boostLink;
   ToggleButton gated{"Gated glide"};
   std::atomic<float> *voiceMode;
   std::unique_ptr<State::ButtonAttachment> gatedLink;
@@ -135,6 +137,10 @@ struct FlowPanel final : Component {
     addAndMakeVisible(legato);
     legatoBind =
         std::make_unique<State::ButtonAttachment>(state, "legatoGlide", legato);
+    addAndMakeVisible(boost);
+    boost.setTitle("Resonance boost");
+    boost.setTooltip("Both filters can self-oscillate above 80% resonance, even with silent inputs. Start at low volume.");
+    boostLink = std::make_unique<State::ButtonAttachment>(state, "resonanceBoost", boost);
     addAndMakeVisible(wide);
     wideBind = std::make_unique<State::ButtonAttachment>(state, "wide", wide);
     addAndMakeVisible(longTimes);
@@ -181,6 +187,7 @@ struct FlowPanel final : Component {
       menus[i].setBounds(111, 40 + i * 39, 184, 32);
     for (int i = 0; i < 9; ++i)
       dials[i].setBounds(6 + 316 * (i / 3) + 99 * (i % 3), 149, 99, 96);
+    boost.setBounds(161, 3, 140, 30);
     wide.setBounds(15, 249, 133, 30);
     longTimes.setBounds(146, 249, 156, 30);
     legato.setBounds(326, 249, 134, 30);
@@ -207,7 +214,7 @@ struct FlowPanel final : Component {
         label("VCA MODE", gold, 326, 8, 151);
         label("TRIGGER", gold, 484, 8, 130);
       } else
-        label(title[i], tint[i], x, 8, i == 2 ? 150 : 308);
+        label(title[i], tint[i], x, 8, 150);
       g.setColour(base);
       g.drawHorizontalLine(119, x + 12, x + 296);
     }

@@ -84,7 +84,8 @@ struct Engine {
   std::array<int, 4> oscillatorWave{-1, -1, -1,
                                     -1}; // -1 follows the global selector
   std::array<bool, 3> hardSync{};
-  bool wideFilter = false;
+  bool wideFilter = false, resonanceBoost = false;
+  float boostMix = 0;
   bool harmonicTop = true;
   int sourceFactor = 4; // oscillator and mixer, fixed per run
   // Keep the MIDI source normalized independently of oscillator pitch range.
@@ -752,21 +753,28 @@ struct Engine {
       fadeRemaining = fadeLength;
     }
     // A small excitation starts the resonant loop even with a silent mixer.
+    smooth(boostMix, resonanceBoost ? 1.f : 0.f);
+    if (std::abs(boostMix - float(resonanceBoost)) < .00005f)
+      boostMix = float(resonanceBoost);
+    const float excitation = 1.e-6f * (float(seed >> 8) / 8388608.f - 1);
     if (wideFilter && (r > .92f || r2 > .92f))
-      x += 1.e-6f * (float(seed >> 8) / 8388608.f - 1);
+      x += excitation * (1.f - boostMix);
+    // Excite the filter itself even if a silent patch breaks the mixer feed.
+    const float seed1 = r > .79f ? boostMix * excitation : 0.f;
+    const float seed2 = r2 > .79f ? boostMix * excitation : 0.f;
     float ceiling = rate * (wideFilter ? .46f : .44f);
     mixTap = x;
     float in1 = select(1, x);
     auto filtered = [&](Filter &filter1, Filter &filter2, int mode,
                         bool active) {
-      float a = filter1.tick(in1, std::clamp(f, 20.f, ceiling), r, rate,
-                             candidate, factor, mode != 2, wideFilter);
+      float a = filter1.tick(in1 + seed1, std::clamp(f, 20.f, ceiling), r, rate,
+                             candidate, factor, mode != 2, wideFilter, boostMix);
       float normal = mode == 0 ? a : x;
       float in2 = active ? select(2, normal, a)
                          : audioBus.feed(UtilityAudio::filter2,
                                          jack[2] ? lastJack[2] : normal);
-      float b = filter2.tick(in2, std::clamp(g, 20.f, ceiling), r2, rate,
-                             candidate, factor, false, wideFilter);
+      float b = filter2.tick(in2 + seed2, std::clamp(g, 20.f, ceiling), r2, rate,
+                             candidate, factor, false, wideFilter, boostMix);
       if (active)
         vcfTap = {a, b};
       if (mode == 0)
