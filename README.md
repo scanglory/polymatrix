@@ -1,6 +1,10 @@
-# Bentriarch Sound Lab · PM0.67 · 2026-12-13
+# Bentriarch Sound Lab · PM0.68 · 2026-12-13
 
-## Bentriarch 0.67 · Apple Silicon · Pre-beta
+## Bentriarch 0.68 · Apple Silicon · Pre-beta
+
+[Turnaround beat](build/Turnaround-Beat.wav) · [Isolated keys](build/Turnaround-Keys.wav) · [Blind comparison](build/Turnaround-Keys-ABX.html) · [MIDI, presets and audio](build/Bentriarch-Turnaround.zip)
+
+At 3.75 seconds the same notes repeat with Voice Mode control enabled. CC94 changes a held chord from four notes to two, then mono and back to four. Choose **I/O → Panel CC input → Read 7 bit** for standard controller messages. CC95 switches Multi Trig. [Playing instructions](docs/VOICE-SWITCH.md) · [Host timing differences](docs/TESTING.md#voice-mode-switches)
 
 [Filament trap comparison](build/Filament-Beat.wav) · [Isolated bells](build/Filament-Bells.wav) · [Blind comparison](build/Filament-Bells-ABX.html) · [Audio, MIDI and patches](build/Bentriarch-Filament.zip)
 
@@ -158,7 +162,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.67.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.68.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 
@@ -322,7 +326,7 @@ Open **Patch** in the VST3 or **Studio** in the standalone. Drag a top plug to a
 
 Use the on-screen keyboard or click it to focus and play A S D F G H J K plus W E T Y U. Connect an external MIDI keyboard before launch and select its input from the top menu. Choose Initial saw or Tidal, then adjust waveform, mono/duo/four-note mode and the eight knobs. Save copy writes a new .bent file under ~/Library/Bentriarch/Presets. Changing presets or saving restarts the audio engine and cuts tails. The meter shows the larger channel peak. The live knob display uses MIDI-scaled values and does not mirror external CC edits in real time.
 
-[Keyboard callback test](evidence/play.txt) and [sample-accurate preset recall tests](evidence/recall.txt). The separate VST3 target has passed local host checks. FL Studio validation remains open. MIDI velocity currently gates notes at fixed gain. CC64 controls sustain, CC80 selects mono, duo or four-note priority in three equal bands and CC81 selects saw, square, triangle, sine or pulse in five bands. Pitch and modulation wheels are performance inputs. The paraphonic voices share envelopes and filters.
+[Keyboard callback test](evidence/play.txt) and [sample-accurate preset recall tests](evidence/recall.txt). The separate VST3 target has passed local host checks. FL Studio validation remains open. MIDI velocity currently gates notes at fixed gain. CC64 controls sustain. In the standalone keyboard bridge, CC80 selects mono, duo or four-note priority in three equal bands and CC81 selects saw, square, triangle, sine or pulse in five bands. Pitch and modulation wheels are performance inputs. The paraphonic voices share envelopes and filters.
 
 ## Sound Lab command line
 

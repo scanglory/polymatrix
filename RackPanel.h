@@ -139,7 +139,7 @@ struct JackPanel final : Component {
     addAndMakeVisible(sendPanel);
     addAndMakeVisible(readPanel);
     sendPanel.setTitle("Send mapped panel controls as MIDI CC");
-    readPanel.setTitle("Read continuous panel knobs from MIDI CC");
+    readPanel.setTitle("Read panel knobs and switches from MIDI CC");
     sendPanel.addItemList(sendPanelModes, 1);
     readPanel.addItemList(readPanelModes, 1);
     links.push_back(std::make_unique<State::ComboBoxAttachment>(s,"sendPanel",sendPanel));

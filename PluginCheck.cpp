@@ -227,6 +227,10 @@ int main(int argc, char **argv) try {
     midiSyncCheck(manager, *list[0]);
     return 0;
   }
+  if (argc == 3 && String(argv[2]) == "voice-switch") {
+    voiceSwitchCheck(manager, *list[0]);
+    return 0;
+  }
   if (argc == 3 && String(argv[2]) == "panel-cc") {
     panelCheck(manager, *list[0]);
     return 0;

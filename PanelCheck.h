@@ -153,6 +153,76 @@ inline void panelCheck(AudioPluginFormatManager &manager,
                  "14-bit travel PASS"
               << std::endl;
     for (int bits : {7, 14}) {
+      // Compare one host block containing a switch with two blocks split at
+      // exactly that sample. The reference uses ordinary parameter automation.
+      auto live=create(), split=create();
+      set(live,"Panel CC input",bits==7 ? .5f : 1);
+      set(live,"Panel CC output",1);
+      set(live,"MIDI input channel",5.f/16);
+      AudioBuffer<float> a(2,block), b(2,block);
+      auto run=[&](int cc,int value,const char *name,float position) {
+        constexpr int at=73;
+        MidiBuffer incoming, before, after;
+        if(cc==0) {
+          for(int n : {48,55,60,64,72}) {
+            auto note=MidiMessage::noteOn(5,n,uint8_t(101));
+            incoming.addEvent(note,n-45);
+            before.addEvent(note,n-45);
+          }
+        } else {
+          incoming.addEvent(MidiMessage::controllerEvent(4,cc,127-value),8);
+          incoming.addEvent(MidiMessage::controllerEvent(5,cc,value),at);
+          if(cc==95) {
+            auto note=MidiMessage::noteOn(5,66,uint8_t(90));
+            incoming.addEvent(note,at+11);
+            after.addEvent(note,11);
+          }
+        }
+        a.clear(); b.clear();
+        live->processBlock(a,incoming);
+        check(incoming.isEmpty(),"switch immediate echo");
+        AudioBuffer<float> prefix(b.getArrayOfWritePointers(),2,0,at);
+        AudioBuffer<float> suffix(b.getArrayOfWritePointers(),2,at,block-at);
+        split->processBlock(prefix,before);
+        if(cc) set(split,name,position);
+        split->processBlock(suffix,after);
+        for(int pass=0;pass<3;++pass) {
+          if(pass) {
+            a.clear(); b.clear();
+            live->processBlock(a,incoming);
+            split->processBlock(b,after);
+            check(incoming.isEmpty(),"switch delayed echo");
+          }
+          for(int ch=0;ch<2;++ch)
+            for(int n=0;n<block;++n)
+              if(a.getSample(ch,n)!=b.getSample(ch,n)) {
+                std::cerr<<"Switch "<<cc<<" value "<<value<<" pass "<<pass<<" sample "<<n<<std::endl;
+                check(false,"switch vs sample split");
+              }
+        }
+      };
+      run(0,0,"",0);
+      run(94,43,"Voice mode",.5f);
+      run(94,42,"Voice mode",0);
+      run(94,85,"Voice mode",1);
+      run(95,64,"Trigger",1);
+      run(95,63,"Trigger",0);
+      run(74,31,"Osc 1 range",.25f);
+      run(75,64,"Osc 2 range",.75f);
+      run(76,96,"Osc 3 range",1);
+      run(77,0,"Osc 4 range",.25f);
+      run(80,64,"Hard sync",1);
+      run(81,127,"Sync 1 to 2",1);
+      run(82,64,"Sync 2 to 3",1);
+      run(83,95,"Sync 3 to 4",1);
+      run(85,0,"Glide type",.5f);
+      run(86,64,"Gated glide",1);
+      run(87,127,"Legato glide",1);
+      run(88,64,"Feedback path",1);
+      run(89,127,"Clock",5.f/6);
+      run(90,63,"Unipolar square",1);
+      run(94,84,"Voice mode",.5f);
+      std::cout<<block<<" frames "<<bits<<" bit, 16 switches at sample 73, five held keys, direct automation null and no echo PASS"<<std::endl;
       auto source = create(), dest = create(), reference = create();
       set(source, "Panel CC output", bits == 7 ? .5f : 1);
       set(source, "MIDI output channel", 4.f / 15);
@@ -209,5 +279,59 @@ inline void panelCheck(AudioPluginFormatManager &manager,
                    "automation null PASS"
                 << std::endl;
     }
+  }
+}
+
+// Preserve each MIDI controller offset when preparing listening examples.
+inline void voiceSwitchCheck(AudioPluginFormatManager &manager,const PluginDescription &desc) {
+  auto dir=File::getCurrentWorkingDirectory().getChildFile("build/turnaround");
+  auto score=dir.getChildFile("Turnaround.mid").createInputStream();
+  MidiFile song;
+  check(score && song.readFrom(*score),"voice switch MIDI");
+  song.convertTimestampTicksToSeconds();
+  for(int rate : {44100,48000,96000}) {
+    MidiBuffer notes;
+    int switches=0, first=rate;
+    for(int track=0;track<song.getNumTracks();++track)
+      for(auto *event : *song.getTrack(track)) {
+        auto &msg=event->message;
+        const int at=roundToInt(msg.getTimeStamp()*rate);
+        if(msg.isControllerOfType(94)) {
+          ++switches;
+          first=std::min(at,first);
+        } else if(!msg.isNoteOnOrOff()) continue;
+        notes.addEvent(msg,at);
+      }
+    check(switches==3,"voice switch controller count");
+    const int length=rate*15/4;
+    auto render=[&](String name,int size) {
+      String err;
+      auto p=manager.createPluginInstance(desc,rate,size,err);
+      check(bool(p),"voice switch instance");
+      p->prepareToPlay(rate,size);
+      MemoryBlock preset;
+      check(dir.getChildFile("Turnaround "+name+".vstpreset").loadFileAsData(preset)
+            && p->getVST3Client()->setPreset(preset),"voice switch preset");
+      std::vector<float> samples;
+      for(int at=0;at<length;at+=size) {
+        AudioBuffer<float> block(2,std::min(size,length-at));
+        block.clear();
+        MidiBuffer midi;
+        midi.addEvents(notes,at,block.getNumSamples(),-at);
+        p->processBlock(block,midi);
+        for(int n=0;n<block.getNumSamples();++n)
+          for(int ch=0;ch<2;++ch) samples.push_back(block.getSample(ch,n));
+      }
+      check(dir.getChildFile(name+String(rate)+"-"+String(size)+".f32")
+                 .replaceWithData(samples.data(),samples.size()*sizeof(float)),"voice switch export");
+      return samples;
+    };
+    auto fixed=render("Fixed",127), moving=render("Moving",127);
+    check(fixed==render("Fixed",512) && moving==render("Moving",512),"CC94 block dependence");
+    auto mismatch=std::mismatch(fixed.begin(),fixed.end(),moving.begin());
+    int onset=int(mismatch.first-fixed.begin())/2;
+    check(onset>=first && onset<first+128,"CC94 event timing");
+    std::cout<<rate<<" Hz CC94 at "<<first<<" first audio difference "<<onset
+             <<" 127/512 exact PASS"<<std::endl;
   }
 }

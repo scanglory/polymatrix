@@ -868,9 +868,12 @@ public:
         std::clamp(e.matrix.depth[1][7] + spacingOffset, -1.f, 1.f);
     e.matrix.depth[2][5] =
         std::clamp(e.matrix.depth[2][5] + driveOffset, -1.f, 1.f);
-    bool enabled = syncParams[0]->load() > .5f;
-    for (int i = 0; i < 3; i++)
-      e.hardSync[i] = enabled && syncParams[i + 1]->load() > .5f;
+    auto updateSync = [&] {
+      bool enabled = syncParams[0]->load() > .5f;
+      for (int i = 0; i < 3; i++)
+        e.hardSync[i] = enabled && syncParams[i + 1]->load() > .5f;
+    };
+    updateSync();
     e.route = int(mode[0]->load());
     e.res2 = mode[1]->load() > 0 ? dial[0]->load() : -1;
     if (deep)
@@ -892,16 +895,19 @@ public:
     const int bucket = int(bucketLine->load());
     e.delayCircuit = bucket ? 2 + bucket : int(echo[0]->load());
     auto &clock = e.delayClock;
-    clock.division = int(mode[4]->load());
-    clock.extended = longDelay->load() > .5f;
-    clock.source = clockSource(4, delayTapActive->load() > .5f ? DelayClock::tapped : int(echo[1]->load()),
-                               DelayClock::firstRow);
-    clock.left = int(echo[2]->load());
-    clock.cvMode = int(echo[3]->load());
-    clock.quarter =
-        clock.source == DelayClock::tapped ? 60000.f / delayBpm->load() :
-        float(clock.source == 1 ? (div ? 60000. / tempo : 4000. / e.arp.stepHz)
-                                : hostQuarter);
+    auto updateDelayClock = [&] {
+      clock.division = int(mode[4]->load());
+      clock.extended = longDelay->load() > .5f;
+      clock.source = clockSource(4, delayTapActive->load() > .5f ? DelayClock::tapped : int(echo[1]->load()),
+                                 DelayClock::firstRow);
+      clock.left = int(echo[2]->load());
+      clock.cvMode = int(echo[3]->load());
+      clock.quarter =
+          clock.source == DelayClock::tapped ? 60000.f / delayBpm->load() :
+          float(clock.source == 1 ? (div ? 60000. / tempo : 4000. / e.arp.stepHz)
+                                  : hostQuarter);
+    };
+    updateDelayClock();
     int path = int(mode[5]->load());
     if (path)
       e.pingPong = path == 2;
@@ -937,6 +943,15 @@ public:
     e.mixerCurve = {exact(profile(mixNegative->load(),pair.negative), curveDefaults.negative),
                     exact(profile(mixPositive->load(),pair.positive), curveDefaults.positive),
                     exact(profile(mixKnee->load(),pair.knee), curveDefaults.knee)};
+    const auto baseCents=e.cents;
+    auto tuneOscillator = [&](int i) {
+      auto &row=bank[i];
+      e.cents[i] = baseCents[i] +
+          dial[2]->load() + 1200.f * (row[1]->load() - 2.f) +
+          (i ? MixerModel::tune(row[2]->load(), int(mix[2]->load()),
+                                mix[6]->load() > .5f, e.hardSync[i - 1])
+             : row[2]->load());
+    };
     for (int i = 0; i < 4; ++i) {
       auto &route = audioRoute[i];
       e.mixerSource[i] = int(route[0]->load());
@@ -952,11 +967,7 @@ public:
       e.gainDepth[i] = route[5]->load();
       auto &row = bank[i];
       e.oscillatorWave[i] = int(row[0]->load()) - 1;
-      e.cents[i] +=
-          dial[2]->load() + 1200.f * (row[1]->load() - 2.f) +
-          (i ? MixerModel::tune(row[2]->load(), int(mix[2]->load()),
-                                mix[6]->load() > .5f, e.hardSync[i - 1])
-             : row[2]->load());
+      tuneOscillator(i);
       e.gain[i] *= morph(row[3]->load(),pair.levels[i]);
     }
     const bool longTimes = extended->load() > .5f;
@@ -1125,6 +1136,27 @@ public:
         continue;
       auto type = event.data[0] & 240;
       int key = event.data[1];
+      if (type==176 && panelCC.accepts(key) && event.data[2]<128) {
+        render(std::clamp(event.samplePosition,0,buffer.getNumSamples()));
+        const int choice=panelCC.receiveSwitch(key,event.data[2]);
+        if(key>=74 && key<=77) tuneOscillator(key-74);
+        else if(key>=80 && key<=83) {
+          updateSync();
+          for(int i=1;i<4;++i) tuneOscillator(i);
+        } else if(key==85) e.glideType=choice;
+        else if(key==86) e.gatedGlide=choice!=0;
+        else if(key==87) e.legatoGlide=choice!=0;
+        else if(key==88) e.pingPong=choice==2;
+        else if(key==89) {
+          if(choice && !hostQuarter && !echo[1]->load() &&
+             !clockRows[4]->load() && !delayTapActive->load())
+            panelCC.delaySource->setValueNotifyingHost(panelCC.delaySource->convertTo0to1(1));
+          updateDelayClock();
+        } else if(key==90) e.mod.unipolarSquare=choice!=0;
+        else if(key==94) e.setVoices(1<<choice);
+        else if(key==95) e.multiTrigger=choice!=0;
+        continue;
+      }
       if (type == 176 && (key == 100 || key == 101 || key == 6 || key == 98 ||
                           key == 99 || key == 121)) {
         int slot = tunings.controller(event.data[0] & 15, key, event.data[2]);

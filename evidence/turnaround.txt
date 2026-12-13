@@ -1,0 +1,25 @@
+Found Bentriarch 0.68.0
+44100 Hz CC94 at 12920 first audio difference 12953 127/512 exact PASS
+48000 Hz CC94 at 14062 first audio difference 14093 127/512 exact PASS
+96000 Hz CC94 at 28125 first audio difference 28153 127/512 exact PASS
+Fixed 44100 127/512 identical, chord dB [[0.0, 0.0, 0.0], [-27.6, -0.4, -0.4], [-0.1, -0.1, -0.0], [-28.0, -45.2, -0.3], [-0.1, -0.1, -0.1], [-0.0, -0.1, -0.1]]
+Fixed 96000 127/512 identical, chord dB [[0.0, 0.0, 0.0], [-27.7, -0.4, -0.3], [-0.1, -0.1, -0.0], [-28.0, -45.2, -0.3], [-0.1, -0.1, -0.1], [-0.0, -0.1, -0.1]]
+Fixed 48000 127/512 identical, chord dB [[0.0, 0.0, 0.0], [-27.6, -0.4, -0.4], [-0.1, -0.1, -0.0], [-28.0, -45.3, -0.3], [-0.1, -0.1, -0.1], [-0.0, -0.1, -0.1]]
+Moving 44100 127/512 identical, chord dB [[0.0, 0.0, 0.0], [-90.9, -52.0, -87.9], [-48.7, -6.4, 5.8], [-105.4, -102.8, -92.2], [-0.1, -0.2, -0.1], [-0.1, -0.2, -0.0]]
+Moving 96000 127/512 identical, chord dB [[0.0, 0.0, 0.0], [-101.8, -52.1, -93.3], [-48.4, -6.3, 5.9], [-102.6, -105.2, -92.0], [-0.1, -0.2, -0.1], [-0.1, -0.2, -0.0]]
+Moving 48000 127/512 identical, chord dB [[0.0, 0.0, 0.0], [-91.9, -52.0, -89.1], [-48.7, -6.3, 5.8], [-105.4, -102.5, -92.1], [-0.1, -0.2, -0.1], [-0.1, -0.2, -0.0]]
+Fixed Keys -19.99 LUFS -14.22 dBTP
+Moving Keys -20.0 LUFS -14.86 dBTP
+Blind test audio SHA-256 0ef84a8eb033bc0815be59c28e39a539e8c22a7febb56324005d56c0ee328bfc
+Keys matched PCM [(-19.99, -14.22), (-20.0, -14.86)] PASS
+Fixed Beat -20.0 LUFS -8.7 dBTP
+Moving Beat -20.0 LUFS -8.28 dBTP
+Blind test audio SHA-256 ba6064b93b72a3d2725e2eaec5c0e1b1af9f7130e810f5fcc1c302a06ea5d34c
+Beat matched PCM [(-20.0, -8.7), (-20.0, -8.28)] PASS
+Pedalboard 0.9.26
+44100 127 CC94 requested 12919.922 first changed audio sample JUCE 12953 Pedalboard 12858
+44100 512 CC94 requested 12919.922 first changed audio sample JUCE 12953 Pedalboard 12833
+48000 127 CC94 requested 14062.5 first changed audio sample JUCE 14093 Pedalboard 14000
+48000 512 CC94 requested 14062.5 first changed audio sample JUCE 14093 Pedalboard 13851
+96000 127 CC94 requested 28125.0 first changed audio sample JUCE 28153 Pedalboard 28100
+96000 512 CC94 requested 28125.0 first changed audio sample JUCE 28153 Pedalboard 27683

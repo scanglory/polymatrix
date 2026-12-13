@@ -1,4 +1,4 @@
-Bentriarch 0.67.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.68.0 | Apple Silicon Mac | Pre-beta development test
 
 Stereo Delay in Panel
 Click SYNC/TAP to lock the delay to the host, arp or a patched clock. Click again to restore free timing. With sync on, use the menu to select the clock. Turn TIME to choose a note length and SPACING for the left echo. Centre SPACING for equal times. A value in ms means the patch still uses its saved offset. Turn SPACING to select a division. T means triplet and D means dotted.
@@ -49,7 +49,7 @@ For MIDI timing, open I/O. MIDI in and MIDI out each offer Off, Clock or Clock +
 
 In I/O select Send 7 bit or Send 14 bit under Panel CC on a source. On a second instance select the matching Read setting and route MIDI one way from the source. Set the receiving MIDI IN (CV page) to All or the source output channel. Play the second instrument and move Osc 2 tune or Delay time on the source. Both settings start off. Enabling a send captures the current positions silently. Turn a knob to send its next position. In 14-bit mode the host needs to deliver both parts.
 
-Read follows the 11 continuous controls on the Matriarch MIDI chart. Send also transmits supported panel switches. The main filter cutoff has no knob CC on that chart. CC positions update once per host block. Input is opt-in because other instruments can use the same controller numbers for different functions.
+Read follows 11 continuous controls and 16 switches. CC94 selects Mono (0–42), Duo (43–84) or Four notes (85–127). CC95 enables Multi Trig at 64 or above. Both read modes also accept oscillator ranges, sync, glide type and gates, delay switches and square polarity. The main filter cutoff has no knob CC on that chart. Continuous knobs update once per block. Switch timing follows the offsets delivered by the host. Input is opt-in because other instruments can use the same controller numbers for different functions.
 
 In Mix, choose a user table from 1 to 32 before pressing Load .syx. Select a single MIDI Tuning Standard dump to replace that table. A single-note file changes only the listed keys. Slot 0 always stores equal temperament. Reset clears the chosen table and live octave offsets. Save a copy of the project before replacing a custom tuning. Loading a project or full preset restores its own tuning bank.
 

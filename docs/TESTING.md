@@ -321,7 +321,7 @@ The [Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_
 | Delay time and spacing, swing, arp gate | 12–15 | 44–47 |
 | Oscillator 2, 3 and 4 tuning | 16–18 | 48–50 |
 
-The output also sends glide enabled, Hold and Run (65, 69, 73), oscillator ranges (74–77), master and follower sync (80–83), glide type, gated glide and legato (85–87), ping pong and delay sync (88–89), square polarity (90), arp mode, order and range or bank (91–93), voice mode and multi-trigger (94–95). The extra 32-foot oscillator range is omitted. CC84 note ties and CC105 keyboard octave are outside this mapping. Send wheels still controls CC1 separately. Read only changes the continuous knobs, so incoming switches cannot arm recording.
+The output also sends glide enabled, Hold and Run (65, 69, 73), oscillator ranges (74–77), master and follower sync (80–83), glide type, gated glide and legato (85–87), ping pong and delay sync (88–89), square polarity (90), arp mode, order and range or bank (91–93), voice mode and multi-trigger (94–95). The extra 32-foot oscillator range is omitted. CC84 note ties and CC105 keyboard octave are outside this mapping. Send wheels still controls CC1 separately. Read accepts the continuous knobs and the 16 switches described below. Incoming arp mode commands cannot arm recording.
 
 ```sh
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" panel-cc
@@ -646,3 +646,22 @@ python=build/qa/venv/bin/python
 ```
 
 All 35 original socket choices retain their normalized positions. Each socket also has an oscillator destination parameter. In automation, setting this additional parameter to Off returns control to the original socket parameter. A mult with no source leaves the oscillator input alone. A source at zero gain still occupies the input. Multiple driven rows sum before limiting to the normalized range. Existing FM and Width amounts scale the result. PWM follows the FM signal when Follow FM is selected and the PWM input has no override.
+
+## Voice mode switches
+
+Enable Panel CC input in I/O. Read 7 bit and Read 14 bit both use ordinary single-byte switch values. [Host checks](../evidence/panel-switches.txt) exercise CC74–77 for oscillator ranges, CC80–83 for sync, CC85–87 for glide, CC88–89 for Ping Pong and delay sync, CC90 for square polarity and CC94–95 for voice count and Multi Trig. CC89 restores the last active division or starts on a quarter note. Continuous knobs are still read once per block. Switches apply at the MIDI event offset the host provides.
+
+The JUCE VST3 host compares a live controller event at sample 73 to a separate instance split at sample 73 with ordinary automation. The test starts with five keys down. It checks both output channels, the receiving channel filter and immediate and delayed echoes. The independent parameter test covers 12 boundary values, disabled reception and saved state.
+
+For [Turnaround](VOICE-SWITCH.md), run these commands with an extracted 0.68 bundle beside its Factory sounds folder, the Atlanta stems and the rebuilt PluginCheck.
+
+```sh
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" panel-cc
+build/qa/venv/bin/python test_panel_receive.py "$plugin"
+build/qa/venv/bin/python trill.py --switch "$plugin"
+build/qa/venv/bin/python compare_switch_hosts.py "$plugin"
+```
+
+[Render measurements](../evidence/turnaround.txt) check six windows in each pass. The upper notes avoid octave and third-harmonic collisions with the lower chord. The Duo setting doubles each pitch with detuned oscillators, so the Moving pass checks all six candidate fundamentals within each window. Present pitches must lie within 18 dB of the strongest and absent pitches more than 25 dB below it. After returning to four voices, the original three fundamentals must also return within 3 dB of their opening levels.
+
+The listening files use the JUCE host, which produced identical samples at 127 and 512 frames for all three rates. Pedalboard 0.9.26 changed audio before the first scheduled CC94 in this test. At 48 kHz the first difference fell at sample 14000 or 13851 depending on buffer size, versus 14093 for both JUCE runs. The scheduled event was at 14062.5. These figures measure the first differing output sample, including the synth response. Controller placement in FL Studio remains untested.

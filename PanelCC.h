@@ -14,12 +14,30 @@ struct PanelCC {
   std::array<int, 128> last{};
   std::array<RangedAudioParameter *, count> params{};
   std::array<int, 64> index{};
+  // Switches are single data bytes in both panel resolutions. Keep lookups
+  // out of the audio callback and retain the last nonzero clock division.
+  std::array<RangedAudioParameter *,128> switches{};
+  RangedAudioParameter *delaySource;
+  int division = 5;
   int input = 0, inputChannel = 0, mode = 0, channel = 0;
   unsigned generation = 0;
   std::atomic<float> *transmit, *receive;
   explicit PanelCC(State &s) {
     transmit = s.getRawParameterValue("sendPanel");
     receive = s.getRawParameterValue("readPanel");
+    for (int i=0;i<4;++i) {
+      switches[74+i]=s.getParameter(osc(i)+"Range");
+      switches[80+i]=s.getParameter(syncIds[i]);
+    }
+    switches[85]=s.getParameter("glideType");
+    switches[86]=s.getParameter("gatedGlide");
+    switches[87]=s.getParameter("legatoGlide");
+    switches[88]=s.getParameter("cross");
+    switches[89]=s.getParameter("division");
+    switches[90]=s.getParameter("positiveSquare");
+    switches[94]=s.getParameter("voices");
+    switches[95]=s.getParameter("trigger");
+    delaySource=s.getParameter("echoClock");
     index.fill(-1);
     for (int i = 0; i < count; i++) {
       params[i] = s.getParameter(names[i]);
@@ -27,7 +45,35 @@ struct PanelCC {
       index[knobs[i]] = index[knobs[i] + 32] = i;
     }
   }
-  void reset() { mode = input = 0; }
+  void reset() { mode = input = 0; division=5; }
+  bool accepts(int cc) const noexcept {
+    return input && cc>=0 && cc<128 && switches[cc]!=nullptr;
+  }
+  // Called at the MIDI sample offset, before any following note at that sample.
+  // Store the canonical outbound value so a linked instance cannot echo it.
+  int receiveSwitch(int cc,int value) {
+    const bool high=value>=64;
+    const int band=value<43 ? 0 : value<85 ? 1 : 2;
+    int choice=high, canonical=high ? 127 : 0;
+    if(cc>=74 && cc<=77) {
+      choice=1+value/32;
+      canonical=choice*32-16;
+    } else if(cc==85) {
+      choice=band==0 ? 1 : band==1 ? 0 : 2;
+      canonical=threeWay(band);
+    } else if(cc==88) choice=high ? 2 : 1;
+    else if(cc==89) choice=high ? division : 0;
+    else if(cc==90) choice=!high;
+    else if(cc==94) {
+      choice=band;
+      canonical=threeWay(band);
+    }
+    auto *p=switches[cc];
+    const float normalized=p->convertTo0to1(float(choice));
+    if(p->getValue()!=normalized) p->setValueNotifyingHost(normalized);
+    last[cc]=canonical;
+    return choice;
+  }
   // Commit the final position once per host block, before reading the
   // engine parameters. Keep the two halves isolated by MIDI channel.
   unsigned ingest(const MidiBuffer &events, int listen, unsigned version) {
@@ -86,6 +132,8 @@ struct PanelCC {
     unsigned version = s.stateGeneration.load();
     bool armed =
         next && mode == next && channel == out.channel && generation == version;
+    if(generation!=version) division=5;
+    if(int d=int(s.mode[4]->load())) division=d;
     generation = version;
     mode = next;
     channel = out.channel;

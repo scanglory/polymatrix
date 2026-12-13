@@ -1,0 +1,42 @@
+Found Bentriarch 0.68.0
+127 frames panel CC map, silent enable/recall, filters and 14-bit travel PASS
+127 frames 7 bit, 16 switches at sample 73, five held keys, direct automation null and no echo PASS
+127 frames 7 bit linked instances, channel filter, no echo and direct automation null PASS
+127 frames 14 bit, 16 switches at sample 73, five held keys, direct automation null and no echo PASS
+127 frames 14 bit linked instances, channel filter, no echo and direct automation null PASS
+512 frames panel CC map, silent enable/recall, filters and 14-bit travel PASS
+512 frames 7 bit, 16 switches at sample 73, five held keys, direct automation null and no echo PASS
+512 frames 7 bit linked instances, channel filter, no echo and direct automation null PASS
+512 frames 14 bit, 16 switches at sample 73, five held keys, direct automation null and no echo PASS
+512 frames 14 bit linked instances, channel filter, no echo and direct automation null PASS
+7 bit input channel 1 all 11 knob positions, off and channel isolation PASS
+7 bit input channel 16 all 11 knob positions, off and channel isolation PASS
+14 bit input channel 1 all 11 knob positions, off and channel isolation PASS
+14 bit input channel 16 all 11 knob positions, off and channel isolation PASS
+7 bit link, 16 switches, 12 boundary values, opt-in, channel isolation and recall PASS
+14 bit link, 16 switches, 12 boundary values, opt-in, channel isolation and recall PASS
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+SUCCESS
+0.67 to 0.68
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

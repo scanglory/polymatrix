@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.67.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.68.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -19,6 +19,7 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 
 ## Findings and fixes
 
+- **MIDI voice changes, 0.68.** The VST3 can now receive 16 panel switches including Voice Mode and Multi Trig ([manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) pp. 51 and 74–75). [Turnaround](TESTING.md#voice-mode-switches) verifies the return of a held chord after changing capacity in Reset + recall. The software rebuilds the slots from held keys when capacity changes. Physical oscillator order during that transition still needs a matching capture. MIDI switch timing depends on the host.
 - **Oscillator mult destinations, 0.67.** Both four-socket mults can route audio and control signals into the four linear FM and four PWM jacks ([manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) pp. 17, 40–44). Each unique utility row contributes once per jack, even when both mults send it. A driven mult replaces the previous source until disconnected. The software sums and limits the signals. Passive loading, voltage calibration and cable impedance remain unverified. [Tests](TESTING.md#oscillator-mult-destinations) cover summing, switching and recall. The existing inventory already counts these endpoints.
 - **Front delay controls, 0.66.** The [manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) describes the Time, Spacing, Sync/Tap and Ping Pong controls on pp. 32–33. The panel now switches to note divisions, supports a separate tapped clock and shows both flash rates. A stored millisecond offset remains in use until Spacing moves. Turning Time on the panel carries the left division along until a limit is reached. Direct host automation keeps independent absolute choices. The six divisions and 800 ms hold are software choices. The front end uses existing delay circuits. This does not establish calibrated hardware timing, feedback or BBD tone.
 - **Plug animation, 0.65.** The two patch views share eight withdrawal angles per colour. This visual change adds no routing destinations or functional coverage.
