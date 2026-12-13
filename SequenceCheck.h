@@ -8,6 +8,18 @@ void checkSequenceEditor() {
     Instrument source;
     source.prepareToPlay(48000,128);
     Editor ui(source);
+    for (int i = 0; i < 2; ++i) {
+      auto &box = ui.cvPanel.menus[i];
+      require(box.getNumItems() == triggers.size() + 3);
+      for (int j = 1; j <= 3; ++j) {
+        box.setSelectedId(triggers.size() + j, sendNotificationSync);
+        require(source.triggerRoutesIn[i]->load() == j && box.getText() == triggerRoutes[j]);
+        box.setSelectedId(8+j, sendNotificationSync);
+        require(source.triggerRoutesIn[i]->load() == 0 && source.utilities[i]->load() == 7+j);
+      }
+      box.setSelectedId(1, sendNotificationSync);
+    }
+    std::cout << "Both envelope menus, three routes and attenuator restore PASS" << std::endl;
     auto &delay = ui.routing;
     for (int jack = 0; jack < 5; ++jack) {
       auto &box = jack == 4 ? delay.echo[1] : ui.cvPanel.signal[jack];
@@ -797,7 +809,7 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
       File::getCurrentWorkingDirectory().getChildFile("build/independent");
   if (!dir.createDirectory().wasOk())
     throw std::runtime_error("sequence folder");
-  for (int type : {0, 1, 2, 3, 4, 5}) {
+  for (int type : {0, 1, 2, 3, 4, 5, 6, 7}) {
     Instrument source;
     Editor editor(source);
     auto &panel = editor.arpPanel;
@@ -835,6 +847,31 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
       set("arpGate", 80);
       for (int i = 1; i <= 4; ++i)
         set("osc" + String(i) + "Level", .45f);
+    } else if (type >= 6) {
+      editor.strip.load(14);
+      set("tapBpm", 128);
+      set("arpGate", 64);
+      set("voices", 2);
+      set("attack", 6);
+      set("release", 20);
+      set("ampSustain", .82f);
+      set("cutoff", 570);
+      set("envDepth", 3);
+      set("filterAttack", 4);
+      set("filterDecay", 87);
+      set("filterSustain", .18f);
+      set("filterRelease", 38);
+      for (int velocity : {115,64,0,110,70,0,88,64,112,0,61,104,0,120,73,0})
+        add(velocity ? 60 : -1, velocity, velocity == 104 ? 2 : 1);
+      set("signal4", ControlVoltage::stepGate);
+      set("signal7", 1);
+      set("signal8", ControlVoltage::stepGate);
+      set("signal9", ControlVoltage::stepVelocity);
+      set("signal11", -.45f);
+      if (type == 7) {
+        set("triggerRoute0", 2);
+        set("triggerRoute1", 1);
+      }
     } else if (type >= 4) {
       editor.strip.load(3);
       set("voices", 0);
@@ -911,9 +948,9 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
     if (panel.resume.isEnabled())
       throw std::runtime_error("resume requires keyed playback");
     panel.on.setToggleState(true, sendNotificationSync);
-    panel.cvOnly.setToggleState(type == 2, sendNotificationSync);
+    panel.cvOnly.setToggleState(type == 2 || type >= 6, sendNotificationSync);
     if (!panel.keyMode.isVisible() || source.seqKeys->load() != 2 ||
-        (source.arpCVOnly->load() > .5f) != (type == 2))
+        (source.arpCVOnly->load() > .5f) != (type == 2 || type >= 6))
       throw std::runtime_error("sequence UI");
     MemoryBlock bytes, state;
     source.getStateInformation(bytes);
@@ -929,7 +966,8 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
     p->setStateInformation(state.getData(), int(state.getSize()));
     auto preset = p->getVST3Client()->getPreset();
     auto name = type == 0 ? "Trace" : type == 1 ? "Underpass" : type == 2 ? "Afterglow" :
-                type == 3 ? "Switch" : type == 4 ? "Slip-Pulse" : "Slip-Glide";
+                type == 3 ? "Switch" : type == 4 ? "Slip-Pulse" : type == 5 ? "Slip-Glide" :
+                type == 6 ? "Flare-Held" : "Flare-Gates";
     if (preset.getSize() < 48 ||
         !dir.getChildFile(String(name) + ".vstpreset")
              .replaceWithData(preset.getData(), preset.getSize()))

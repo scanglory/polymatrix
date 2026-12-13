@@ -502,8 +502,12 @@ struct Engine {
       bool high = cv.high(gate, signals);
       // An end-to-own-trigger patch goes low on the very next sample.
       // Latch that pulse through attack, then release from the peak.
-      if (gate == CV::fromFilterEnd + i && eg.stage == ADSR::rise && !changed)
-        high = true;
+      if (eg.stage == ADSR::rise && !changed) {
+        const bool routedLoop = gate >= CV::route1 && gate <= CV::route3 &&
+            cv.atten[gate - CV::utility1].source == CV::filterEnd + i;
+        if (gate == CV::fromFilterEnd + i || routedLoop)
+          high = true;
+      }
       if (high && (changed || !gateHigh[i]))
         eg.start(dt);
       if (!high && (changed || gateHigh[i]) && eg.stage != ADSR::idle &&

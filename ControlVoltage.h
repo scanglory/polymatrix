@@ -75,7 +75,10 @@ struct ControlVoltage {
     fromR,
     utility1,
     utility2,
-    utility3
+    utility3,
+    route1,
+    route2,
+    route3
   };
   struct Utility {
     int source = dc, cv = dc, target = open;
@@ -174,6 +177,9 @@ struct ControlVoltage {
     case utility1:
     case utility2:
     case utility3:
+    case route1:
+    case route2:
+    case route3:
       return output[gate - utility1] > .2875f;
     default:
       return false;

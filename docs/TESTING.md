@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, FFmpeg,
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.57.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.58.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -180,6 +180,14 @@ The [archive test](../evidence/independent-pack.txt) uses the actual ZIP as its 
 Run `bash qa-modulation.sh /path/to/0.32/Bentriarch.vst3 /path/to/0.33/Bentriarch.vst3 /path/to/current/Bentriarch.vst3` after extracting the packages. Leave Factory sounds next to each plugin. Generate the Atlanta stems with package-mac.sh first. The [results](../evidence/modulation-ranges.txt) cover 44.1, 48 and 96 kHz. Pitch measurements use the peak of a Hann-windowed steady sine, allowing 0.5 Hz error. Wheel input uses full negative and half positive travel. Changing the pitch range leaves the wheel available to the modulation matrix. The new square mode uses the positive half-cycle and zero. The auxiliary CV test counts edges, allowing one cycle at the observation boundary. The noise test checks that utility and S/H taps follow the same filtered source. Exact hardware gain and frequency response remain open.
 
 The comparison uses the 0.34 factory preset Wide Body 808. The 128 BPM MIDI includes wheel movements. The [beat and solo measurements](../evidence/bend-beat.txt) use fixed gain per clip with integrated loudness within 0.1 LU. The playback switches at 3.75 s. This is a software comparison.
+
+## Envelope trigger routes
+
+Open CV and select More routes. Choose Step gate for Route 1 and set Amount to +100%. For Route 2 also choose Step gate, set Gain CV to Step velocity and set Amount to −45%. Return to the envelope controls. Choose Route 1 for Amp trigger and Route 2 for Filter trigger. Play a sequence in Independent and CV only while holding a chord. The chord supplies the pitches and the steps supply the rhythm. Lowering the Route 2 amount reduces the number of accents.
+
+The [Matriarch manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf#page=28) describes replacing the keyboard gate. Bentriarch treats 0–8 V as a unit range and triggers above 2.3/8. At −45% the velocity must exceed 93 on a 127-point scale. A silent patch still replaces the keyboard. Select Keyboard in the menu to reconnect it. In host automation each new trigger route overrides the corresponding original selector. Set the route to Direct to return to that selector. Existing projects load with both overrides off.
+
+[Flare](../build/Bentriarch-Flare.zip) includes two 128 BPM presets and one chord MIDI file. Use a new instance because presets replace the pattern bank. At 3.75 seconds the comparison repeats the same chords with the gates connected. Steps 1, 4, 9, 12 and 14 carry filter accents. Step 12 plays twice. The [host measurements](../evidence/gate-routes.txt) use zero-based indices. Both blind comparisons use Bentriarch.
 
 ## Sequencer ties
 

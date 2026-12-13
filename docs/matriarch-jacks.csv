@@ -1,4 +1,4 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.57,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.58,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
 Oscillator 1,Lin FM,In,AC,Frequency modulation,Independent FM source and depth or six utilities,16-17
 Oscillator 1,PWM,In,CV,Square and pulse duty,PWM source with six utilities or Follow FM,16-17
@@ -46,10 +46,10 @@ Mult 2,Socket 4,Parallel,Audio/CV,Shared passive node,CV Mults selectable utilit
 Filter,Env Amt,In,CV,Envelope depth,Env amount destination,24
 Filter EG,Env,Out,CV,Envelope level,Matrix and gain source,27-28
 Filter EG,Env end,Out,Gate,High after release until retrigger,End source in CV panel,27-28
-Filter EG,Trigger,In,Gate,Replaces keyboard gate,Independent gate selector and self-loop,27-28
+Filter EG,Trigger,In,Gate,Replaces keyboard gate,Independent gate selector with six utility rows and self-loop,27-28
 Amp EG,Env,Out,CV,Envelope level,Matrix and gain source,27-28
 Amp EG,Env end,Out,Gate,High after release until retrigger,End source in CV panel,27-28
-Amp EG,Trigger,In,Gate,Replaces keyboard gate,Independent gate selector and self-loop,27-28
+Amp EG,Trigger,In,Gate,Replaces keyboard gate,Independent gate selector with six utility rows and self-loop,27-28
 Delay,FB CV,In,CV,Both channels unless rear FB 2 patched,Shared unless Feedback 2 assigned,34-35
 Delay,Mix,In,CV,Wet balance,Matrix wet,34-35
 Modulation,Rate,In,CV,Modulation frequency,Rate destination via CV,38-39

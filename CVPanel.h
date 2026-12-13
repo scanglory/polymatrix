@@ -31,6 +31,8 @@ StringArray cvOptions(int i) {
 }
 const StringArray waveRows{"Direct",  "Atten 1", "Atten 2", "Atten 3",
                            "Route 1", "Route 2", "Route 3"};
+const StringArray triggerRoutes{"Direct", "Route 1", "Route 2", "Route 3"};
+String triggerRouteId(int i) { return "triggerRoute" + String(i); }
 String clockRowId(int i) { return "clockRow" + String(i); }
 String signalId(int i) { return "signal" + String(i); }
 String signalName(int i) {
@@ -96,7 +98,10 @@ struct SourceMenu {
     clockPatch->sendInitialUpdate();
   }
   void refresh() {
-    box.setSelectedId(row ? rowBase + row : tap ? size + tap : input + 1, dontSendNotification);
+    const int selected = row ? rowBase + row : tap ? size + tap : input + 1;
+    if (box.getSelectedId() == selected) return;
+    box.setSelectedId(selected, dontSendNotification);
+    if (auto *parent = box.getParentComponent()) parent->repaint();
   }
   SourceMenu(ComboBox &menu, State &state, const String &id, const String &extra,
              const StringArray &options, String heading)
@@ -115,6 +120,7 @@ struct SourceMenu {
     direct.sendInitialUpdate();
     feedback.sendInitialUpdate();
     box.onChange = [this] {
+      if (auto *parent = box.getParentComponent()) parent->repaint();
       const int choice = box.getSelectedId();
       if (clockPatch && choice > rowBase) {
         clockPatch->setValueAsCompleteGesture(float(choice - rowBase));
@@ -290,7 +296,10 @@ struct CVPanel final : Component {
         m.addItemList(more ? signalOptions(i) : cvOptions(i), 1);
         addAndMakeVisible(m);
         int field = i - (more ? 4 : 2);
-        if (more && i < 4) {
+        if (!more && i < 2) {
+          sources.push_back(std::make_unique<SourceMenu>(
+              m, s, id, triggerRouteId(i), triggerRoutes, "More routes"));
+        } else if (more && i < 4) {
           sources.push_back(std::make_unique<SourceMenu>(m, s, id, clockRowId(i), waveRows, "Utilities"));
         } else if (field >= 0 && field % 4 < 2) {
           int index = (more ? 6 : 0) + 2 * (field / 4) + field % 4;

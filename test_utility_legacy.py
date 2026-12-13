@@ -73,7 +73,7 @@ for preset in presets:
     if "mixer_knee" in b.parameters:
         b.mixer_negative_limit, b.mixer_positive_limit, b.mixer_knee = .29,.61,.58
     clock_jacks = ("step_clock_utility","step_reset_utility","run_gate_utility",
-                   "lfo_sync_utility","delay_sync_utility")
+                   "lfo_sync_utility","delay_sync_utility","filter_trigger_route","amp_trigger_route")
     for key in clock_jacks:
         if key in b.parameters:
             setattr(b,key,"Route 3")

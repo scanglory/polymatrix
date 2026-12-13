@@ -49,6 +49,11 @@ done
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined tie_test.cpp -o "$scratch/tie-test"
 "$scratch/tie-test" | tee "$scratch/tie-engine.log"
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" atlanta >"$scratch/tie-stems.log"
+"$python" atlanta_mix.py >>"$scratch/tie-stems.log"
+clang++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined -O2 gate_route_test.cpp -o "$scratch/gate-test"
+"$scratch/gate-test" | tee "$scratch/gate-engine.log"
+"$python" test_gate_routes.py "$plugin" | tee "$scratch/gate-host.log"
+"$python" gate_beat.py "$plugin" | tee "$scratch/gate-audio.log"
 "$python" tie_beat.py "$plugin" | tee "$scratch/tie-audio.log"
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" pulse-clock | tee "$scratch/pulse-clock.log"
 grep -E '^(Clock menu|Found Bentriarch|[0-9]+ Hz 24 PPQN)' "$scratch/pulse-clock.log" >evidence/pulse-clock-host.txt

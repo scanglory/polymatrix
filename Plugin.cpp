@@ -334,6 +334,10 @@ State::ParameterLayout parameters() {
         waveRows, 0));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"deepTone", 46}, "Deep Tone", false));
+  // Preserve the old normalized values of both original trigger choices.
+  for (int i = 0; i < 2; ++i)
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{triggerRouteId(i), 47}, cvName(i) + " route", triggerRoutes, 0));
   return result;
 }
 #include "MidiSync.h"
@@ -356,6 +360,7 @@ public:
   std::atomic<float> *freeWaves = state.getRawParameterValue("freeWaves");
   std::array<std::atomic<float> *,8> waveRowsIn{};
   std::array<std::atomic<float> *,5> clockRows{};
+  std::array<std::atomic<float> *,2> triggerRoutesIn{};
   std::atomic<float> *resonanceBoost = state.getRawParameterValue("resonanceBoost");
   MidiSync syncPorts{state};
   double clockRate = 48000;
@@ -464,6 +469,8 @@ public:
       waveRowsIn[j] = state.getRawParameterValue(waveRowId(j));
     for (int i = 0; i < 5; ++i)
       clockRows[i] = state.getRawParameterValue(clockRowId(i));
+    for (int i = 0; i < 2; ++i)
+      triggerRoutesIn[i] = state.getRawParameterValue(triggerRouteId(i));
     pulseOptions[0] = state.getRawParameterValue("offsetPulses");
     for (int i = 0; i < 4; i++)
       pulseOptions[1 + i] = state.getRawParameterValue(osc(i) + "PWMSource");
@@ -739,8 +746,10 @@ public:
           TonePair::interpolate(fx[i]->load(), pair.rack[i].load(), t, i == 8);
     for (int i = 0; i < 7; i++)
       e.jack[i] = int(jacks[i]->load());
-    for (int i = 0; i < 2; i++)
-      e.cv.trigger[i] = int(utilities[i]->load());
+    for (int i = 0; i < 2; ++i) {
+      int row = int(triggerRoutesIn[i]->load());
+      e.cv.trigger[i] = row ? ControlVoltage::route1 + row - 1 : int(utilities[i]->load());
+    }
     for (int i = 0; i < 3; i++) {
       int j = 2 + i * 4;
       e.cv.atten[i] = {int(utilities[j]->load()), int(utilities[j + 1]->load()),
