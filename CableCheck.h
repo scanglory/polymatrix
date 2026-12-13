@@ -4,6 +4,17 @@ void checkInstrumentPanel() {
   Editor ui(synth);
   auto &f=ui.front;
   auto require=[](bool ok,int line=__builtin_LINE()) { if(!ok) throw std::runtime_error("instrument panel regression at line "+std::to_string(line)); };
+  auto &atlas=ui.bay.plugs;
+  require(atlas.getWidth()==768 && atlas.getHeight()==2048);
+  for(int pose=0;pose<8;++pose) {
+    require(PatchPanel::plugPose(5.f*pose)==pose);
+    for(int x=0;x<768;++x)
+      for(int edge:{0,255}) require(atlas.getPixelAt(x,256*pose+edge).getAlpha()==0);
+    for(int col=0;col<6;++col)
+      require(atlas.getPixelAt(128*col+64,256*pose+152).getAlpha()>240);
+  }
+  require(PatchPanel::plugPose(500)==7);
+  std::cout<<"48 Blender plug tiles, transparent pose boundaries and lift range PASS"<<std::endl;
   require(f.isVisible() && f.ports.size()==18);
   for(auto *child:f.getChildren()) {
     require(child->getBottom()<=690);

@@ -1,6 +1,7 @@
 Eight rotary controls, arrow steps, fixed caps and 2x index travel PASS
 Panel colours, editor reopen and byte-identical patch state PASS
 Native editor expansion and 72 zero-depth defaults PASS
+48 Blender plug tiles, transparent pose boundaries and lift range PASS
 Panel bounds, shared cutoff, signed cable, tap, trigger and clock lights PASS
 Source drag, signed depth, state restore, fan-out and occupied socket protection PASS
 Cable drag, negative depth, moving hit test, settling, undo/redo, cancel and fan-in PASS
@@ -22,7 +23,7 @@ Clock menu, 14 PPQN choices, external rate and return to internal PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.64.0
+Found Bentriarch 0.65.0
 Wide Body 808 VST3 preset, six-second stereo recall, peak error 1.04308e-07, relative RMS 1.57514e-07
 Wide Body 808 preset recall PASS
 808 127 vs 512 frames sample-identical PASS

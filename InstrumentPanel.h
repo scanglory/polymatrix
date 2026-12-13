@@ -424,6 +424,28 @@ struct InstrumentPanel final : Component {
     repaint();
   }
   float centre(int i) const { return float(ports[i]->getBounds().getCentreX()); }
+  // Keep the jacket straight through the sleeve, then round each shoulder.
+  static Path drape(float a,float b,float end,float low,float swing) {
+    Path p;
+    const float span=b-a;
+    const float r=std::copysign(std::min(13.f,std::abs(span)*.22f),span);
+    const float depth=std::max(low,std::max(169.f,end)+12.f);
+    const float y=169.f+(depth-169.f)*.66f;
+    const float z=end+(depth-end)*.66f;
+    // Put the joins on the line between adjacent handles for continuous tangents.
+    const float bias=std::clamp(swing,-.08f*std::abs(span),.08f*std::abs(span));
+    const float left=a+span*.32f+bias, right=b-span*.32f+bias;
+    auto join=[](float x,float h,float control,float floor,float radius) {
+      float weight=std::min(.45f,std::abs(radius)/std::max(1.f,std::abs(control-x)));
+      return Point<float>(x+(control-x)*weight,h+(floor-h)*weight);
+    };
+    auto l=join(a+r,y,left,depth,r), u=join(b-r,z,right,depth,r);
+    p.startNewSubPath(a,166);
+    p.cubicTo(a,y,a+r,y,l.x,l.y);
+    p.cubicTo(left,depth,right,depth,u.x,u.y);
+    p.cubicTo(b-r,z,b,z,b,end-3);
+    return p;
+  }
   Path cablePath(int k) const {
     float a=centre(k/12), b=centre(6+k%12);
     float bend=178.f+std::min(26.f,std::abs(a-b)*.026f)+float((k*7)%14);
@@ -433,10 +455,7 @@ struct InstrumentPanel final : Component {
       dx=bay.swingX*.4f*std::exp(-12.f*t)*std::cos(24.f*t);
       bend+=9*std::exp(-10.f*t)*std::sin(33.f*t);
     }
-    Path p;
-    p.startNewSubPath(a,169);
-    p.cubicTo(a+dx,bend,b+dx,bend,b,169);
-    return p;
+    return drape(a,b,169,bend,dx);
   }
   int hit(Point<float> pt) const {
     float range=5.f;
@@ -469,10 +488,10 @@ struct InstrumentPanel final : Component {
   void paintOverChildren(Graphics &g) override {
     int over=origin<0 ? -1 : socketAt(tipPosition);
     bool add=origin>=0 && origin<6 && (held<0 || over>=6);
-    auto plug=[&](float x,float y,Colour c,bool loose=false) {
+    auto plug=[&](float x,float y,Colour c,int pose=0) {
       Graphics::ScopedSaveState save(g);
       g.addTransform(AffineTransform::scale(.72f).translated(x,y));
-      bay.plug(g,c,loose);
+      bay.plug(g,c,pose);
     };
     std::array<int,18> sleeves{};
     for(int pass=0;pass<2;pass++) for(int k=0;k<72;k++) {
@@ -485,12 +504,13 @@ struct InstrumentPanel final : Component {
       int src=add ? origin : held/12;
       sleeves[fixed]=src+1;
       auto c=bay.colors[src];
-      Path p;
-      float x=centre(fixed),y=std::max(195.f,tipPosition.y+49);
-      p.startNewSubPath(x,169);
-      p.cubicTo(x,y,tipPosition.x,y,tipPosition.x,tipPosition.y+24);
+      auto p=drape(centre(fixed),tipPosition.x,tipPosition.y+24,
+                   std::max(195.f,tipPosition.y+49),0);
       PatchPanel::lead(g,c,p,true,.77f);
-      plug(tipPosition.x,tipPosition.y,c,true);
+      int pose=7;
+      for(int i=origin<6 && held>=0 ? 0 : 6;i<18;++i)
+        pose=std::min(pose,PatchPanel::plugPose(tipPosition.getDistanceFrom({centre(i),145.f})/.72f));
+      plug(tipPosition.x,tipPosition.y,c,pose);
     }
     for(int i=0;i<18;i++)
       if(sleeves[i]) plug(centre(i),145,bay.colors[sleeves[i]-1]);

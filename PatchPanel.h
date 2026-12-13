@@ -246,18 +246,21 @@ struct PatchPanel final : Component, private Timer {
     layer(.7f,c.brighter(.18f),1.2f,3.2f);
   }
   const Image plugs=ImageCache::getFromMemory(InstrumentArt::Plugs_png,InstrumentArt::Plugs_pngSize);
-  void plug(Graphics &g,Colour c,bool loose=false) const {
+  // A single Blender atlas. Withdrawal follows distance, independent of frame rate.
+  static int plugPose(float distance) {
+    return std::clamp(roundToInt(distance / 5.f),0,7);
+  }
+  void plug(Graphics &g,Colour c,int pose=0) const {
     int i=int(std::find(colors.begin(),colors.end(),c)-colors.begin());
     if(i>=6) return;
-    g.setColour(Colours::black.withAlpha(.35f));
-    g.fillRoundedRectangle(-9,-6,24,34,8);
-    g.setColour(Colours::black.withAlpha(.55f));
-    g.fillRoundedRectangle(-9,-6,21,30,6);
+    float lift=pose/7.f;
+    g.setColour(Colours::black.withAlpha(.3f-.14f*lift));
+    g.fillRoundedRectangle(-9+lift*3,-4+lift*4,24,36,10);
+    g.setColour(Colours::black.withAlpha(.56f-.35f*lift));
+    g.fillRoundedRectangle(-9+lift*3,-5+lift*4,21,32,9);
     g.setOpacity(1.f);
     g.setImageResamplingQuality(Graphics::highResamplingQuality);
-    // The upper 18 units of each tile contain the exposed tip.
-    const int skip=loose ? 0 : 18;
-    g.drawImage(plugs,-16,-27+skip,32,64-skip,160*i,skip*5,160,320-skip*5);
+    g.drawImage(plugs,-16,-27,32,64,128*i,256*pose,128,256);
   }
   bool colourRail = false;
   const Image socket = ImageCache::getFromMemory(InstrumentArt::Socket_png,
@@ -468,7 +471,13 @@ struct PatchPanel final : Component, private Timer {
     Graphics::ScopedSaveState save(g);
     g.addTransform(
         AffineTransform::scale(1, liftingSource ? 1.f : -1.f).translated(pointer.x, pointer.y));
-    plug(g, colors[dragSource], true);
+    int pose=7;
+    for(int i=liftingSource?0:6;i<(liftingSource?6:18);++i) {
+      auto box=jacks[i]->getBounds();
+      Point<float> centre(float(box.getCentreX()),float(box.getY()+(liftingSource?38:35)));
+      pose=std::min(pose,plugPose(pointer.getDistanceFrom(centre)));
+    }
+    plug(g, colors[dragSource], pose);
   }
   void paint(Graphics &g) override {
     g.setGradientFill(ColourGradient(Colour(0xff353b43), 0, 0,

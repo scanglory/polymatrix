@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.64.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.65.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -19,6 +19,7 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 
 ## Findings and fixes
 
+- **Plug animation, 0.65.** The two patch views share eight withdrawal angles per colour. This visual change adds no routing destinations or functional coverage.
 - **Staircase, 0.64.** The modulation triangle now samples on the step clock, including swing, keyed restart and external divisions. The rate indicator uses that same event. [Timing checks](TESTING.md#staircase-timing) measure software behavior. Waiting for the first external pulse at the bottom of the triangle and continuing an internal clock without notes are implementation choices awaiting hardware confirmation. Older Staircase patches can sound different.
 - **Internal clock and utility connections, 0.63.** All six utility rows accept Clock Out and all six row outputs at both the signal and gain inputs. Clock Out follows its own PPQN and play settings. The separate Step clock follows the pattern. Links from a utility use its previous sample, bounded to ±1. This includes audio signals, so a long chain can alter phase or clip a summed source. [Ripple](TESTING.md#utility-links-and-ripple) exercises the new path. This expands routing within an existing playing task.
 - **Panel and timing, 0.62.** Both ends of a matrix cable can move in Patch. The main panel shows arpeggiator, main and auxiliary LFO and delay activity. The delay indicator uses the base period, without audio-rate CV offsets. Fast rates display steadily. The [DSP audit](DSP-AUDIT.md) covers tied chords, recording limits and gate timing. These checks do not establish hardware equivalence.

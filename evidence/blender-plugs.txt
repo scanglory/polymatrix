@@ -1,0 +1,19 @@
+Bentriarch 0.65.0 Apple Silicon
+Blender 5.3.0 re-render of 768 x 2048 atlas matched all decoded RGBA pixels
+Eight rotary controls, arrow steps, fixed caps and 2x index travel PASS
+Panel colours, editor reopen and byte-identical patch state PASS
+Native editor expansion and 72 zero-depth defaults PASS
+48 Blender plug tiles, transparent pose boundaries and lift range PASS
+Panel bounds, shared cutoff, signed cable, tap, trigger and clock lights PASS
+Front socket mouse drag and processor light capture PASS
+Source drag, signed depth, state restore, fan-out and occupied socket protection PASS
+Cable drag, negative depth, moving hit test, settling, undo/redo, cancel and fan-in PASS
+Result: 47 tests passed, 0 tests failed
+pluginval
+Strictness level: 10
+SUCCESS
+0.64.0 to 0.65.0 factory MIDI comparison
+After Hours 808 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+Dusk 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+Glass 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+Night Shift pluck 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS

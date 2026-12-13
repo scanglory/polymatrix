@@ -1,6 +1,10 @@
-# Bentriarch Sound Lab · PM0.64 · 2026-12-12
+# Bentriarch Sound Lab · PM0.65 · 2026-12-13
 
-## Bentriarch 0.64 · Apple Silicon · Pre-beta
+## Bentriarch 0.65 · Apple Silicon · Pre-beta
+
+[Watch the plug move](build/Bentriarch-Plugs.mp4) · [Editable Blender scene](build/Bentriarch-Plugs.blend) · [Artwork](artwork/Plugs.png) · [Checks](evidence/blender-plugs.txt)
+
+Drag a plug slowly away from its socket in **Panel** or **Patch**. The barrel tips forward and the gold pin emerges. The cable bends below the sleeve. Release over a compatible socket to move the connection. The sound stays on the original route until release.
 
 [Staircase trap comparison](build/Staircase-Beat.wav) · [Solo chords](build/Staircase-Keys.wav) · [Blind test](build/Staircase-Beat-ABX.html) · [MIDI and patches](build/Bentriarch-Staircase.zip)
 
@@ -144,7 +148,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.64.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.65.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

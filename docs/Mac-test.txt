@@ -1,4 +1,4 @@
-Bentriarch 0.64.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.65.0 | Apple Silicon Mac | Pre-beta development test
 
 Staircase compares 50% and 66% swing on the same chords at 128 BPM. Open Staircase/Staircase-Beat.wav and listen for the shift at 3.75 seconds. For the synth alone use Staircase-Keys.wav. Load Straight or Swing in a fresh instance and play Staircase.mid. Steps in the Modulation menu is the Staircase waveform. Unlike previous builds, Staircase follows actual step timing including swing and waits for an external pulse when patched. The front-panel Pitch To menu selects all oscillators, 1 and 3, or 2 and 4. External clock selection disables arp tap tempo.
 

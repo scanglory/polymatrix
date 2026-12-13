@@ -611,3 +611,9 @@ The [Matriarch manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Ma
 [Staircase audio](../evidence/staircase-beat.txt) changes only swing between passes. The patch holds the same two chords at 128 BPM with the arp disabled, modulation at 3.2 Hz and the wheel floor at maximum. The filter moves in sixteenth notes. In the second pass the offbeats are delayed by 37.5 ms. The listening test compares two software settings. Hardware clock phases and optical indicator timing remain unmeasured.
 
 Run `bash qa-staircase.sh "$previous" "$plugin"` with the extracted 0.63 and 0.64 bundles after building PluginCheck and the Atlanta stems.
+
+## Plug animation
+
+Rebuild artwork from the repository root with `blender -b --factory-startup --python-exit-code 1 -P plug_art.py` (tested with Blender 5.3). Rebuild PluginCheck and the VST3. Run `build/PluginCheck_artefacts/Release/PluginCheck /path/to/Bentriarch.vst3 cable-frames` to exercise the native editor. The checker verifies the eight rows of six embedded plugs, checks for bleed at tile boundaries and captures front and detail gestures at 60 frames per second of simulated time. Frame capture speed does not measure live redraw performance.
+
+Run `build/qa/venv/bin/python test_panel_sound.py /path/to/0.64/Bentriarch.vst3 /path/to/0.65/Bentriarch.vst3` with the older bundle in its extracted package. This checks four preset renders for exact sample equality across versions.
