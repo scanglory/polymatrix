@@ -11,11 +11,14 @@ gate = "--gate" in sys.argv
 if gate:
     sys.argv.remove("--gate")
 osc = "--osc" in sys.argv
-if gate and osc:
+timing = "--timing" in sys.argv
+if timing:
+    sys.argv.remove("--timing")
+if sum((gate,osc,timing))>1:
     raise ValueError("Choose one mult demo")
 if osc:
     sys.argv.remove("--osc")
-title="Relay" if gate else "Filament" if osc else "Prism"
+title="Pendulum" if timing else "Relay" if gate else "Filament" if osc else "Prism"
 plugin = str(Path(sys.argv[1]).resolve())
 folder = Path(sys.argv[2]) if len(sys.argv)>2 else Path(plugin).parent/"Factory sounds"
 dest = root/title.lower()
@@ -35,7 +38,16 @@ def render(p, block):
 p = load_plugin(plugin)
 p.load_preset(str(original))
 sockets=[f"mult_{i}_socket_{j}" for i in (1,2) for j in range(1,5)]
-if gate:
+if timing:
+    p.parameters["aux_rate"].raw_value=((128/30-.07)/(520-.07))**.2
+    p.main_rate=2.75
+    p.clock,p.left_division,p.delay_spacing="1/4","1/8",0.
+    p.delay,p.feedback=.39,.38
+    p.route_1_input,p.route_1_amount="Aux square",1.
+    p.route_2_input,p.route_2_amount="Main LFO",.55
+    sockets=[sockets[0],"mult_1_jack_2_timing","mult_1_jack_3_timing",sockets[3],*sockets[4:]]
+    values=["Route 1","Delay sync","LFO sync","Off","Route 2","CV Cutoff 1","CV Cutoff 2","Off"]
+elif gate:
     # Eighth-note main LFO and sixteenth-note auxiliary square at 128 BPM.
     p.parameters["aux_rate"].raw_value=((128/15-.07)/(520-.07))**.2
     p.main_rate=128/30
@@ -64,7 +76,7 @@ else:
     p.route_2_input,p.route_2_amount="Osc 3",.46
     values=["Atten 1","CV Cutoff 1","CV Cutoff 2","CV Delay mix",
             "Route 1","Route 2","Audio VCF 1","Audio VCF 2"]
-plain = dest/(title+" direct.vstpreset" if osc or gate else "Glass direct.vstpreset")
+plain = dest/(title+" direct.vstpreset" if osc or gate or timing else "Glass direct.vstpreset")
 plain.write_bytes(p.preset_data)
 dry = render(p,127)
 for name,value in zip(sockets,values):
@@ -102,7 +114,7 @@ with ZipFile(root/("Bentriarch-"+title+".zip"),"w",ZIP_DEFLATED) as z:
         z.write(file,file.name)
     for tag,pair,metrics in (("Bells",bells,levels),("Beat",*compare(mixes))):
         name=title+"-"+tag
-        export(dest,name,(("Direct " if osc or gate else "Glass ")+tag,title+" "+tag),pair,metrics)
+        export(dest,name,(("Direct " if osc or gate or timing else "Glass ")+tag,title+" "+tag),pair,metrics)
         audio=root/(name+".wav")
         page=root/(name+"-ABX.html")
         sr,pcm=wavfile.read(audio)
@@ -114,7 +126,14 @@ with ZipFile(root/("Bentriarch-"+title+".zip"),"w",ZIP_DEFLATED) as z:
         print(tag,"blind player and matched PCM16 PASS",measured)
         for file in (audio,page):
             z.write(file,file.name)
-    z.writestr("Play.txt","""Relay | Bentriarch 0.72 | 128 BPM
+    z.writestr("Play.txt","""Pendulum | Bentriarch 0.74 | 128 BPM
+Play Pendulum.mid with Pendulum direct, then Pendulum in a fresh instance.
+Loading either preset replaces the sequence bank.
+After 3.75 seconds Mult 1 synchronizes the main LFO and delay to Aux square.
+Mult 2 sends the main LFO to both filter cutoffs.
+Choose CV > Mults and remove Route 1 to hear the clocks run independently.
+Both blind tests use software renders with matched loudness.
+""" if timing else """Relay | Bentriarch 0.72 | 128 BPM
 Load Relay direct in a fresh instance and play Relay.mid. Then load Relay.
 Both presets replace the sequence bank. The mults enter at 3.75 seconds.
 Mult 1 sends a key gate shaped by the auxiliary square to both triggers.

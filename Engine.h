@@ -357,14 +357,14 @@ struct Engine {
   // utility outputs before updating them so feedback is causal.
   static constexpr int firstClockRow = 4, firstSyncRow = 8;
   float logicInput(int input) const noexcept {
-    return input >= firstClockRow ? cv.output[input-firstClockRow] : external[input-1];
+    return input >= firstClockRow ? cv.timingSignal(input-firstClockRow) : external[input-1];
   }
   std::array<float, 2> tick() noexcept {
     cv.firstToClock = modSync == firstSyncRow || stepInput == firstClockRow ||
                       resetInput == firstClockRow || runInput == firstClockRow ||
                       delayClock.source == DelayClock::firstRow;
     if (delayClock.source >= DelayClock::firstRow)
-      delayClock.rowSignal = cv.output[delayClock.source - DelayClock::firstRow];
+      delayClock.rowSignal = cv.timingSignal(delayClock.source - DelayClock::firstRow);
     if (runInput) {
       float gate = logicInput(runInput);
       if (gate > .36f)
@@ -420,7 +420,7 @@ struct Engine {
                 : modSync == 3 ? arp.keyGate()
                 : modSync == 4 ? contour.stage == ADSR::idle
                 : modSync == 5 ? amp.stage == ADSR::idle
-                : modSync >= firstSyncRow ? cv.output[modSync-firstSyncRow] > .25f
+                : modSync >= firstSyncRow ? cv.timingSignal(modSync-firstSyncRow) > .25f
                                : modSync >= 6 && external[modSync - 6] > .25f;
     float noiseCV = float(seed >> 8) / 8388608.f - 1;
     // The CV tap uses the previous frame. Its matching low-pass state

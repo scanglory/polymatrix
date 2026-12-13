@@ -1,6 +1,10 @@
-# Bentriarch Sound Lab · PM0.73 · 2026-12-13
+# Bentriarch Sound Lab · PM0.74 · 2026-12-13
 
-## Bentriarch 0.73 · Apple Silicon · Pre-beta
+## Bentriarch 0.74 · Apple Silicon · Pre-beta
+
+[Pendulum trap beat](build/Pendulum-Beat.wav) · [Bells](build/Pendulum-Bells.wav) · [Blind comparison](build/Pendulum-Bells-ABX.html) · [MIDI and presets](build/Bentriarch-Pendulum.zip)
+
+At 3.75 seconds the aux square synchronizes the main LFO and delay through the first mult. The second sends the LFO to both filters. [Timing routes](docs/TESTING.md#shared-timing)
 
 [Drift trap beat](build/Drift-Beat.wav) · [Isolated chords](build/Drift-Keys.wav) · [Blind test](build/Drift-Keys-ABX.html)
 
@@ -184,7 +188,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.73.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.74.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

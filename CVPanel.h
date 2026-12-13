@@ -102,12 +102,16 @@ int linkSource(int choice) {
 // for DAW automation. A return takes precedence until Direct is restored.
 String multGateId(int i) { return "multGate" + String(i+1); }
 const StringArray multGateChoices{"Off","Filter trigger","Amp trigger"};
+String multTimingId(int i) { return "multTiming" + String(i+1); }
+const StringArray multTimingChoices{"Off","LFO sync","Arp clock","Arp reset","Arp run","Delay sync"};
 struct SourceMenu {
   ComboBox &box;
   int size, input = 0, tap = 0;
   ParameterAttachment direct, feedback;
   std::unique_ptr<ParameterAttachment> clockPatch;
   int row = 0, rowBase = 0;
+  int timing = 0, timingBase = 0;
+  std::unique_ptr<ParameterAttachment> timingPatch;
   void addLinks(State &s, int index, bool compact = false) {
     rowBase = box.getNumItems();
     box.addSectionHeading("Patch sources");
@@ -129,6 +133,13 @@ struct SourceMenu {
     clockPatch=std::make_unique<ParameterAttachment>(*s.getParameter(multGateId(index)),
         [this](float v) { row=int(v); refresh(); });
     clockPatch->sendInitialUpdate();
+    timingBase=box.getNumItems();
+    box.addSectionHeading("Timing destinations");
+    for(int i=1;i<multTimingChoices.size();++i)
+      box.addItem(multTimingChoices[i],timingBase+i);
+    timingPatch=std::make_unique<ParameterAttachment>(*s.getParameter(multTimingId(index)),
+        [this](float v) { timing=int(v); refresh(); });
+    timingPatch->sendInitialUpdate();
   }
   void addClockRows(State &s, int index) {
     rowBase = box.getNumItems();
@@ -140,7 +151,7 @@ struct SourceMenu {
     clockPatch->sendInitialUpdate();
   }
   void refresh() {
-    const int selected = row ? rowBase + row : tap ? size + tap : input + 1;
+    const int selected = timing ? timingBase + timing : row ? rowBase + row : tap ? size + tap : input + 1;
     if (box.getSelectedId() == selected) return;
     box.setSelectedId(selected, dontSendNotification);
     if (auto *parent = box.getParentComponent()) parent->repaint();
@@ -164,6 +175,12 @@ struct SourceMenu {
     box.onChange = [this] {
       if (auto *parent = box.getParentComponent()) parent->repaint();
       const int choice = box.getSelectedId();
+      if (timingPatch && choice > timingBase) {
+        timingPatch->setValueAsCompleteGesture(float(choice - timingBase));
+        return;
+      }
+      if (timingPatch && choice > 0)
+        timingPatch->setValueAsCompleteGesture(0.f);
       if (clockPatch && choice > rowBase) {
         clockPatch->setValueAsCompleteGesture(float(choice - rowBase));
         return;
@@ -282,7 +299,7 @@ struct CVPanel final : Component {
       sources.push_back(std::make_unique<SourceMenu>(box,s,multId(i),multWaveId(i),
                                                     multWaveChoices,"Oscillator destinations"));
       sources.back()->addTriggers(s,i);
-      box.setTooltip("A source on this mult replaces the selected trigger, FM or PWM input. Remove the source to restore the previous input.");
+      box.setTooltip("A source on this mult replaces the selected timing, trigger, FM or PWM input. Remove the source to restore the previous input.");
     }
     addAndMakeVisible(mirror);
     mirror.setTitle("Keyboard and pattern CV mirroring");

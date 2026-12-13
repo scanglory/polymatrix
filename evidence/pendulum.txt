@@ -1,0 +1,9 @@
+Preset recall, independent mult effects and disconnect null PASS
+Direct Bells -20.0 LUFS -8.74 dBTP
+Pendulum Bells -20.0 LUFS -9.33 dBTP
+Blind test audio SHA-256 c3cc0e00968c7202e2a311b7923ebd4616394d5f5964f82a114fca273be17de6
+Bells blind player and matched PCM16 PASS [(-20.0, -8.74), (-20.0, -9.33)]
+Direct Beat -20.02 LUFS -7.68 dBTP
+Pendulum Beat -20.0 LUFS -7.2 dBTP
+Blind test audio SHA-256 19941e3308f2e2297867d86e66fc2afcbeca125a77e047b25c57f2d9c777d6be
+Beat blind player and matched PCM16 PASS [(-20.02, -7.68), (-20.0, -7.2)]

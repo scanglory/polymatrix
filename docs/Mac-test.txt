@@ -1,4 +1,7 @@
-Bentriarch 0.73.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.74.0 | Apple Silicon Mac | Pre-beta development test
+
+Shared timing
+In CV select Aux square for Route 1 with amount 100%. Open Mults and choose Route 1, Arp clock, LFO sync and Delay sync on the first mult. Enable the arp, hold a chord and choose a synced delay division. Vary Aux rate around 4 Hz. Allow two pulses for the delay to follow. Set the source socket to Off to restore the individual inputs.
 
 Organic drift
 Open Mix and hold a chord with oscillator drift set to 4–8 cents. Toggle Organic drift to compare slow, irregular pitch changes with the original repeating movement. Leave it off for the original sound. At zero drift the switch should have no audible effect.

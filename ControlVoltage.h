@@ -96,7 +96,9 @@ struct ControlVoltage {
   static constexpr int rows = 6, audioBase = rows + targetCount - 1;
   static constexpr int waveBase = audioBase + 11;
   static constexpr int gateBase = waveBase + 8;
+  static constexpr int timingBase = gateBase + 2;
   struct Mult {
+    std::array<unsigned, 5> timing{}; // LFO sync, clock, reset, run, delay sync
     std::array<unsigned, 2> gates{}; // Each connected row contributes once.
     std::array<unsigned, 8> wave{}; // FM/PWM jack -> unique source rows
     std::array<unsigned, rows> cv{}, audio{};
@@ -105,7 +107,7 @@ struct ControlVoltage {
   void connectMults(const std::array<int, 8> &sockets) noexcept {
     mult = {};
     for (int group : {0, 4}) {
-      unsigned sources = 0, control = 0, sound = 0, wave = 0, gates = 0;
+      unsigned sources = 0, control = 0, sound = 0, wave = 0, gates = 0, timing = 0;
       for (int j = group; j < group + 4; ++j) {
         int id = sockets[j];
         if (id <= 0)
@@ -118,8 +120,14 @@ struct ControlVoltage {
           sound |= 1u << (id - audioBase);
         else if (id <= gateBase)
           wave |= 1u << (id - waveBase - 1);
-        else if (id <= gateBase + 2)
+        else if (id <= timingBase)
           gates |= 1u << (id - gateBase - 1);
+        else if (id <= timingBase + 5)
+          timing |= 1u << (id - timingBase - 1);
+      }
+      while (timing) {
+        mult.timing[std::countr_zero(timing)] |= sources;
+        timing &= timing - 1;
       }
       for (int i=0; i<2; ++i)
         if (gates & (1u<<i))
@@ -135,6 +143,19 @@ struct ControlVoltage {
           mult.audio[i] |= sound;
         }
     }
+  }
+  // Keep the direct row IDs intact. A summed input carries its source mask
+  // so changing the wiring invalidates the clock's previous period.
+  int timingSource(int index, int base, int fallback) const noexcept {
+    unsigned mask = mult.timing[index];
+    return mask ? base + rows + int(mask) : fallback;
+  }
+  float timingSignal(int offset) const noexcept {
+    if (offset < rows) return output[offset];
+    float sum = 0;
+    for (unsigned mask = unsigned(offset - rows); mask; mask &= mask - 1)
+      sum += output[std::countr_zero(mask)];
+    return sum;
   }
   unsigned audioMask(int i) const noexcept {
     return mult.audio[i] | (audio[i] ? 1u << audio[i] : 0u);

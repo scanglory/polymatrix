@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, FFmpeg,
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.73.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.74.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -719,3 +719,11 @@ Relay needs the Atlanta stems and the Factory sounds folder next to the bundle. 
 The 0.73 Apple Silicon VST3 passed 47 SDK checks and pluginval at strictness 10. The six-second replay of each of 20 factory presets from 0.72 produced identical samples. The Mix editor test checks the switch default, placement and automation in both directions. The [engine test](../drift_test.cpp) checks ten minutes of tuning motion at three rates with address and undefined behavior sanitizers. It samples the pitch offsets every 10 ms to compare timing, range, continuity and variation between oscillators.
 
 [Local recording checks](REFERENCE.md#sustained-level-movement) require private audio and run separately. [Test results](../evidence/drift-validation.txt)
+
+## Shared timing
+
+Open CV → Mults. Choose Route 1 as a source and Arp clock, LFO sync and Delay sync as destinations. Feed Route 1 from Aux square at 100%. Set a synced delay division. The arp can step from the first rising edge. Delay sync needs two pulses. Arp run is a level gate and Arp reset responds to a rising edge. Recording keeps its existing run override.
+
+The engine sums distinct rows once per destination, including across both mults. A silent source still takes priority. Removing the last source restores the selected utility or direct input. Changes to the set of source rows invalidate the clock period. The UI keeps the original host parameter ranges by appending a separate timing choice per socket. If automated simultaneously, timing takes priority over envelope triggers, oscillator inputs and the original socket choices in that order.
+
+[Regression results](../evidence/mult-timing.txt) · [Pendulum listening levels](../evidence/pendulum.txt). Run `build/qa/venv/bin/python mult_beat.py --timing "$PLUGIN"` after generating the Atlanta stems and factory bank. The listening test compares two software patches. The second changes both filter modulation and clock routing.

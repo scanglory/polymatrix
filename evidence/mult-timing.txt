@@ -1,0 +1,25 @@
+44100 Hz shared square, 4 edges, 250 ms delay, run/reset release and repatch PASS
+48000 Hz shared square, 4 edges, 250 ms delay, run/reset release and repatch PASS
+96000 Hz shared square, 4 edges, 250 ms delay, run/reset release and repatch PASS
+44100 Arp clock both mults, direct, 127/512 recall and 256 disconnect exact PASS
+44100 Arp reset both mults, direct, 127/512 recall and 256 disconnect exact PASS
+44100 Arp run both mults, direct, 127/512 recall and 256 disconnect exact PASS
+44100 Delay sync both mults, direct, 127/512 recall and 256 disconnect exact PASS
+44100 LFO sync both mults, direct, 127/512 recall and 256 disconnect exact PASS
+44100 Shared both mults, direct, 127/512 recall and 256 disconnect exact PASS
+48000 Arp clock both mults, direct, 127/512 recall and 256 disconnect exact PASS
+48000 Arp reset both mults, direct, 127/512 recall and 256 disconnect exact PASS
+48000 Arp run both mults, direct, 127/512 recall and 256 disconnect exact PASS
+48000 Delay sync both mults, direct, 127/512 recall and 256 disconnect exact PASS
+48000 LFO sync both mults, direct, 127/512 recall and 256 disconnect exact PASS
+48000 Shared both mults, direct, 127/512 recall and 256 disconnect exact PASS
+96000 Arp clock both mults, direct, 127/512 recall and 256 disconnect exact PASS
+96000 Arp reset both mults, direct, 127/512 recall and 256 disconnect exact PASS
+96000 Arp run both mults, direct, 127/512 recall and 256 disconnect exact PASS
+96000 Delay sync both mults, direct, 127/512 recall and 256 disconnect exact PASS
+96000 LFO sync both mults, direct, 127/512 recall and 256 disconnect exact PASS
+96000 Shared both mults, direct, 127/512 recall and 256 disconnect exact PASS
+Result: 47 tests passed, 0 tests failed
+pluginval strictness 10
+SUCCESS
+20 legacy presets and all six audio destinations restored
