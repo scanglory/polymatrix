@@ -102,8 +102,10 @@ StringArray sendChannels() {
 }
 const StringArray sendPanelModes{"Send off", "Send 7 bit", "Send 14 bit"};
 const StringArray readPanelModes{"Read off", "Read 7 bit", "Read 14 bit"};
+const StringArray midiClockInModes{"MIDI in - Off", "MIDI in - Clock", "MIDI in - Clock + Run"};
+const StringArray midiClockOutModes{"MIDI out - Off", "MIDI out - Clock", "MIDI out - Clock + Run"};
 struct JackPanel final : Component {
-  ComboBox sendPanel, readPanel;
+  ComboBox sendPanel, readPanel, clockIn, clockOut;
   ComboBox send;
   ToggleButton receivePC{"Receive programs"}, sendPC{"Send programs"};
   State::ButtonAttachment receiveLink, programLink;
@@ -120,6 +122,14 @@ struct JackPanel final : Component {
         notesLink(s, "sendKeys", notes), stepsLink(s, "sendPattern", steps),
         wheelsLink(s, "sendWheels", wheels),
         alwaysLink(s, "clockAlways", always), lockLink(s, "keyGrid", locked) {
+    addAndMakeVisible(clockIn);
+    addAndMakeVisible(clockOut);
+    clockIn.setTitle("MIDI clock input");
+    clockOut.setTitle("MIDI clock output");
+    clockIn.addItemList(midiClockInModes, 1);
+    clockOut.addItemList(midiClockOutModes, 1);
+    links.push_back(std::make_unique<State::ComboBoxAttachment>(s, "midiClockIn", clockIn));
+    links.push_back(std::make_unique<State::ComboBoxAttachment>(s, "midiClockOut", clockOut));
     addAndMakeVisible(sendPanel);
     addAndMakeVisible(readPanel);
     sendPanel.setTitle("Send mapped panel controls as MIDI CC");
@@ -166,12 +176,14 @@ struct JackPanel final : Component {
     notes.setBounds(522, 246, 115, 30);
     steps.setBounds(643, 246, 147, 30);
     wheels.setBounds(793, 246, 140, 30);
-    pulses.setBounds(20, 177, 195, 32);
-    always.setBounds(20, 213, 195, 30);
-    locked.setBounds(20, 246, 195, 30);
+    pulses.setBounds(20, 116, 195, 30);
+    always.setBounds(20, 147, 195, 29);
+    locked.setBounds(20, 176, 195, 29);
+    clockIn.setBounds(12, 208, 211, 30);
+    clockOut.setBounds(12, 245, 211, 30);
     for (int i = 0; i < 7; i++)
       menus[i].setBounds(20 + ((i + 1) / 2) * 235,
-                         (i ? 57 : 86) + (i && !(i % 2) ? 79 : 0), 195, i ? 31 : 35);
+                         (i ? 57 : 52) + (i && !(i % 2) ? 79 : 0), 195, i ? 31 : 30);
   }
   void paint(Graphics &g) override {
     const char *titles[] = {"MIXER", "FILTERS", "AMPLIFIERS", "STEREO DELAY"};
@@ -182,17 +194,17 @@ struct JackPanel final : Component {
       faceplate(g, {j * 235.f + 2, 0, 231, j ? 197.f : 286.f});
       g.setColour(j == 0 ? gold : j == 1 ? mint : j == 2 ? coral : violet);
       g.setFont(FontOptions(15, Font::bold));
-      g.drawText(titles[j], j * 235, j ? 5 : 13, 235, 25, Justification::centred);
+      g.drawText(titles[j], j * 235, j ? 5 : 2, 235, 25, Justification::centred);
     }
     for (int i = 0; i < 7; i++) {
       auto &m = menus[i];
       g.setColour(ink);
       g.setFont(FontOptions(15, Font::bold));
-      g.drawText(jackNames[i], m.getX(), m.getY() - (i ? 25 : 28), 195, 23,
+      g.drawText(jackNames[i], m.getX(), m.getY() - (i ? 25 : 26), 195, 23,
                  Justification::centred);
       g.setColour(ink.withAlpha(.78f));
       g.setFont(FontOptions(14));
-      g.drawText(String("Normal: ") + normals[i], m.getX(), m.getBottom() + (i ? 1 : 5),
+      g.drawText(String("Normal: ") + normals[i], m.getX(), m.getBottom() + (i ? 1 : 0),
                  195, 20, Justification::centred);
     }
     g.setColour(gold);
@@ -203,6 +215,6 @@ struct JackPanel final : Component {
     g.drawText("PANEL CC", 242, 209, 89, 30,
                Justification::centred);
     g.drawText("MIDI OUT", 245, 246, 102, 30, Justification::centred);
-    g.drawText("CLOCK OUT", 0, 151, 235, 23, Justification::centred);
+    g.drawText("CLOCK OUT", 0, 99, 235, 17, Justification::centred);
   }
 };

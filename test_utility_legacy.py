@@ -46,7 +46,13 @@ for preset in presets:
         b.tuning_table = "Table 32"
     if "panel_cc_output" in b.parameters:
         b.panel_cc_output, b.panel_cc_input = "Send 14 bit", "Read 14 bit"
+    if "midi_clock_input" in b.parameters:
+        b.midi_clock_input = "MIDI in - Clock + Run"
+        b.midi_clock_output = "MIDI out - Clock + Run"
     b.load_preset(str(preset))
+    if "midi_clock_input" in b.parameters:
+        assert b.midi_clock_input == getattr(a, "midi_clock_input", "MIDI in - Off")
+        assert b.midi_clock_output == getattr(a, "midi_clock_output", "MIDI out - Off")
     if "panel_cc_output" in b.parameters:
         assert b.panel_cc_output == getattr(a, "panel_cc_output", "Send off")
         assert b.panel_cc_input == getattr(a, "panel_cc_input", "Read off")

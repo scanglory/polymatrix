@@ -1,4 +1,6 @@
-Bentriarch 0.42.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.43.0 | Apple Silicon Mac | Pre-beta development test
+
+For MIDI timing, open I/O. MIDI in and MIDI out each offer Off, Clock or Clock + Run. Clock follows or sends 24 pulses per quarter. Clock + Run adds Start and Stop. Connect a single direction to the virtual Mac port named Bentriarch Clock followed by a short ID and In or Out. Avoid routing the output back to the input. Port IDs change on reopening an instance. These ports carry timing only. Choose Off to use internal or host tempo. An audio Step clock overrides MIDI input. Always send keeps clock pulses running when the pattern stops. Offline renders use internal or host tempo.
 
 In I/O select Send 7 bit or Send 14 bit under Panel CC on a source. On a second instance select the matching Read setting and route MIDI one way from the source. Set the receiving MIDI IN (CV page) to All or the source output channel. Play the second instrument and move Osc 2 tune or Delay time on the source. Both settings start off. Enabling a send captures the current positions silently. Turn a knob to send its next position. In 14-bit mode the host needs to deliver both parts.
 

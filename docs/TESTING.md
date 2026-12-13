@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.42.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.43.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -315,3 +315,24 @@ build/qa/venv/bin/python panel_beat.py "$plugin" --replay
 ```
 
 [Host checks](../PanelCheck.h) compare real VST3 messages and two linked instances against direct automation. [Independent reception](../test_panel_receive.py) checks all 11 knob positions on channels 1 and 16. [Fine](../panel_beat.py) records CC16 at 64 for the coarse pass and adds CC48 at 6 for the fine pass. At a ±1200-cent span the two positions round to +9 and +1 cents. Both are checked against direct parameter input and replayed from the archive. [Results](../evidence/panel-cc.txt)
+
+## Virtual MIDI clock
+
+Open I/O. Each direction offers Off, Clock and Clock + Run. The last mode adds MIDI Start and Stop. Both start Off so old projects keep their tempo source. The Matriarch manual lists Clock + Run as the default for globals 1.5 and 1.6. The Mac plugin creates a separate virtual port for each enabled direction. Look for Bentriarch Clock followed by the instance ID and In or Out. Reconnect after reopening a project. Route in one direction to avoid a feedback loop.
+
+Clock uses 24 pulses per quarter note. The PPQN menu above the MIDI controls applies to the audio Clock Out pair. Always send also applies to MIDI output. An audio Step input overrides MIDI timing and a Run gate overrides transport commands. With Clock input enabled, a pattern waits for incoming ticks. Start resets the pattern at the next tick. Clock mode alone ignores transport. Choose Off for internal or host timing. The host must keep processing audio. Offline bounce uses internal or host timing. Record a live pass to preserve external timing.
+
+Use an otherwise idle Mac with no other instances creating virtual clock ports during discovery. Run the steps below after generating the Atlanta stems with package-mac.sh. Run pluginval separately since its parameter tests can create additional ports.
+
+```sh
+check=build/PluginCheck_artefacts/Release/PluginCheck
+plugin=build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3
+"$check" "$plugin" sequence-seeds
+"$check" "$plugin" midi-clock
+"$check" "$plugin" clock-beat
+build/qa/venv/bin/python clock_beat.py
+```
+
+The host test loads Trace at 48 kHz and 240 frames. It checks six clocks per sixteenth, Stop, restart at the first note, clock-only behavior, 24 transmitted pulses over one second of rendered 60 BPM audio, offline suppression and port removal. Device lists refresh asynchronously. The second test sends 192 pulses through a Mac port at 128 BPM with Start at ticks 0 and 96 and Stop at tick 72. It checks the notes around the gap, then compares bass level and matched full mixes. A blind trial compares two Bentriarch modes. No physical reference is included.
+
+Input timing uses callback arrival times with one block of buffering. Output runs on a separate thread. System scheduling affects timing and capture files vary across runs. Tests establish message handling and note behavior. They do not establish hardware jitter, DAW latency compensation or physical cable performance.

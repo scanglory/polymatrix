@@ -1,0 +1,57 @@
+868376e749993063c14f739d7e22640f480f343d3f77f092d32d379cbc1a0b30  build/Bentriarch-0.43.0-Apple-Silicon.zip
+304dbf294135063aeab135ebacc6d21c2bb4f3de27555ccda2ad58f1813f936e  build/Bentriarch-Run.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.43.0
+SUCCESS
+MIDI clock labels, Off defaults and nine input/output state combinations PASS
+Native editor expansion and 72 zero-depth defaults PASS
+21 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+Native MIDI PC 1-12, offset 67, channel, out-of-range, recording lock and panel send PASS
+Panel UI, split 14-bit pairs by channel, reverse order, input disable PASS
+CV mirroring, all channels and MIDI 1 to 16 PASS
+Clock menu, 14 PPQN choices, external rate and return to internal PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.43.0
+Starts 1 ticks 7 stops 1
+Starts 2 ticks 16 stops 2
+Starts 2 ticks 40 stops 2
+CoreMIDI remaining ports 0
+Virtual MIDI input and output, transport restart, clock only, internal 24 PPQN, offline and port cleanup PASS
+Clock mode 1 onset frames 86 56225 73142 78758 90019 123759 146232 157458
+Clock mode 2 onset frames 92 56225 90010 146224 163143 168731
+Beat four bass RMS [np.float64(0.11454877544957086), np.float64(0.0007873750627108212)]
+Clock bass -20.0 LUFS -10.18 dBTP
+Transport bass -19.99 LUFS -9.0 dBTP
+Blind test audio SHA-256 27d9dfb2f562eca417cb0b458205000577a2a98b58342d4beb7af28048f1beac
+Clock beat -20.01 LUFS -7.16 dBTP
+Transport beat -20.01 LUFS -7.13 dBTP
+Blind test audio SHA-256 357edae14c10ed592d39b1e58bc5d87e6e4c64f8228ba87987196037973be811
+Bass PCM16 blind audio and loudness PASS [(-20.0, -10.18), (-19.99, -9.0)]
+Beat PCM16 blind audio and loudness PASS [(-20.01, -7.16), (-20.01, -7.13)]
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored
+96000 Hz 168 PPQN, division and swing combinations within one sample PASS
+96000 Hz 16 bars at 128 BPM, 4/12/24/48 PPQN, 192 triplet steps each, maximum error 1 samples PASS
+96000 Hz R pulse, gate timing, pitch order, CV division, Arp delay and mode reset PASS

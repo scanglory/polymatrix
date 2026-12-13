@@ -8,7 +8,7 @@ struct ClockOutput {
   bool continuous = false;
   bool high = false;
 
-  void tick(double rate, double quartersHz, bool playing, bool reset,
+  bool tick(double rate, double quartersHz, bool playing, bool reset,
             int input, int inputPPQN, bool edge, double stepBeats) noexcept {
     const bool change = resolution != ppqn ||
                         follower.channel != input ||
@@ -51,6 +51,7 @@ struct ClockOutput {
     high = remaining > 0;
     if (high)
       --remaining;
+    return pulse && (continuous || playing);
   }
 
 private:

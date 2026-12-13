@@ -1,3 +1,6 @@
+#include <CoreMIDI/CoreMIDI.h>
+#include <thread>
+#include <CoreFoundation/CoreFoundation.h>
 #include <iostream>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <stdexcept>
@@ -11,6 +14,7 @@ void check(bool pass, const char *label) {
 #include "PulseClockCheck.h"
 #include "ClockOutCheck.h"
 #include "MidiOutCheck.h"
+#include "MidiSyncCheck.h"
 #include "ProgramCheck.h"
 #include "TuningCheck.h"
 #include "PanelCheck.h"
@@ -123,6 +127,14 @@ int main(int argc, char **argv) try {
   if (argc == 3 && String(argv[2]) == "velocity-seeds") {
     velocitySeeds(manager, *list[0],
                   File::getCurrentWorkingDirectory().getChildFile(argv[1]));
+    return 0;
+  }
+  if (argc == 3 && String(argv[2]) == "clock-beat") {
+    midiSyncBeat(manager, *list[0]);
+    return 0;
+  }
+  if (argc == 3 && String(argv[2]) == "midi-clock") {
+    midiSyncCheck(manager, *list[0]);
     return 0;
   }
   if (argc == 3 && String(argv[2]) == "panel-cc") {

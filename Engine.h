@@ -20,7 +20,8 @@
 struct Engine {
   Arpeggiator arp;
   PulseClock pulseClock;
-  ClockOutput clockOut;
+  ClockOutput clockOut, midiOut;
+  bool followMidi = false, midiEdge = false, sendMidi = false, midiPulse = false;
   int clockPPQN = 0;
   Modulation mod;
   using CV = ControlVoltage;
@@ -302,11 +303,14 @@ struct Engine {
         runHigh = false;
       arp.enable(*this, runHigh);
     }
-    bool changed = pulseClock.select(stepInput, stepInput ? clockPPQN : 0);
+    int clockSource = stepInput ? stepInput : followMidi ? 3 : 0;
+    int resolution = stepInput ? clockPPQN : followMidi ? 24 : 0;
+    bool changed = pulseClock.select(clockSource, resolution);
     if (changed)
       clockHigh = false;
-    arp.setExternal(stepInput != 0, changed);
-    bool edge = false;
+    arp.setExternal(clockSource != 0, changed);
+    bool edge = clockSource == 3 && midiEdge;
+    midiEdge = false;
     if (stepInput) {
       float pulse = external[stepInput - 1];
       if (pulse < .18f)
@@ -332,8 +336,13 @@ struct Engine {
     double quarters = arpDivision ? arp.stepHz * arpDurations[arpDivision]
                                   : hz * .25;
     clockOut.tick(rate, quarters, arp.patternPlaying(), arp.rephased,
-                  stepInput, stepInput ? clockPPQN : 0, incomingEdge,
-                  arpDivision ? externalBeats() : .25);
+                  clockSource, resolution, incomingEdge, arpDivision ? externalBeats() : .25);
+    if (sendMidi) {
+      midiOut.ppqn = 24;
+      midiOut.continuous = clockOut.continuous;
+      midiPulse = midiOut.tick(rate, quarters, arp.patternPlaying(), arp.rephased,
+                               clockSource, resolution, incomingEdge, arpDivision ? externalBeats() : .25);
+    }
     auto &volts = cv.values;
     bool sync = modSync == 1   ? arp.sounding >= 0
                 : modSync == 2 ? arp.clockGate()

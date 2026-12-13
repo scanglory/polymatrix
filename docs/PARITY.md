@@ -1,15 +1,15 @@
-# Bentriarch vs Matriarch · 0.42.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.43.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
 | Scope | Findings | Limits |
 |---|---|---|
 | [Playing tasks](matriarch-controls.csv) | 66 available, two partial | 97.1% on this list alone. A single row covers all four oscillator levels. For example pitch bend counted before its range was adjustable. |
-| [Global settings](matriarch-globals.csv) | 39 available, one partial, one missing, 14 specific to hardware | Manual pp. 62–70. Of 41 applicable settings, two still have gaps. Some overlap with the playing tasks. |
+| [Global settings](matriarch-globals.csv) | 41 available, 14 specific to hardware | Manual pp. 62–70. Each software setting has a counterpart. Defaults, routing and timing can differ. Some overlap with playing tasks. |
 | [Patch points](matriarch-jacks.csv) | 49 inputs, 33 outputs and eight mult sockets inventoried | Multiple selections substitute for mults. Six utility rows limit simultaneous connections. Physical voltage ranges are outside the plugin. |
 | Layout | Eight primary knobs, keyboard, ten pages in the expanded editor | The hardware presents modules and local sockets together. Recreating a cable path spans several pages here. |
 | Sound | Software controls and blind comparison tools | No matched physical reference. No sonic percentage. |
-| Host | [Mac validation](../evidence/panel-cc.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
+| Host | [Mac validation](../evidence/midi-clock.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
 
 Run python3 audit_inventory.py to verify row counts and identifiers. Classifications are a manual review. Avoid adding overlapping tables together. For a broader percentage, map each distinct behavior once and verify range, default, disconnect and recall cases. Keep sound and usability evidence separate.
 
@@ -24,7 +24,8 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 - **Keyboard expression, 0.39.** [Host and audio tests](TESTING.md#keyboard-expression) cover the pitch and modulation wheel send (4.9) and four velocity choices (5.3). The curves are software approximations.
 - **Program changes, 0.40.** [Host tests](TESTING.md#sequence-program-changes) cover choosing a saved sequence via program change (1.9) and sending a program change on selection (1.10). VST3 event support varies by host.
 - **Tuning tables, 0.41.** [Tuning tests](TESTING.md#tuning-tables) cover scale selection (4.6), SysEx files, live retuning, RPN 3, project recall and glide. The instrument uses a shared tuning bank per instance. Hosts can filter live SysEx.
-- **Panel MIDI, 0.42.** [Controller tests](TESTING.md#panel-controller-messages) cover panel transmission (4.8) and opt-in reception of the 11 continuous controls. Output also covers 22 switches and selectors. Enabling a route starts silently. The mapping follows the controller ranges on pp. 74–75. The two remaining global gaps are MIDI clock input and MIDI clock output. Clock Out is a separate audio pulse stream.
+- **Panel MIDI, 0.42.** [Controller tests](TESTING.md#panel-controller-messages) cover panel transmission (4.8) and opt-in reception of the 11 continuous controls. Output also covers 22 switches and selectors. Enabling a route starts silently. The mapping follows the controller ranges on pp. 74–75. Clock Out is a separate audio pulse stream.
+- **MIDI clock, 0.43.** [Mac port tests](TESTING.md#virtual-midi-clock) cover input (1.5) and output (1.6) at 24 PPQN with Start and Stop, clock only, or Off. Both default to Off, unlike the hardware. The Mac ports bypass the VST3 MIDI event path. Host scheduling and physical MIDI timing remain unverified in FL Studio.
 - **DSP.** The plugin selects model 1 at 4× in Plugin.cpp. Filter.h solves resonance with saturation at the summing node. Interstage compression is an experimental alternative. StereoDelay.h uses a filtered fractional delay with time-dependent bandwidth. Bucket-brigade clock and compander behavior remain unverified.
 
 I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) with the [verified reference hash](REFERENCE.md), and inspected the VST3 parameters, editor, MIDI path and DSP. Page numbers refer to printed pages. Available means a player can perform the stated task. Partial means limited range, coupled controls, a workaround, or unresolved behavior. Missing includes engine-only controls, even when the command-line instrument supports them. FL Studio features earn no credit. This first inventory groups related actions and excludes physical connectors as hardware, servicing and global setup. It does not certify the complete instrument or measure how closely it sounds like a Matriarch.

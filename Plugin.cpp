@@ -288,14 +288,22 @@ State::ParameterLayout parameters() {
       ParameterID{"sendPanel", 34}, "Panel CC output", sendPanelModes, 0));
   result.add(std::make_unique<AudioParameterChoice>(
       ParameterID{"readPanel", 34}, "Panel CC input", readPanelModes, 0));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"midiClockIn", 35}, "MIDI clock input", midiClockInModes, 0));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"midiClockOut", 35}, "MIDI clock output", midiClockOutModes, 0));
   return result;
 }
+#include "MidiSync.h"
 #include "PanelCC.h"
 #include "TonePair.h"
 class Instrument final : public AudioProcessor {
 public:
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
+  MidiSync syncPorts{state};
+  double clockRate = 48000;
+  bool localRun = false;
   PanelCC panelCC{state};
   TonePair pair;
   std::atomic<float> *outputPPQN = state.getRawParameterValue("outputPPQN");
@@ -496,6 +504,8 @@ public:
     engine->candidate = 1;
     engine->factor = 4;
     engine->arp.bank = &sequences;
+    clockRate = rate;
+    syncPorts.transport = -1;
     listening = int(inputChannel->load());
     bridge.sink = nullptr;
     bridge.release(*engine);
@@ -510,6 +520,7 @@ public:
     bridge.sink = &output;
   }
   void releaseResources() override {
+    syncPorts.release();
     engine.reset();
     rack.reset();
   }
@@ -555,7 +566,7 @@ public:
         for (String id : {"linkCutoff", "filterNoiseOut", "extendAux", "cvMirror",
                           "sendChannel", "sendKeys", "sendPattern", "velocityCurve",
                           "sendWheels", "sendProgram", "tuningTable",
-                          "sendPanel", "readPanel"}) {
+                          "sendPanel", "readPanel", "midiClockIn", "midiClockOut"}) {
           if (!tree.getChildWithProperty("id", id).isValid())
             tree.appendChild(ValueTree("PARAM", {{"id", id}, {"value", 0.f}}),
                              nullptr);
@@ -827,6 +838,18 @@ public:
     if (gateInput != e.runInput)
       e.runHigh = false;
     e.runInput = gateInput;
+    if (localRun != run) {
+      localRun = run;
+      syncPorts.transport = -1;
+    }
+    syncPorts.begin(clockRate, buffer.getNumSamples(), isNonRealtime(), e.stepInput,
+                    gateInput || recording, seenState != stateGeneration.load());
+    e.followMidi = syncPorts.receive != 0;
+    if (!syncPorts.transmit && e.sendMidi)
+      e.midiOut = {};
+    e.sendMidi = syncPorts.transmit != 0;
+    if (syncPorts.transport >= 0)
+      run = syncPorts.transport != 0;
     if (gateInput)
       run = e.runHigh;
     e.mirrorMode = int(mirror->load());
@@ -884,7 +907,24 @@ public:
       while (pos < end) {
         e.external = external ? std::array<float, 2>{l[pos], r[pos]}
                               : std::array<float, 2>{};
+        int status;
+        while (syncPorts.next(pos, status)) {
+          if (status == 0xf8)
+            e.midiEdge = true;
+          else if (syncPorts.receive == 2 && !gateInput && !recording) {
+            run = status == 0xfa;
+            syncPorts.transport = int(run);
+            if (run) {
+              e.pulseClock = {};
+              e.midiOut = {};
+              e.midiEdge = false;
+              e.arp.suspended = false;
+            }
+            selectPattern();
+          }
+        }
         auto x = e.tick();
+        syncPorts.emit(pos, e.arp.patternPlaying(), e.midiPulse);
         output.position = pos;
         if (waitingProgram >= 0 && waitingProgram == e.arp.slot) {
           output.program(waitingProgram);
@@ -952,7 +992,7 @@ public:
       bridge.drain(e);
     }
     render(buffer.getNumSamples());
-    if (e.stepInput && e.clockPPQN)
+    if ((e.stepInput && e.clockPPQN) || e.followMidi)
       arpHz.store(float(e.pulseClock.hz));
     clockMs.store(clock.synced ? int(std::round(clock.base[1])) : 0);
     leftMs.store(int(std::round(clock.base[0])));
@@ -998,6 +1038,8 @@ struct Editor final : AudioProcessorEditor,
         cvPanel(s.state), fxPanel(s.state), jackPanel(s.state),
         audioPanel(s.state), arpPanel(s.state, s.sequences), modPanel(s.state),
         routing(s.state), controls(s.state, s.extended) {
+    jackPanel.clockIn.setTooltip(s.syncPorts.name + " In - 24 PPQN. Run follows Start and Stop.");
+    jackPanel.clockOut.setTooltip(s.syncPorts.name + " Out - 24 PPQN. Run sends Start and Stop.");
     setLookAndFeel(&skin);
     state.addListener(this);
     addAndMakeVisible(keys);
@@ -1136,7 +1178,8 @@ struct Editor final : AudioProcessorEditor,
       routing.update(synth.clockMs.load(), synth.unison->load() > 0,
                      synth.leftMs.load());
     if (arpPanel.isVisible()) {
-      bool following = synth.signals[1]->load() > 0 && synth.clockPPQN->load() > 0;
+      bool following = synth.signals[1]->load() > 0 ? synth.clockPPQN->load() > 0
+                                                  : jackPanel.clockIn.getSelectedId() > 1;
       if (arpPanel.following != following) {
         arpPanel.following = following;
         arpPanel.repaint();

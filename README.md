@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.42 · 2026-12-12
+# Bentriarch Sound Lab · PM0.43 · 2026-12-12
 
-## Bentriarch 0.42 · Apple Silicon · Pre-beta
+## Bentriarch 0.43 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[Run beat](build/Run-Beat.wav) · [Bass only](build/Run-Bass.wav) · [Blind beat comparison](build/Run-Beat-ABX.html) · [Underpass preset and audio](build/Bentriarch-Run.zip)
+
+**Run** plays two bars at 128 BPM twice. At 3.75 seconds the bass switches from Clock to Clock + Run. Listen for the break on beat four and the restarted bass phrase. Both passes use live MIDI timing on a Mac with the same backing. See [MIDI clock setup](docs/TESTING.md#virtual-midi-clock) and [host evidence](evidence/midi-clock.txt).
 
 [Fine beat](build/Fine-Beat.wav) · [Bells only](build/Fine-Bells.wav) · [Blind listening](build/Fine-Beat-ABX.html) · [Glass preset, controller captures and audio](build/Bentriarch-Fine.zip)
 
@@ -46,7 +50,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.42.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.43.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 
