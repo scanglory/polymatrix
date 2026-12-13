@@ -10,7 +10,7 @@ struct Modulation {
   float wheel = 0, rateHz = 5, pitchCents = 35, filterOctaves = 0, pwm = 0;
   float auxHz = .5f, auxOctaves = 0;
   int mainShape = 0, auxShape = 0;
-  float floorDepth = 0, clockHz = 8;
+  float floorDepth = 0;
   float depth() const noexcept { return std::max(wheel, floorDepth); }
   int group = 0; // all, odd, even (front-panel oscillator numbers)
   bool syncHigh = false, sampleDue = true;
@@ -22,7 +22,7 @@ struct Modulation {
     float octaves = 0, width = 0, sine = 0, triangle = 0;
   };
   Output next(float dt, float alpha, float mainCV = 0, float auxCV = 0,
-              bool sync = false, float noise = 0) noexcept {
+              bool sync = false, float noise = 0, bool sampleEdge = false) noexcept {
     if (sync && !syncHigh) {
       phase = 0;
       sampleDue = true;
@@ -49,11 +49,10 @@ struct Modulation {
     float rawTri = triangle, rawSquare = auxPhase < .5 ? 1.f : -1.f;
     if (auxShape)
       triangle = auxPhase < .5 ? 1.f : -1.f;
-    if (clockPhase >= 1) {
-      clockPhase -= 1;
+    if (sampleEdge)
       stairs = 1 - 4 * std::abs(phase - .5);
-    }
-    clockPhase += dt * clockHz;
+    fastMain = speed > 10;
+    fastAux = slow > 10;
     switch (mainShape) {
     case 1:
       sine = 1 - 2 * phase;
@@ -108,8 +107,8 @@ struct Modulation {
     return out;
   }
 
-  bool mainLight() const noexcept { return speed1 > 10 || phase < .28; }
-  bool auxLight() const noexcept { return speed2 > 10 || auxPhase < .28; }
+  bool mainLight() const noexcept { return fastMain || phase < .28; }
+  bool auxLight() const noexcept { return fastAux || auxPhase < .28; }
 private:
   void advanceRandom() {
     seed = 1664525u * seed + 1013904223u;
@@ -117,8 +116,8 @@ private:
     nextRandom = float(seed >> 8) / 8388608.f - 1;
   }
   uint32_t seed = 0x42753ab1u;
-  double clockPhase = 1;
-  float previous = .28f, nextRandom = -.63f, stairs = 0;
+  bool fastMain = false, fastAux = false;
+  float previous = .28f, nextRandom = -.63f, stairs = -1;
   bool first = true;
   double phase = 0, auxPhase = 0;
   float speed1 = 0, speed2 = 0, cut = 0, auxCut = 0, width = 0;

@@ -369,7 +369,7 @@ public:
   std::array<std::atomic<float> *,2> triggerRoutesIn{};
   std::atomic<float> *resonanceBoost = state.getRawParameterValue("resonanceBoost");
   MidiSync syncPorts{state};
-  double echoFlash = 0, idleFlash = 0;
+  double echoFlash = 0;
   double clockRate = 48000;
   bool localRun = false;
   PanelCC panelCC{state};
@@ -418,6 +418,10 @@ public:
   std::atomic<float> *wide = nullptr;
   std::atomic<float> *pattern = nullptr;
   std::atomic<int> arpNote{-1};
+  bool clockPatched() {
+    return signals[1]->load() > 0 || clockRows[1]->load() > 0 ||
+           state.getRawParameterValue("midiClockIn")->load() > 0;
+  }
   std::atomic<float> arpHz{8};
   std::array<std::atomic<float> *, 4> echo{};
   std::atomic<unsigned> panelLights{0};
@@ -588,7 +592,7 @@ public:
     engine->factor = 4;
     engine->arp.bank = &sequences;
     clockRate = rate;
-    echoFlash = idleFlash = 0;
+    echoFlash = 0;
     panelLights.store(0);
     syncPorts.transport = -1;
     listening = int(inputChannel->load());
@@ -845,9 +849,6 @@ public:
     e.arpDivision = div;
     e.arp.stepHz = div ? tempo / (60 * arpBeats[div]) : ar[4]->load();
     e.arp.gate = ar[5]->load() * .01;
-    if (!e.stepInput || !e.clockPPQN)
-      arpHz.store(float(e.arp.stepHz));
-    e.mod.clockHz = float(e.arp.stepHz);
     e.matrix.depth[1][7] =
         std::clamp(e.matrix.depth[1][7] + spacingOffset, -1.f, 1.f);
     e.matrix.depth[2][5] =
@@ -1130,17 +1131,19 @@ public:
       bridge.drain(e);
     }
     render(buffer.getNumSamples());
-    if ((e.stepInput && e.clockPPQN) || e.followMidi)
+    if (e.stepInput && !e.clockPPQN)
+      arpHz.store(e.arp.elapsed < 4 * clockRate ? float(e.arp.measured) : 0.f);
+    else if (e.stepInput || e.followMidi)
       arpHz.store(float(e.pulseClock.hz));
+    else
+      arpHz.store(float(e.arpSpeed()));
     clockMs.store(clock.synced || (clock.extended && !clock.division) ? int(std::round(clock.base[1])) : 0);
     leftMs.store(int(std::round(clock.base[0])));
     const double dt = buffer.getNumSamples() / clockRate;
     const double echoHz = 1000. / std::max(35.f, clock.base[1]);
     echoFlash = std::fmod(echoFlash + dt * echoHz, 1.);
-    idleFlash = std::fmod(idleFlash + dt * arpHz.load(), 1.);
-    const double step = e.arp.patternPlaying() ? e.arp.displayPhase() : idleFlash;
     // One coherent snapshot per block. Keep fast clocks steadily lit.
-    panelLights.store((step < .28 || arpHz.load() > 10 ? 1u : 0u)
+    panelLights.store((e.arp.rateLight() ? 1u : 0u)
                       | (e.mod.mainLight() ? 2u : 0u)
                       | (e.mod.auxLight() ? 4u : 0u)
                       | (echoFlash < .28 || echoHz > 10 ? 8u : 0u)
@@ -1371,12 +1374,7 @@ struct Editor final : AudioProcessorEditor,
       routing.update(synth.clockMs.load(), synth.unison->load() > 0,
                      synth.leftMs.load());
     if (arpPanel.isVisible()) {
-      bool following = (synth.signals[1]->load() > 0 || synth.clockRows[1]->load() > 0) ? synth.clockPPQN->load() > 0
-                                                  : jackPanel.clockIn.getSelectedId() > 1;
-      if (arpPanel.following != following) {
-        arpPanel.following = following;
-        arpPanel.repaint();
-      }
+      arpPanel.setFollowing(synth.clockPatched());
       arpPanel.update(synth.arpNote.load(), synth.arpHz.load());
     }
     repaint(890, 0, 70, 65);

@@ -1,6 +1,10 @@
-# Bentriarch Sound Lab · PM0.63 · 2026-12-12
+# Bentriarch Sound Lab · PM0.64 · 2026-12-12
 
-## Bentriarch 0.63 · Apple Silicon · Pre-beta
+## Bentriarch 0.64 · Apple Silicon · Pre-beta
+
+[Staircase trap comparison](build/Staircase-Beat.wav) · [Solo chords](build/Staircase-Keys.wav) · [Blind test](build/Staircase-Beat-ABX.html) · [MIDI and patches](build/Bentriarch-Staircase.zip)
+
+**Steps** in Modulation now follows the arpeggiator clock. Listen for the filter accents moving later between beats at 3.75 seconds. The chord timing stays fixed. [Checks](docs/TESTING.md#staircase-timing)
 
 [Ripple trap comparison](build/Ripple-Beat.wav) · [Solo keys](build/Ripple-Keys.wav) · [Blind test](build/Ripple-Beat-ABX.html) · [Presets and MIDI](build/Bentriarch-Ripple.zip)
 
@@ -140,7 +144,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.63.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.64.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

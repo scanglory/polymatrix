@@ -34,7 +34,15 @@ struct ArpPanel final : Component {
       menus[2].setSelectedId(4, sendNotificationSync);
     repaint();
   }
+  void setFollowing(bool active) {
+    if (following == active) return;
+    following = active;
+    lastTap = -1;
+    taps = 0;
+    repaint();
+  }
   void tapAt(double now) {
+    if (following) return;
     double delta = now - lastTap;
     if (lastTap < 0 || delta > 2000 || delta < 200) {
       taps = 0;

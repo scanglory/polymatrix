@@ -420,10 +420,8 @@ struct Engine {
     // was computed with that same seed, before this frame advances it.
     if (filterNoiseOut)
       noiseCV -= noiseLP;
-    if (arp.active)
-      mod.clockHz = float(hz);
     auto motion = mod.next(dt, alpha, volts[CV::mainRate], volts[CV::auxRate],
-                           sync, noiseCV);
+                           sync, noiseCV, arp.sampleEdge);
     CV::Inputs signals{1,
                        motion.sine,
                        motion.triangle,

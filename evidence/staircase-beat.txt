@@ -1,0 +1,13 @@
+First difference at sample 5627 of the first offbeat at 128 BPM
+Straight Keys -20.0 LUFS -11.72 dBTP
+Swing Keys -20.0 LUFS -11.81 dBTP
+Blind test audio SHA-256 06f8f9cf4fde6a7870aea2bf34718e0dd06c47aa21cc3dbddcd3b2212c3526a8
+Keys PCM loudness, peak, preset recall and blind player PASS [(-20.0, -11.72), (-20.0, -11.81)]
+Straight Beat -19.99 LUFS -7.01 dBTP
+Swing Beat -19.99 LUFS -7.03 dBTP
+Blind test audio SHA-256 aeabdbd1550c41e0686613928fc224ec8d7212801e9f82a213cb223099f2154a
+Beat PCM loudness, peak, preset recall and blind player PASS [(-19.99, -7.01), (-19.99, -7.03)]
+Straight packaged MIDI and 256-frame replay match PCM16 after level adjustment PASS
+Swing packaged MIDI and 256-frame replay match PCM16 after level adjustment PASS
+Keys archive player, integrated LUFS and dBTP (-20.0, -11.72) (-20.0, -11.81) PASS
+Beat archive player, integrated LUFS and dBTP (-19.99, -7.01) (-19.99, -7.03) PASS

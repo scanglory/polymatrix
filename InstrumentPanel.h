@@ -112,7 +112,10 @@ struct InstrumentPanel final : Component {
         return String(roundToInt(MixerModel::tune(float(v),sound.span(id.substring(3,4).getIntValue()-1),false,false)))+" ct";
       if (id=="resB" && !raw("link")) return String("Linked");
       if (id=="timeMs" && s.clockMs.load()>0) return String(s.clockMs.load())+" ms";
-      if (id=="arpRate" && raw("arpClock")>0) return String(s.arpHz.load(),1)+" Hz";
+      if (id=="arpRate" && (raw("arpClock")>0 || arp.following)) {
+        const auto hz=s.arpHz.load();
+        return hz>0 ? String(hz,1)+" Hz" : String("Waiting");
+      }
       if (id=="mainHz" || id=="auxRate" || id=="arpRate") return String(v,v>=100?0:2)+" Hz";
       if (id=="timeMs" || id=="offsetMs" || id=="glide") return String(roundToInt(v))+" ms";
       if (id=="spread") return String(v,1)+" ct";
@@ -207,7 +210,9 @@ struct InstrumentPanel final : Component {
     dial(1,"mainHz","RATE",170,185,80,77);
     dial(1,"pitchAmt","PITCH",144,287,52,60);
     dial(1,"cutAmt","CUTOFF",196,287,52,60);
-    dial(1,"widthAmt","PWM",170,369,70,65);
+    dial(1,"widthAmt","PWM",143,369,48,65);
+    caption(1,"PITCH TO",196,369,54);
+    menu("pitchGroup",196,391,54,{"All","1&3","2&4"});
     menu("shapeMain",170,455,98,{"Sine","Saw","Ramp","Square","Steps","Random","S & H"});
     for (int i=0;i<3;i++) {
       int x=i<2 ? 265 : 880, m=i<2 ? 2 : 6, y=i==0 ? 184 : 342;
@@ -319,7 +324,9 @@ struct InstrumentPanel final : Component {
     }
     depth.setEnabled(pending<0);
     disconnect.setEnabled(pending<0 && last[k]!=0);
-    tap->light(raw("tapBpm")>=30);
+    arp.setFollowing(s.clockPatched());
+    tap->setEnabled(!arp.following);
+    tap->light(!arp.following && raw("tapBpm")>=30);
     delayTap->light(raw("delayTapActive") && raw("division"));
     multi->light(raw("trigger")>0);
     if (bay.swinging>=0 || moving) {
@@ -331,7 +338,7 @@ struct InstrumentPanel final : Component {
       if ((mask^lastLights)&(j==3 ? 56u : 1u<<j)) repaint(leds[j]-10,303,20,20);
     lastLights=mask;
     std::array<int,10> next{sound.span(1),sound.span(2),sound.span(3),
-      int(raw("link")),int(raw("arpClock")),roundToInt(s.arpHz.load()*10),
+      int(raw("link")),arp.following ? -1 : int(raw("arpClock")),roundToInt(s.arpHz.load()*10),
       s.clockMs.load(),int(raw("echoLeft")),int(s.extended->load()),int(s.wide->load())};
     if (next!=display) {
       display=next;

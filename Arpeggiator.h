@@ -72,6 +72,10 @@ struct Arpeggiator {
   int noteAt(int i) const { return playing[i]; }
   float lastVelocity = 0, lastPitch = 0;
   int clockSamples = 0;
+  // The modulation clock continues without notes. The Step clock jack
+  // retains its separate play gate and 2 ms pulse width.
+  bool sampleEdge = false;
+  int lightSamples = 0, sinceEdge = 0;
   bool external = false, resetHigh = false, waiting = true;
   // The internal grid advances through rests and gaps between key presses.
   bool lockGrid = false, rephased = false;
@@ -207,7 +211,8 @@ struct Arpeggiator {
     resetHigh = reset;
     rephased = false;
     bool gridEdge = false;
-    if (!external && lockGrid) {
+    const bool idle = !running() || (slot >= 0 && (!bank || !bank->slots[slot].length.load()));
+    if (!external && (lockGrid || idle)) {
       if (force) {
         gridPhase = gridDuration = 1.;
         gridOdd = false;
@@ -222,6 +227,16 @@ struct Arpeggiator {
     } else {
       gridPhase = gridDuration = 1.;
       gridOdd = false;
+    }
+    // Use a single sample event, even for a pulse inside a previous gate.
+    sampleEdge = external ? edge || force
+               : lockGrid || idle ? gridEdge : force || phase >= duration - 1.e-10;
+    if (sinceEdge < int(rate)) ++sinceEdge;
+    if (lightSamples > 0) --lightSamples;
+    if (sampleEdge) {
+      // Bridge fast consecutive flashes but go dark on clock loss.
+      lightSamples = int(rate * (sinceEdge < rate * .1 ? .11 : .05));
+      sinceEdge = 0;
     }
     if (!running()) {
       clockSamples = 0;
@@ -242,8 +257,7 @@ struct Arpeggiator {
       waiting = false;
       phase = duration;
     }
-    const bool advance = external ? (edge || force)
-                         : lockGrid ? gridEdge : phase >= duration - 1.e-10;
+    const bool advance = sampleEdge;
     if (pending >= 0 && bank && slot >= 0) {
       int length = bank->slots[slot].length.load();
       int period = order == 1 && length > 1
@@ -390,6 +404,12 @@ struct Arpeggiator {
               : hz > 0                 ? hz
                                        : stepHz) /
              rate;
+    if (!external && !lockGrid) {
+      // Continue the last interval if all keys are released mid-step.
+      gridPhase = phase;
+      gridDuration = duration;
+      gridOdd = (cursor & 1) != 0;
+    }
   }
 
   // Local and MIDI voices must see the same ordering. A common pitch
@@ -416,7 +436,7 @@ struct Arpeggiator {
       depart();
   }
 
-  double displayPhase() const noexcept { return phase / duration; }
+  bool rateLight() const noexcept { return lightSamples > 0; }
 private:
   void commitStep() {
     auto &sequence = bank->slots[armed];

@@ -46,10 +46,10 @@ Delay,32-35,Set left and right time offset,Available,Spacing or separate left cl
 Delay,32-35,Toggle ping pong independently,Available,Feedback path in Flow
 Delay,32-35,Sync delay to clock divisions,Available,Six divisions with independent tap or host or Arp or external pulses
 Modulation,36-43,Set main oscillator rate,Available,Main 0.07 through 1300 Hz
-Modulation,36-43,Choose main modulation shape,Available,Six main waveforms plus sample and hold
+Modulation,36-43,Choose main modulation shape,Available,Six main waveforms plus sample and hold. Staircase samples the triangle at each step clock edge
 Modulation,36-43,Generate random and sampled modulation,Available,Smooth random and sample and hold
 Modulation,36-43,Set pitch depth,Available,Wheel-scaled pitch depth up to 200 cents
-Modulation,36-43,Select all odd or even pitch groups,Available,Mod pitch groups
+Modulation,36-43,Select all odd or even pitch groups,Available,Panel Pitch To and Mod pitch groups
 Modulation,36-43,Set filter modulation depth,Available,Wheel-scaled cutoff depth
 Modulation,36-43,Set pulse width modulation depth,Available,Wheel-scaled width depth
 Modulation,36-43,Set auxiliary rate and waveform,Available,Auxiliary triangle or square at 0.07 through 520 Hz

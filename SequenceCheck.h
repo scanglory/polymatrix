@@ -35,6 +35,27 @@ void checkSequenceEditor() {
       box.setSelectedId(1, sendNotificationSync);
     }
     std::cout << "Both envelope menus, three routes and attenuator restore PASS" << std::endl;
+    auto &clock = ui.cvPanel.signal[1];
+    for (auto id : {"signal1", "clockRow1", "midiClockIn"}) {
+      ui.front.set(id,1);
+      ui.front.refresh();
+      require(!ui.front.tap->isEnabled() && ui.arpPanel.following);
+      ui.arpPanel.tapAt(1000);
+      ui.arpPanel.tapAt(1500);
+      require(ui.front.raw("tapBpm")==0);
+      ui.front.set(id,0);
+      ui.front.refresh();
+      require(ui.front.tap->isEnabled() && !ui.arpPanel.following);
+    }
+    require(clock.getSelectedId()==1);
+    for (auto *m : ui.front.menus) {
+      if (m->getName() != "pitchGroup") continue;
+      for (int group : {2,3,1}) {
+        m->setSelectedId(group,sendNotificationSync);
+        require(ui.modPanel.menus[1].getSelectedId()==group);
+      }
+    }
+    std::cout << "External tap lockout, clock recovery and front pitch assignment PASS" << std::endl;
     auto &delay = ui.routing;
     for (int jack = 0; jack < 5; ++jack) {
       auto &box = jack == 4 ? delay.echo[1] : ui.cvPanel.signal[jack];

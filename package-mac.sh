@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-name=Bentriarch-0.63.0-Apple-Silicon
+name=Bentriarch-0.64.0-Apple-Silicon
 stage=$(mktemp -d build/package.XXXXXX)
 folder="$stage/$name"
 mkdir "$folder"
@@ -15,7 +15,7 @@ for source in artwork/Dial.png artwork/Socket.png artwork/Plugs.png Controls.h U
 done
 ditto "$source_plugin" "$plugin"
 binary="$plugin/Contents/MacOS/Bentriarch"
-[[ $(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plugin/Contents/Info.plist") == 0.63.0 ]] || { echo "Rebuild the 0.63.0 plugin before packaging" >&2; exit 1; }
+[[ $(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plugin/Contents/Info.plist") == 0.64.0 ]] || { echo "Rebuild the 0.64.0 plugin before packaging" >&2; exit 1; }
 if [[ $(lipo -archs "$binary") != arm64 ]]; then
   lipo "$binary" -thin arm64 -output "$stage/thin"
   mv "$stage/thin" "$binary"
@@ -114,6 +114,9 @@ cp build/Ring-Bells.wav build/Ring-ABX.html "$folder/"
 build/qa/venv/bin/python ripple_beat.py "$plugin" > "$stage/ripple.log"
 cp "$stage/ripple.log" evidence/ripple.txt
 unzip -q build/Bentriarch-Ripple.zip -d "$folder/Ripple"
+build/qa/venv/bin/python staircase_beat.py "$plugin" > "$stage/staircase.log"
+cp "$stage/staircase.log" evidence/staircase-beat.txt
+unzip -q build/Bentriarch-Staircase.zip -d "$folder/Staircase"
 cp docs/Mac-test.txt "$folder/Read me.txt"
 cp vendor/JUCE/LICENSE.md "$folder/JUCE-LICENSE.md"
 ditto -c -k --keepParent "$folder" "$stage/$name.zip"
@@ -121,6 +124,7 @@ ditto -x -k "$stage/$name.zip" "$stage/extract"
 testplugin="$stage/extract/$name/Bentriarch.vst3"
 codesign --verify --strict --deep "$testplugin"
 build/qa/venv/bin/python test_ripple_pack.py "$testplugin" >> evidence/ripple.txt
+build/qa/venv/bin/python test_ripple_pack.py "$testplugin" Staircase >> evidence/staircase-beat.txt
 otool -arch arm64 -l "$testplugin/Contents/MacOS/Bentriarch" | grep -A5 LC_BUILD_VERSION > evidence/mac-target.txt
 build/PluginCheck_artefacts/Release/PluginCheck "$testplugin" > evidence/package-check.txt
 cp "$stage/$name.zip" build/

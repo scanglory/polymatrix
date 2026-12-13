@@ -1,0 +1,124 @@
+44100 Hz swing, idle, keyed restart, locked grid and release PASS
+44100 Hz uneven external pulses, utility latency, reset and clock loss PASS
+44100 Hz rests, ties, ratchets and CV-driven rate lights PASS
+44100 Hz MIDI and audio 24 PPQN divided without held keys PASS
+48000 Hz swing, idle, keyed restart, locked grid and release PASS
+48000 Hz uneven external pulses, utility latency, reset and clock loss PASS
+48000 Hz rests, ties, ratchets and CV-driven rate lights PASS
+48000 Hz MIDI and audio 24 PPQN divided without held keys PASS
+96000 Hz swing, idle, keyed restart, locked grid and release PASS
+96000 Hz uneven external pulses, utility latency, reset and clock loss PASS
+96000 Hz rests, ties, ratchets and CV-driven rate lights PASS
+96000 Hz MIDI and audio 24 PPQN divided without held keys PASS
+44100 Hz 125.0 ms edge, first changed audio sample 5515 lag 2
+44100 Hz 160.0 ms edge, first changed audio sample 7060 lag 4
+44100 Hz 125 and 160 ms edge responses, silent clock hold, Sine null, block recall PASS
+48000 Hz 125.0 ms edge, first changed audio sample 6004 lag 4
+48000 Hz 160.0 ms edge, first changed audio sample 7684 lag 4
+48000 Hz 125 and 160 ms edge responses, silent clock hold, Sine null, block recall PASS
+96000 Hz 125.0 ms edge, first changed audio sample 12004 lag 4
+96000 Hz 160.0 ms edge, first changed audio sample 15364 lag 4
+96000 Hz 125 and 160 ms edge responses, silent clock hold, Sine null, block recall PASS
+44100 Hz arpeggio [220, 330, 440] reset, run, 127/512 recall, utility delay ms [124.99 250.  ] tap restore ms [200. 400.] and audible LFO reset PASS
+48000 Hz arpeggio [220, 330, 440] reset, run, 127/512 recall, utility delay ms [125. 250.] tap restore ms [200. 400.] and audible LFO reset PASS
+96000 Hz arpeggio [220, 330, 440] reset, run, 127/512 recall, utility delay ms [125.   250.01] tap restore ms [200. 400.] and audible LFO reset PASS
+Wheel with pitch off, dry null and independent cutoff modulation PASS
+Eight rotary controls, arrow steps, fixed caps and 2x index travel PASS
+Panel colours, editor reopen and byte-identical patch state PASS
+Native editor expansion and 72 zero-depth defaults PASS
+Panel bounds, shared cutoff, signed cable, tap, trigger and clock lights PASS
+Source drag, signed depth, state restore, fan-out and occupied socket protection PASS
+Cable drag, negative depth, moving hit test, settling, undo/redo, cancel and fan-in PASS
+21 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+Front and CV attenuator menus, both directions, all sources PASS
+Both envelope menus, three routes and attenuator restore PASS
+External tap lockout, clock recovery and front pitch assignment PASS
+Utility clock menus, 30 routes, direct restore and tap priority PASS
+Clocked delay circuit menu and legacy selection PASS
+Three-tap delay, inconsistent interval, retap, division and Arp isolation PASS
+Wave bus toggle and 48 FM/PWM utility selections PASS
+Mixer limit and knee selection and host automation PASS
+Asymmetric mixer taper visibility and host value PASS
+Native MIDI PC 1-12, offset 67, channel, out-of-range, recording lock and panel send PASS
+Panel UI, split 14-bit pairs by channel, reverse order, input disable PASS
+Two mults, eight sockets, 35 choices and page return PASS
+CV mirroring, all channels and MIDI 1 to 16 PASS
+Clock menu, 14 PPQN choices, external rate and return to internal PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.64.0
+44100 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+48000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+96000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+44100 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+48000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+96000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+Starts 1 ticks 7 stops 1
+Starts 2 ticks 16 stops 2
+Starts 2 ticks 40 stops 2
+CoreMIDI remaining ports 0
+Virtual MIDI input and output, transport restart, clock only, internal 24 PPQN, offline and port cleanup PASS
+44100 Hz 0.11.0 state to 0.64.0 sample-identical PASS
+48000 Hz 0.11.0 state to 0.64.0 sample-identical PASS
+96000 Hz 0.11.0 state to 0.64.0 sample-identical PASS
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored
+44100 Hz pulse steps, held reset, run gate hysteresis, step pitch and velocity, S/H, simultaneous aux shapes, free and synced speed PASS
+48000 Hz pulse steps, held reset, run gate hysteresis, step pitch and velocity, S/H, simultaneous aux shapes, free and synced speed PASS
+96000 Hz pulse steps, held reset, run gate hysteresis, step pitch and velocity, S/H, simultaneous aux shapes, free and synced speed PASS
+Recording limits and 66 tied chord changes PASS
+72 clock, sample rate and ratchet combinations PASS
+Internal restart, resume, transpose, panic, cancel, replace and 3 cycle modes PASS
+External restart, resume, transpose, panic, cancel, replace and 3 cycle modes PASS
+Random duplicate pitches, reordered chords, MIDI 127 and 256 identical steps PASS
+44100 Hz both triggers on all six rows, threshold, keyboard restore and routed self loops PASS
+48000 Hz both triggers on all six rows, threshold, keyboard restore and routed self loops PASS
+96000 Hz both triggers on all six rows, threshold, keyboard restore and routed self loops PASS
+44100 Hz 210 external conversions, clock loss and 70 internal rate cases PASS
+44100 Hz swing vs straight master pulses, immediate and grid starts, gated stop PASS
+48000 Hz 210 external conversions, clock loss and 70 internal rate cases PASS
+48000 Hz swing vs straight master pulses, immediate and grid starts, gated stop PASS
+96000 Hz 210 external conversions, clock loss and 70 internal rate cases PASS
+96000 Hz swing vs straight master pulses, immediate and grid starts, gated stop PASS
+44100 Hz all clock rates, four-stage chain, reverse links, stopped tails, silent patch and normal restore PASS
+48000 Hz all clock rates, four-stage chain, reverse links, stopped tails, silent patch and normal restore PASS
+96000 Hz all clock rates, four-stage chain, reverse links, stopped tails, silent patch and normal restore PASS
+Self and mutual feedback remain bounded for 48000 samples PASS
+44100 Hz 168 PPQN, division and swing combinations within one sample PASS
+44100 Hz 16 bars at 128 BPM, 4/12/24/48 PPQN, 192 triplet steps each, maximum error 1.5 samples PASS
+44100 Hz R pulse, gate timing, pitch order, CV division, Arp delay and mode reset PASS
+48000 Hz 168 PPQN, division and swing combinations within one sample PASS
+48000 Hz 16 bars at 128 BPM, 4/12/24/48 PPQN, 192 triplet steps each, maximum error 1 samples PASS
+48000 Hz R pulse, gate timing, pitch order, CV division, Arp delay and mode reset PASS
+96000 Hz 168 PPQN, division and swing combinations within one sample PASS
+96000 Hz 16 bars at 128 BPM, 4/12/24/48 PPQN, 192 triplet steps each, maximum error 1 samples PASS
+96000 Hz R pulse, gate timing, pitch order, CV division, Arp delay and mode reset PASS
+Leading rest, chord transpose, overlap ownership, ties, ratchets, CV, panic and live mode changes PASS
+120000 frames of randomized live keys, mode changes, external edges, resets and panic PASS
+44100 Hz square polarities, 520 knob / 620 CV, noise tap and sample-hold PASS
+48000 Hz square polarities, 520 knob / 620 CV, noise tap and sample-hold PASS
+96000 Hz square polarities, 520 knob / 620 CV, noise tap and sample-hold PASS
+Steinberg VST3 validation
+Result: 47 tests passed, 0 tests failed
+pluginval level 10
+SUCCESS

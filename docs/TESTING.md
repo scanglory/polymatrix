@@ -599,3 +599,15 @@ A link takes precedence over a return, which takes precedence over the direct in
 The engine samples Clock Out in the current frame. Each utility connection reads the preceding frame of the source row and limits it to ±1. The extra sample per link makes cycles deterministic. Connecting Atten 1 anywhere on a row breaks the normal to Atten 2, including at zero gain. Removing that connection restores the normal if no other output is patched. This design does not model electrical loading.
 
 Run `bash qa-utility-links.sh "$previous" "$plugin"` with the extracted 0.62 VST3 and current VST3 after building PluginCheck and generating the Atlanta stems. The [results](../evidence/utility-links.txt) cover engine pulses, routing, native controls, clock buses, preset compatibility and host playback. [Ripple measurements](../evidence/ripple.txt) use the same MIDI and accompaniment with two amp trigger settings. The keyboard holds the first pass. Clock Out through Atten 1 and Route 1 retriggers the second pass while a key is held. The blind tests distinguish two software patches only.
+
+## Staircase timing
+
+The [Matriarch manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) describes the stepped triangle on page 36. The main modulation rate sets the triangle frequency. The arp clock samples it. The previous independent timer sampled at frame 5513 in the 44.1 kHz swing test. The correct first offbeat for the test's 62.5% split of a quarter-second pair is frame 6891.
+
+[Engine checks](../staircase_test.cpp) compare individual clock events and sampled triangle values against integer timing references. The internal clock keeps going with no held notes. External audio and MIDI clocks wait for pulses, including after clock loss. A utility clock link adds one sample. A separate Sync input can still reset the modulation wave. Ratchets add note attacks within a step without advancing Staircase. The separate Step clock gate output is still play-gated.
+
+[Host checks](../test_staircase_host.py) compare straight and swung filter modulation with the same instrument waiting for an external clock. Before the first offbeat the audio must match exactly. The test allows up to 0.1 ms for smoothing and filtering to produce the first different floating-point sample. This measures a signal difference, not perceptual latency. [Evidence](../evidence/staircase.txt)
+
+[Staircase audio](../evidence/staircase-beat.txt) changes only swing between passes. The patch holds the same two chords at 128 BPM with the arp disabled, modulation at 3.2 Hz and the wheel floor at maximum. The filter moves in sixteenth notes. In the second pass the offbeats are delayed by 37.5 ms. The listening test compares two software settings. Hardware clock phases and optical indicator timing remain unmeasured.
+
+Run `bash qa-staircase.sh "$previous" "$plugin"` with the extracted 0.63 and 0.64 bundles after building PluginCheck and the Atlanta stems.
