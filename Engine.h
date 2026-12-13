@@ -69,6 +69,8 @@ struct Engine {
   std::array<float, 2> vcfTap{};
   float mixTap = 0;
   bool asymmetric = false;
+  float mixerTaper = 3.f, noisePower = 3.f;
+  std::array<MixerModel::Channel, 5> mixerLevels{};
   float pitchVariance = 0, noiseHighPass = 0, instrumentLevel = 0;
   std::array<float, 128> tuning{}, soundingTuning{}, noteVariation{};
   std::uint32_t tuningSeed = 0x54ea75d1u;
@@ -551,7 +553,7 @@ struct Engine {
         --gateTail[i];
       smooth(level[i], audible ? gain[i] * scale : 0.f);
       smooth(taperedLevel[i],
-             audible ? MixerModel::taper(gain[i]) * scale : 0.f);
+             audible ? mixerLevels[i].gain(gain[i], mixerTaper) * scale : 0.f);
       smooth(fmAmount[i], fmHz[i]);
       smooth(widthAmount[i], pulseDepth[i]);
     }
@@ -589,7 +591,11 @@ struct Engine {
     float ext =
         .5f * (external[0] + external[1]) * smooth(extGain, instrumentLevel);
     float noiseSample = noiseLevel * noiseInput + ext;
-    float coloredInput = MixerModel::taper(noiseLevel) * noiseInput + ext;
+    // Noise already smooths its level before tapering. Slew the power too.
+    smooth(noisePower, mixerTaper);
+    if (std::abs(noisePower - mixerTaper) < .00005f)
+      noisePower = mixerTaper;
+    float coloredInput = mixerLevels[4].gain(noiseLevel, noisePower) * noiseInput + ext;
     const float inputGain =
         0.34f * smooth(pre, drive) * std::exp2(3 * patch[5]);
     float bias = smooth(widthBlend, offsetPulses ? 1.f : 0.f);

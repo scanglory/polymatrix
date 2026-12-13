@@ -4,10 +4,10 @@
 // Capture actual VST3 output buses. The second triangle is deliberately
 // detuned from a pure fifth to exercise different phase relationships.
 inline void mixerTapCheck(AudioPluginFormatManager &manager,
-                          const PluginDescription &desc) {
+                          const PluginDescription &desc, bool early = false) {
   for (int rate : {48000, 96000}) {
     auto folder = File::getCurrentWorkingDirectory().getChildFile(
-        "build/mixer-taps/" + String(rate));
+        (early ? "build/early-taps/" : "build/mixer-taps/") + String(rate));
     check(folder.createDirectory().wasOk(), "mixer tap directory");
     const char *names[]{"Fit", "Check", "Pair", "Cross", "Between"};
     for (int pass = 0; pass < 5; ++pass) {
@@ -40,6 +40,7 @@ inline void mixerTapCheck(AudioPluginFormatManager &manager,
         set("Amp sustain", 1);
         set("Detune", 0);
         set("Mixer curve", 1);
+        if (early) set("Mixer taper", .04f); // 1 + 3 * .04 = 1.12
         set("Osc 1 level", (mark - 7) / 10.f);
         set("Osc 2 level", pass == 2 ? k / 5.f : pass == 3 ? (6-k) / 5.f : 0.f);
         set("Osc 2 tune", (1200.f + 738.f) / 2400.f);

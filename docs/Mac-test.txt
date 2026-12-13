@@ -1,4 +1,6 @@
-Bentriarch 0.48.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.49.0 | Apple Silicon Mac | Pre-beta development test
+
+In Mix, select Asymmetric to reveal Taper. Start at low monitoring volume. At Drive 1.00, lower Taper from 3.00 to 1.12. Turn one oscillator up through 40 to 60 percent. The knee readout estimates where one unit-peak input starts to saturate on its negative half-cycle. Other inputs and modulation can move that point. Double-click Taper for 3.00. The earlier onset is a software approximation.
 
 Initial saw starts in Four notes with Reset allocation. Start a chord one key at a time. Listen for oscillator 1 first, then 2, 3 and 4. A fifth note replaces the oldest. Release the fifth while holding the original chord. Select Reset + recall in Flow to hear the displaced note return. Stack all restores the earlier initial sound. Existing factory sounds keep their original settings.
 

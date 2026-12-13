@@ -8,11 +8,21 @@
 
 The [Matriarch manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) describes the mixer and level dependence on pp. 17–20, the wider frequency control when synchronized on pp. 14–15 and global settings on pp. 62–63.
 
-- **Symmetric** preserves the original linear channel levels and tanh curve. **Asymmetric** uses a cubic taper on the four oscillator and noise levels before applying gain CV. It sums those signals before saturation. The Mix graph shows the static bus transfer at the displayed Drive setting. Channel levels and modulation act separately.
+- **Symmetric** preserves the original linear channel levels and tanh curve. **Asymmetric** defaults to a cubic taper on the four oscillator and noise levels before applying gain CV. It sums those signals before saturation. The Mix graph shows the static bus transfer at the displayed Drive setting. Channel levels and modulation act separately.
 - **Instrument** sums the host input to mono at half the sum of left and right. It adds this signal to the mixer without consuming an oscillator channel. At zero, earlier routing is preserved. Bringing up both Instrument and a replacement input can double the same signal.
 - **Noise HP** removes low frequencies from the internal noise before the mixer. Off preserves the original signal. The filter is a one-pole design with an estimated upper limit of 12 kHz. Replacing the Noise input bypasses it.
 - **Variance** chooses a pitch offset at each note onset. Oscillators playing that note share its offset. A restored key retains its original offset. The generator starts from a fixed seed when the processor is prepared. Values above zero affect new notes. **Drift** adds slow independent pitch movement to each oscillator, in addition to any Ember drift.
 - **Tune span** scales oscillators 2–4 over 0–24 semitones either side of unison. At zero, the tuning knobs are disabled unless sync expansion applies. Set it to 7 st for the documented hardware default. The plugin retains 12 st by default to preserve old projects. **Expand synced range** applies 24 st to active followers only. This endpoint is a design choice. The Sound panel displays effective cents. Host automation retains its original nominal ±1200 cent scale.
+
+## Adjust the level taper
+
+Choose **Mix → Asymmetric**. Taper sets the exponent applied to each of the four oscillator levels and Noise before gain modulation. At 1.00 the levels move linearly. At 4.00 most of the gain is near the top. Double-click for the previous 3.00 setting. The Instrument input bypasses the taper. The graph shows the shared bus curve, which stays fixed as taper changes.
+
+The knee readout estimates when a single unit-peak source reaches the negative knee with no modulation. The onset fraction is (0.36 / Drive) raised to the reciprocal of Taper. At unity Drive this gives 71.1% at 3.00 and 40.2% at 1.12. A sum of signals can saturate sooner. The clock position is approximate. The manual gives a qualitative description and no measured exponent.
+
+Use the power_exponent from an independently checked taper fit as a candidate if it falls within 1.00–4.00. Round to two decimals and check the errors on intermediate and paired takes before using it. Pass the candidate to mixer_abx.py with --model Asymmetric --taper 1.12 and a held-out recording at a partial level. At full level all taper values give the same gain.
+
+[Software results](../evidence/taper.txt) measure the 1.12 setting from 24 recordings at each of two sample rates. The largest error in predicting held-out two-input waveforms was 0.121% of the measured RMS. This tests agreement within the software model. Physical saturation limits and channel differences remain unknown.
 
 ## Model and uncertainty
 

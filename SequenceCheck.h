@@ -28,6 +28,15 @@ void checkSequenceEditor() {
       require(source.waveRowsIn[j]->load()==0);
     }
     std::cout<<"Wave bus toggle and 48 FM/PWM utility selections PASS"<<std::endl;
+    require(!ui.mixer.taper.isVisible() && source.mixerTaper->load() == 3.f);
+    ui.mixer.model.setSelectedId(2, sendNotificationSync);
+    require(ui.mixer.taper.isVisible());
+    ui.mixer.taper.setValue(1.12, sendNotificationSync);
+    require(std::abs(source.mixerTaper->load()-1.12f)<.0001f);
+    ui.mixer.taper.setValue(3, sendNotificationSync);
+    ui.mixer.model.setSelectedId(1, sendNotificationSync);
+    require(!ui.mixer.taper.isVisible());
+    std::cout << "Asymmetric mixer taper visibility and host value PASS" << std::endl;
     require(!ui.mixer.coupling.getToggleState());
     for (bool on : {true, false}) {
       ui.mixer.coupling.setToggleState(on, sendNotificationSync);

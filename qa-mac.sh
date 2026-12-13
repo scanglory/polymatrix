@@ -121,6 +121,9 @@ clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined return
 clang++ -std=c++20 -O3 -Wall -Wextra -Werror return_switch_test.cpp -o "$scratch/return_switch_test"
 "$scratch/return_switch_test" | tee evidence/returns-switch.txt
 "$python" test_return_live.py "$plugin" | tee evidence/returns-live.txt
+"$python" test_taper_host.py "$plugin" | tee "$scratch/taper-host.log"
 "$python" test_mixer_abx.py "$plugin" | tee evidence/mixer-abx.txt
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined taper_test.cpp -o "$scratch/taper-test"
+"$scratch/taper-test" | tee "$scratch/taper-bench.log"
 bash qa-mixer-taps.sh "$plugin"
 bash qa-independent.sh "$plugin"

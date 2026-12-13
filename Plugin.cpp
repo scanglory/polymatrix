@@ -304,6 +304,9 @@ State::ParameterLayout parameters() {
         (j%2 ? " PWM utility" : " FM utility"), waveRows, 0));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"resonanceBoost", 39}, "Resonance boost", false));
+  result.add(std::make_unique<AudioParameterFloat>(
+      ParameterID{"mixerTaper", 40}, "Mixer taper",
+      NormalisableRange<float>(1.f, 4.f, .01f), 3.f));
   return result;
 }
 #include "MidiSync.h"
@@ -314,6 +317,7 @@ public:
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
   std::atomic<float> *releaseChord = state.getRawParameterValue("releaseChord");
+  std::atomic<float> *mixerTaper = state.getRawParameterValue("mixerTaper");
   std::atomic<float> *mixerDC = state.getRawParameterValue("mixerDC");
   std::atomic<float> *freeWaves = state.getRawParameterValue("freeWaves");
   std::array<std::atomic<float> *,8> waveRowsIn{};
@@ -812,6 +816,7 @@ public:
     e.drift += mix[1]->load();
     e.noiseHighPass = mix[3]->load();
     e.instrumentLevel = mix[4]->load();
+    e.mixerTaper = mixerTaper->load();
     e.asymmetric = mix[5]->load() > .5f;
     for (int i = 0; i < 4; ++i) {
       auto &route = audioRoute[i];

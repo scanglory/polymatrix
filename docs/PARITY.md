@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.48.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.49.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -9,7 +9,7 @@
 | [Patch points](matriarch-jacks.csv) | 49 inputs, 33 outputs and eight mult sockets inventoried | Multiple selections substitute for mults. Six utility rows limit simultaneous connections. Physical voltage ranges are outside the plugin. |
 | Layout | Eight primary knobs, keyboard, ten pages in the expanded editor | The hardware presents modules and local sockets together. Recreating a cable path spans several pages here. |
 | Sound | Software controls and blind comparison tools | No matched physical reference. No sonic percentage. |
-| Host | [Mac validation](../evidence/rotation.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
+| Host | [Mac validation](../evidence/taper.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
 
 Run python3 audit_inventory.py to verify row counts and identifiers. Classifications are a manual review. Avoid adding overlapping tables together. For a broader percentage, map each distinct behavior once and verify range, default, disconnect and recall cases. Keep sound and usability evidence separate.
 
@@ -31,6 +31,7 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 - **Oscillator patching, 0.46.** [Host tests](TESTING.md#oscillator-wave-outputs-and-utility-modulation) verify optional continuous Wave Out pairs, utility routing to all four linear FM and PWM inputs, and the first attenuator's normal connection. The manual describes these jacks on pp. 16–17 and pre-mixer gates on p. 50. Host buses use digital levels and require the DAW to keep processing. These routes extend existing tasks.
 - **Filter self-oscillation, 0.47.** The previous task counted only low-pass oscillation. [Tests](TESTING.md#filter-self-oscillation) now cover the high pass in both parallel and series and both low passes in stereo. The boost threshold and startup time need physical measurements. This improves an existing task without changing the count.
 - **Initial voice allocation, 0.48.** The initial VST3 patch now follows Round-Robin On with Reset (manual pp. 51 and 68). The 20 other factory sounds retain Stack all. [Isolated oscillator tests](TESTING.md#initial-voice-allocation) check which voices enter, release and stay silent. Repeating the active mode leaves the current assignment intact. The order of complex steals and exact drone startup still need hardware comparison.
+- **Mixer taper, 0.49.** The manual describes gentle distortion above 11 o’clock on p. 18. [Adjustable taper](MIXER.md#adjust-the-level-taper) brings onset near 40% for one unit-peak input at unity Drive with a 1.12 exponent. The mapping assumes a 7 to 5 o’clock sweep. The calibration tests use software audio. The mixer remains partial.
 - **DSP.** The plugin selects model 1 at 4× in Plugin.cpp. Filter.h solves resonance with saturation at the summing node. Interstage compression is an experimental alternative. StereoDelay.h uses a filtered fractional delay with time-dependent bandwidth. Bucket-brigade clock and compander behavior remain unverified.
 
 I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) with the [verified reference hash](REFERENCE.md), and inspected the VST3 parameters, editor, MIDI path and DSP. Page numbers refer to printed pages. Available means a player can perform the stated task. Partial means limited range, coupled controls, a workaround, or unresolved behavior. Missing includes engine-only controls, even when the command-line instrument supports them. FL Studio features earn no credit. This first inventory groups related actions and excludes physical connectors as hardware, servicing and global setup. It does not certify the complete instrument or measure how closely it sounds like a Matriarch.

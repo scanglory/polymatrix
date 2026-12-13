@@ -7,6 +7,8 @@ python=build/qa/venv/bin/python
 mkdir -p build/mixer-taps evidence
 cmake --build build --config Release --target PluginCheck -j 6 >build/mixer-taps/compile.log 2>&1
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" mixer-taps | tee build/mixer-taps/host.log
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" early-taps | tee build/mixer-taps/early.log
+"$python" test_taper_taps.py | tee build/mixer-taps/early-results.log
 "$python" prepare_mixer_taps.py
 "$python" test_mixer_capture.py >build/mixer-taps/capture.log
 "$python" test_fit_mixer.py >build/mixer-taps/fit.log

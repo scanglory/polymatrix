@@ -15,6 +15,23 @@ struct MixerModel {
         input);
   }
   static float taper(float x) noexcept { return x * x * x; }
+  // A single unit-peak input first reaches the negative knee at this level.
+  static float onset(float drive, float exponent) noexcept {
+    return std::pow((.40f * .72f) / (.8f * drive), 1.f / exponent);
+  }
+  struct Channel {
+    float previous = -1, power = -1, result = 0;
+    float gain(float x, float exponent) noexcept {
+      if (exponent == 3.f)
+        return taper(x);
+      if (x != previous || power != exponent) {
+        previous = x;
+        power = exponent;
+        result = std::pow(x, exponent);
+      }
+      return result;
+    }
+  };
   static float bus(float sum, float drive) noexcept {
     return shape(.8f * sum * drive);
   }

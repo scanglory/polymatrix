@@ -51,6 +51,8 @@ for preset in presets:
         b.midi_clock_output = "MIDI out - Clock + Run"
     if "release_chord" in b.parameters:
         b.release_chord = True
+    if "mixer_taper" in b.parameters:
+        b.mixer_taper = 1.12
     if "mixer_dc_coupling" in b.parameters:
         b.mixer_dc_coupling = True
     if "free_wave_outputs" in b.parameters:
@@ -61,6 +63,8 @@ for preset in presets:
     if "resonance_boost" in b.parameters:
         b.resonance_boost = True
     b.load_preset(str(preset))
+    if "mixer_taper" in b.parameters:
+        assert b.mixer_taper == getattr(a, "mixer_taper", 3.)
     if "resonance_boost" in b.parameters:
         assert b.resonance_boost == getattr(a,"resonance_boost",False)
     if "free_wave_outputs" in b.parameters:
