@@ -256,6 +256,10 @@ State::ParameterLayout parameters() {
       ParameterID{"queueChanges", 27}, "Queue sequence changes", false));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"avoidRepeats", 27}, "Avoid random repeats", false));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"cvMirror", 28}, "CV mirroring", mirrorChoices, Engine::separateCV));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"inputChannel", 28}, "MIDI input channel", midiChannels(), 0));
   return result;
 }
 #include "TonePair.h"
@@ -264,6 +268,9 @@ public:
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
   TonePair pair;
+  std::atomic<float> *mirror = state.getRawParameterValue("cvMirror");
+  std::atomic<float> *inputChannel = state.getRawParameterValue("inputChannel");
+  int listening = 0;
   std::atomic<float> *resumeKeys = state.getRawParameterValue("resumeKeys");
   std::atomic<float> *queueChanges = state.getRawParameterValue("queueChanges");
   std::atomic<float> *avoidRepeats = state.getRawParameterValue("avoidRepeats");
@@ -422,6 +429,7 @@ public:
     engine->candidate = 1;
     engine->factor = 4;
     engine->arp.bank = &sequences;
+    listening = int(inputChannel->load());
     bridge.release(*engine);
   }
   void releaseResources() override {
@@ -452,7 +460,8 @@ public:
         auto other = tree.getChildWithName("Comparison");
         // Previous projects keep independent cutoff jacks (through 0.32),
         // raw noise taps and the original auxiliary CV limit (through 0.33).
-        for (String id : {"linkCutoff", "filterNoiseOut", "extendAux"}) {
+        // Through 0.35 keyboard CV followed the engine's sounding notes.
+        for (String id : {"linkCutoff", "filterNoiseOut", "extendAux", "cvMirror"}) {
           if (!tree.getChildWithProperty("id", id).isValid())
             tree.appendChild(ValueTree("PARAM", {{"id", id}, {"value", 0.f}}),
                              nullptr);
@@ -698,6 +707,15 @@ public:
     e.runInput = gateInput;
     if (gateInput)
       run = e.runHigh;
+    e.mirrorMode = int(mirror->load());
+    int channel = int(inputChannel->load());
+    if (listening != channel) {
+      // A note-off on the old channel will no longer arrive. Release key
+      // ownership without a panic that would suspend independent patterns.
+      bridge.releaseKeys(e);
+      e.bendCents = e.mod.wheel = 0;
+      listening = channel;
+    }
     bridge.setHold(e, ar[6]->load() > .5f && !recording,
                    run != e.arp.active || recording);
     e.arp.resumeKeys = resumeKeys->load() > .5f;
@@ -741,6 +759,8 @@ public:
     for (auto event : midi) {
       if (event.numBytes != 3 &&
           !(event.numBytes == 2 && (event.data[0] & 240) == 208))
+        continue;
+      if (listening && (event.data[0] & 15) + 1 != listening)
         continue;
       auto type = event.data[0] & 240;
       int key = event.data[1];

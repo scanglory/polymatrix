@@ -1,0 +1,55 @@
+2f7ae02827cb484acaaf324d2796f661155216c45e53b78aed5391a45ef5fd26  build/Bentriarch-0.36.0-Apple-Silicon.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.36.0
+SUCCESS
+CV mirroring, all channels and MIDI 1 to 16 PASS
+44100 Hz channels 1-16, note and bend isolation, recalled selection and sustained channel switch PASS
+48000 Hz channels 1-16, note and bend isolation, recalled selection and sustained channel switch PASS
+96000 Hz channels 1-16, note and bend isolation, recalled selection and sustained channel switch PASS
+Independent sequence uninterrupted by live MIDI channel switch PASS
+44100 Hz CV pitch, velocity and gate, 4 modes, empty slot, external wait, ties, rests, CV only, release and arp PASS
+48000 Hz CV pitch, velocity and gate, 4 modes, empty slot, external wait, ties, rests, CV only, release and arp PASS
+96000 Hz CV pitch, velocity and gate, 4 modes, empty slot, external wait, ties, rests, CV only, release and arp PASS
+44100 Hz mirrored pitch, gate and velocity equal direct routing, inverse isolated, 127/512 and state PASS
+48000 Hz mirrored pitch, gate and velocity equal direct routing, inverse isolated, 127/512 and state PASS
+96000 Hz mirrored pitch, gate and velocity equal direct routing, inverse isolated, 127/512 and state PASS
+44100 Mono 18 overlap, pedal and release renders PASS
+44100 Duo 18 overlap, pedal and release renders PASS
+44100 Four notes 18 overlap, pedal and release renders PASS
+44100 Arp 18 overlap, pedal and release renders PASS
+44100 Hz fifth-note steal, duplicate-key recall and final release PASS
+48000 Mono 18 overlap, pedal and release renders PASS
+48000 Duo 18 overlap, pedal and release renders PASS
+48000 Four notes 18 overlap, pedal and release renders PASS
+48000 Arp 18 overlap, pedal and release renders PASS
+48000 Hz fifth-note steal, duplicate-key recall and final release PASS
+96000 Mono 18 overlap, pedal and release renders PASS
+96000 Duo 18 overlap, pedal and release renders PASS
+96000 Four notes 18 overlap, pedal and release renders PASS
+96000 Arp 18 overlap, pedal and release renders PASS
+96000 Hz fifth-note steal, duplicate-key recall and final release PASS
+44100 Hz 0.35 arpeggiated key CV migration sample-identical, separate mode distinct PASS
+48000 Hz 0.35 arpeggiated key CV migration sample-identical, separate mode distinct PASS
+96000 Hz 0.35 arpeggiated key CV migration sample-identical, separate mode distinct PASS
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

@@ -74,6 +74,17 @@ struct Arpeggiator {
   int elapsed = 0;
   bool clockGate() const { return clockSamples > 0; }
   bool keyGate() const { return count > 0; }
+  // The pitch and velocity outputs hold the last key after gate release.
+  float keyPitch = 0, keyVelocity = 0;
+  void latchKey(int key) {
+    keyPitch = std::clamp((key - 60) / 60.f, -1.f, 1.f);
+    keyVelocity = levels[key];
+  }
+  bool patternPlaying() const {
+    if (!running() || (external && waiting))
+      return false;
+    return slot < 0 || (bank && bank->slots[slot].length.load() > 0);
+  }
   void setExternal(bool use, bool changed = false) {
     if (external == use && !changed)
       return;
@@ -135,6 +146,7 @@ struct Arpeggiator {
     }
     keys[count++] = key;
     levels[key] = velocity;
+    latchKey(key);
     if (direct()) {
       v.velocity = velocity;
       v.on(key);
@@ -144,6 +156,8 @@ struct Arpeggiator {
     if (!contains(key))
       return;
     erase(key);
+    if (count)
+      latchKey(keys[count - 1]);
     if (!count && armed >= 0 && captured && bank &&
         bank->recording.load() == armed) {
       auto &sequence = bank->slots[armed];

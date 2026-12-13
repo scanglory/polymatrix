@@ -24,6 +24,8 @@ struct Engine {
   Modulation mod;
   using CV = ControlVoltage;
   CV cv;
+  enum MirrorMode { legacyCV, separateCV, keysToSteps, stepsToKeys, followActive };
+  int mirrorMode = separateCV;
   UtilityAudio audioBus;
   bool utilityOversampling = true;
   int modSync = 0, stepInput = 0, resetInput = 0, runInput = 0, arpDivision = 0;
@@ -372,6 +374,24 @@ struct Engine {
                        delayTap[1],
                        preVolume[0],
                        preVolume[1]};
+    // Switch all three jacks together before utilities and audio branches.
+    // Rests and closed gates are still part of the running sequence.
+    if (mirrorMode != legacyCV) {
+      signals[CV::keyboard] = float(arp.keyGate());
+      signals[CV::keyPitch] = arp.keyPitch;
+      signals[CV::velocity] = arp.keyVelocity;
+      if (arp.patternPlaying()) {
+        if (mirrorMode == stepsToKeys || mirrorMode == followActive) {
+          signals[CV::keyboard] = signals[CV::stepGate];
+          signals[CV::keyPitch] = signals[CV::stepPitch];
+          signals[CV::velocity] = signals[CV::stepVelocity];
+        }
+      } else if (mirrorMode == keysToSteps || mirrorMode == followActive) {
+        signals[CV::stepGate] = signals[CV::keyboard];
+        signals[CV::stepPitch] = signals[CV::keyPitch];
+        signals[CV::stepVelocity] = signals[CV::velocity];
+      }
+    }
     // Taps still contain the preceding frame. Bound only the feedback copy,
     // leaving host taps and the direct signal path unchanged.
     for (int i = CV::mixerReturn; i < CV::sourceCount; ++i)

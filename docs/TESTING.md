@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.35.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.36.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -190,3 +190,23 @@ Run `bash qa-sequence-modes.sh /path/to/Bentriarch.vst3` after building PluginCh
 - **No repeats** compares the stored pitches of adjacent random steps. Reordered chords count as the same chord. A programmed rest clears the comparison and a tie retains it. A bounded scan finds a different playable step when possible. Identical patterns can still repeat. Ratchets within one step stay intact. Transposition changes and partially overlapping chords may still repeat individual notes.
 
 The native tests cover cycle lengths and switch timing under both clocks, panic with a selection pending, and duplicate notes in different slots. The host checks real notes and silences in the VST3 at 44.1, 48 and 96 kHz. The [listening pack](../build/Bentriarch-Resume.zip) contains a copy of Underpass and a new MIDI phrase. The [archive check](../evidence/resume-beat.txt) renders both variants at 256 frames and compares the exported stems after the same end fade and a single gain adjustment. No Matriarch audio was used.
+
+## Keyboard and sequencer outputs
+
+Run `bash qa-mirror.sh /path/to/0.35/Bentriarch.vst3 /path/to/current/Bentriarch.vst3` after building PluginCheck and the Atlanta stems. The 0.35 bundle needs its Factory sounds folder alongside it. [Measurements](../evidence/mirror.txt) cover controllers, source routing, old projects and voice release.
+
+The CV page accepts all host MIDI channels or any one channel. The local editor keyboard bypasses the channel filter. Changing the channel releases held and sustained keys and clears expression, wheel, pressure and bend. Independent playback continues. The filter acts on the channel the host actually delivers, so an upstream channel remap will affect selection.
+
+The selector on More routes implements both directions of the manual's mirroring settings. It affects the six utility rows, including their gain and audio paths. Envelope keyboard triggers, mod wheel, pressure, expression, the modulation matrix, step clock and direct note generation are unchanged.
+
+| Choice | Idle | Playing |
+|---|---|---|
+| Separate | Independent keyboard and step outputs | Independent keyboard and step outputs |
+| Keys to steps | Keyboard feeds both sets | Separate |
+| Steps to keys | Separate | Pattern feeds both sets |
+| Follow active | Keyboard feeds both sets | Pattern feeds both sets |
+| Legacy CV | Key sources follow engine voice state | Key sources follow engine voice state |
+
+Settings 5.1 and 5.2 describe pitch, gate and velocity. They do not fully specify timing. In this implementation key pitch and velocity follow the newest retained key, return to the previous key on release and hold their last value with gate low. Hold and sustain retain keys. An empty slot or waiting for the first external edge counts as idle. A programmed rest, a closed gate between steps and a running CV-only sequence count as playback. No output voltage calibration or physical test is implied.
+
+The [split demo](../evidence/mirror-beat.txt) sends the same two-channel MIDI to two plugin instances and compares both against isolated MIDI. The pad uses key gate and key pitch at the two cutoff inputs. Follow active switches those inputs to the sequence without changing the played chords. Two complete mixes and two solo renders are matched to within 0.1 LU for listening.

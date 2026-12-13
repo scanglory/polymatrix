@@ -52,13 +52,25 @@ void checkSequenceEditor() {
   require(processor.linkCutoff->load() == 0);
   routes.cutoffLink.setToggleState(true, sendNotificationSync);
   require(processor.linkCutoff->load() == 1);
+  require(routes.channel.isVisible() && !routes.mirror.isVisible());
+  for (int ch = 16; ch >= 0; --ch) {
+    routes.channel.setSelectedId(ch + 1, sendNotificationSync);
+    require(processor.inputChannel->load() == ch);
+  }
   require(routes.quality.getToggleState());
   routes.quality.setToggleState(false, sendNotificationSync);
   require(processor.oversampling->load() == 0);
   routes.quality.setToggleState(true, sendNotificationSync);
   require(processor.oversampling->load() == 1);
   routes.page.setToggleState(true, sendNotificationSync);
-  require(!routes.cutoffLink.isVisible());
+  require(!routes.cutoffLink.isVisible() && !routes.channel.isVisible());
+  require(routes.mirror.isVisible() && routes.mirror.getSelectedId() == 2);
+  for (int mode = 0; mode <= Engine::followActive; ++mode) {
+    routes.mirror.setSelectedId(mode + 1, sendNotificationSync);
+    require(processor.mirror->load() == mode);
+  }
+  routes.mirror.setSelectedId(2, sendNotificationSync);
+  std::cout << "CV mirroring, all channels and MIDI 1 to 16 PASS" << std::endl;
   require(routes.signal[0].isVisible() && !routes.menus[0].isVisible());
   require(routes.audio[3].isVisible() && !routes.audio[0].isVisible());
   require(routes.pulseMode.isVisible() && routes.pulseMode.getNumItems() == 15);

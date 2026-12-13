@@ -1,10 +1,11 @@
 Native editor expansion and 72 zero-depth defaults PASS
 21 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+CV mirroring, all channels and MIDI 1 to 16 PASS
 Clock menu, 14 PPQN choices, external rate and return to internal PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.35.0
+Found Bentriarch 0.36.0
 Glass Return VST3 preset, six-second stereo recall, peak error 0, relative RMS 0
 Glass Return preset recall PASS
 Glass MIDI and stereo render PASS

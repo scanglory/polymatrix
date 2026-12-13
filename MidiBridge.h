@@ -58,6 +58,9 @@ struct MidiBridge final : juce::MidiInputCallback {
   }
   void release(Engine &engine) noexcept {
     engine.arp.panic(engine);
+    releaseKeys(engine);
+  }
+  void releaseKeys(Engine &engine) noexcept {
     depth = {};
     pressed = {};
     sustained = {};
@@ -65,6 +68,7 @@ struct MidiBridge final : juce::MidiInputCallback {
     engine.expressionPedal = engine.pressure = engine.velocity = 0;
     for (int n = 0; n < 128; n++)
       engine.arp.lift(engine, n);
+    engine.arp.keyVelocity = engine.arp.keyPitch = 0;
   }
   void drain(Engine &engine) noexcept {
     unsigned t = tail.load(), end = head.load(), lost = drops.load();

@@ -1,0 +1,12 @@
+1 Separate split track equals isolated MIDI at 127/512 frames PASS
+1 Follow active split track equals isolated MIDI at 127/512 frames PASS
+2 Bass split track equals isolated MIDI at 127/512 frames PASS
+Separate Keys -20.0 LUFS -12.4 dBTP
+Follow Keys -20.01 LUFS -13.1 dBTP
+Blind test audio SHA-256 c0248562a18420dcf1c92648f23d7929123f3671d606dd5368714dc3965de4e6
+Separate Beat -20.0 LUFS -7.23 dBTP
+Follow Beat -20.01 LUFS -7.26 dBTP
+Blind test audio SHA-256 d74d2b39679c6ac152d8d1c9de3423c77b6700ddc95d751a3f0ecdec5e5e7f51
+Keys packed ABX audio matches comparison WAV [(-20.0, -12.4), (-20.01, -13.1)]
+Beat packed ABX audio matches comparison WAV [(-20.0, -7.23), (-20.01, -7.26)]
+Packed presets and MIDI match isolated parts at 256 frames. Both keys clips match within PCM16 rounding PASS

@@ -1,4 +1,8 @@
-Bentriarch 0.35.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.36.0 | Apple Silicon Mac | Pre-beta development test
+
+Open CV and leave MIDI IN at All for your first controller test. To isolate an input choose the channel delivered by the host, 1 to 16. Changing it releases held keys and clears sustain. The on-screen keyboard still plays.
+
+In CV > More routes choose Separate to keep keyboard and pattern pitch, gate and velocity independent. Keys to steps feeds the three Step sources while the pattern is idle. Steps to keys feeds the three key sources during playback. Follow active does both. A rest still counts as playback. Legacy CV preserves the previous voice-based key sources.
 
 In Arp select a sequence. Resume continues at the next step when you release and play a key again. Independent runs without a trigger key so Resume is disabled. Queue lets the current cycle finish before the next selection starts. Choosing the current sequence again cancels the request. Random shows No repeats. This skips an immediately repeated pitch or chord when another is available. All three options start off.
 

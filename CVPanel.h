@@ -119,8 +119,16 @@ inline StringArray pulseOptionsList() {
       options.add(String(n) + " PPQN");
   return options;
 }
+const StringArray mirrorChoices{"Legacy CV", "Separate", "Keys to steps",
+                                "Steps to keys", "Follow active"};
+StringArray midiChannels() {
+  StringArray result{"All"};
+  for (int i = 1; i <= 16; ++i)
+    result.add(String(i));
+  return result;
+}
 struct CVPanel final : Component {
-  ComboBox pulseMode;
+  ComboBox pulseMode, mirror, channel;
   std::array<ComboBox, 6> audio;
   std::array<ComboBox, 14> menus;
   std::array<Slider, 6> amount;
@@ -130,6 +138,8 @@ struct CVPanel final : Component {
   std::unique_ptr<State::ButtonAttachment> qualityLink, cutoffAttachment;
   void showRoutes(bool more) {
     pulseMode.setVisible(more);
+    mirror.setVisible(more);
+    channel.setVisible(!more);
     cutoffLink.setVisible(!more);
     page.setButtonText(more ? "Attenuators" : "More routes");
     for (int i = 0; i < 14; i++)
@@ -146,6 +156,17 @@ struct CVPanel final : Component {
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
   std::vector<std::unique_ptr<SourceMenu>> sources;
   CVPanel(State &s) {
+    addAndMakeVisible(mirror);
+    mirror.setTitle("Keyboard and pattern CV mirroring");
+    mirror.setTooltip("Keys feed stopped patterns. Running patterns can feed keys. Follow active does both.");
+    mirror.addItemList(mirrorChoices, 1);
+    combos.push_back(std::make_unique<State::ComboBoxAttachment>(
+        s, "cvMirror", mirror));
+    addAndMakeVisible(channel);
+    channel.setTitle("MIDI input channel");
+    channel.addItemList(midiChannels(), 1);
+    combos.push_back(std::make_unique<State::ComboBoxAttachment>(
+        s, "inputChannel", channel));
     addAndMakeVisible(pulseMode);
     pulseMode.setTitle("Clock input pulses per quarter note");
     pulseMode.addItemList(pulseOptionsList(), 1);
@@ -215,7 +236,9 @@ struct CVPanel final : Component {
     showRoutes(false);
   }
   void resized() override {
-    pulseMode.setBounds(461, 242, 139, 32);
+    channel.setBounds(105, 242, 93, 32);
+    mirror.setBounds(268, 242, 143, 32);
+    pulseMode.setBounds(476, 242, 127, 32);
     cutoffLink.setBounds(486, 242, 116, 32);
     quality.setBounds(613, 242, 127, 32);
     page.setBounds(751, 242, 168, 32);
@@ -255,7 +278,7 @@ struct CVPanel final : Component {
       label(menus[0].getSelectedId() == 3 ? "Filter loop" : "", 0, 114, 217,
             mint);
       label(menus[1].getSelectedId() == 4 ? "Amp loop" : "", 0, 205, 217, mint);
-      label("Self-patch end to loop", 0, 248, 217, mint);
+      label("MIDI IN", 10, 246, 90, mint);
     }
     label("INPUT", 257, 10, 137, gold);
     label("GAIN CV", 400, 10, 137, gold);
@@ -265,7 +288,8 @@ struct CVPanel final : Component {
     for (int i = 0; i < 3; i++)
       label(String(i + 1), 227, 59 + 64 * i, 29, gold);
     if (more) {
-      label("EXTERNAL CLOCK", 250, 246, 206, mint);
+      label("CV", 228, 246, 39, mint);
+      label("Clock", 412, 246, 63, mint);
       return;
     }
     bool sum = audio[0].getSelectedId() == 1 && menus[4].getSelectedId() == 1 &&
