@@ -1,10 +1,10 @@
-# Bentriarch vs Matriarch · 0.75.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.76.0 · Pre-beta
 
-**Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
+**Provisional software coverage is 68/68.** Overall equivalence is unmeasured. Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
 | Scope | Findings | Limits |
 |---|---|---|
-| [Playing tasks](matriarch-controls.csv) | 66 available, two partial | 97.1% on this list alone. A single row covers all four oscillator levels. For example pitch bend counted before its range was adjustable. |
+| [Playing tasks](matriarch-controls.csv) | 66 available plus two provisional passes | 66/68 (97.1%) before assumptions. A single row covers all four oscillator levels. For example pitch bend counted before its range was adjustable. |
 | [Global settings](matriarch-globals.csv) | 41 available, 14 specific to hardware | Manual pp. 62–70. Each software setting has a counterpart. Defaults, routing and timing can differ. Some overlap with playing tasks. |
 | [Patch points](matriarch-jacks.csv) | 49 inputs, 33 outputs and eight mult sockets inventoried | Two four-socket mults combine and distribute the six utility rows. Physical voltage ranges are outside the plugin. |
 | Layout | Ten modules in Matriarch order, dual sustain faders, 49 keys, performance controls, 18 local sockets and ten detail pages | Additional routes use menus. The hardware has 90 patch points. Light placement and timing are approximations. |
@@ -17,7 +17,16 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 
 [Trill](TRILL.md) tests the held-chord example from manual section 4.5. The [VST3 measurements](../evidence/trill.txt) track MIDI 54, 57 and 61 relative to their initial levels at six points in the phrase. After two voices are stolen and the upper notes lift, Reset retains only 61. Reset + recall restores all three. Hardware comparison remains open.
 
+## Provisional software passes
+
+Both rows remain Partial in the evidence column. The separate credit field allows a planning count of 68/68. This count covers playing tasks only. It cannot establish a percentage match in sound or a completed beta.
+
+- **Voice allocation.** Assume stealing the oldest sounding key and optionally restoring the newest displaced key still held is a useful implementation of the playing task. In the [0.76 trill test](../evidence/trill.txt), Reset retained one of the original three notes after two steals and Reset + recall restored all three at 44.1, 48 and 96 kHz. Compare isolated oscillator assignment on the hardware using the same note order. Reopen the assumption if the stolen or restored keys differ.
+- **Mixer saturation.** Assume the adjustable asymmetric curve, level taper and summed drive provide the required clean-to-driven range. [48 software captures](../evidence/stages-taper.txt) check the taper and combined inputs against software predictions. Compare direct wave and mixer taps across the same knob positions on a physical unit. Reopen the assumption if the controls cannot reproduce the measured gain or compression.
+
 ## Findings and fixes
+
+- **Filter saturation, 0.76.** Optional [interstage saturation](MIXER.md#interstage-saturation) changes the transfer between ladder stages in both filters. The front panel retains the ten-section order and 18 visible patch sockets. The detail pages and additional toolbar controls differ from the hardware.
 
 - **Sustain reset, 0.75.** [Pedal handoffs](TESTING.md#pedal-handoffs) cover 96 overlapping-chord transitions. A MIDI reset now releases the addressed pedal without dropping held keys. The physical Matriarch's oscillator selection under steals remains unverified.
 

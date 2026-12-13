@@ -34,4 +34,12 @@ for label, rows, field in (("Playing tasks", tasks, "Player task"),
     print(f"{label} — {len(rows)-len(gaps)} of {len(rows)} available")
     for row in gaps:
         print(" ", row["Status"], row.get("Setting", ""), row[field])
+provisional=[r for r in tasks if r["Provisional software credit"]=="Yes"]
+assert all(r["Provisional software credit"] in {"Yes","No"} for r in tasks)
+assert all(r["Status"]=="Partial" and r["Player task"] in {
+    "Replicate note assignment under steals and releases",
+    "Drive mixer into saturation"} for r in provisional)
+available=sum(r["Status"]=="Available" for r in tasks)
+print(f"Provisional software coverage {available+len(provisional)}/{len(tasks)} "
+      f"({available} available + {len(provisional)} assumed)")
 print("Overall equivalence and sound similarity remain unmeasured.")

@@ -51,7 +51,7 @@ private:
     // Smooth bounded saturator with unit small-signal slope.
     static float clip(float x) noexcept { return x/std::sqrt(1.f+x*x); }
 
-    float step(float x, float g, float k, int model, bool boostedHP=false) noexcept {
+    float step(float x, float g, float k, int model, bool boostedHP, float stage) noexcept {
         // A trapezoidal one-pole stage has y = g*x + (1-g)*state.
         // Compute the instantaneous cascade output at zero input.
         float bias=0;
@@ -90,7 +90,9 @@ private:
                         y=state[i]+g*(y-state[i]);
                         dy*=g;
                         if (i!=3) {
-                            const float r=1.f/std::sqrt(1.f+y*y);
+                            // Interstage transfer x/sqrt(1+s*x*x), derivative r^3.
+                            // Use the same depth for the solver and state update.
+                            const float r=1.f/std::sqrt(1.f+stage*y*y);
                             y*=r;
                             dy*=r*r*r;
                         }
@@ -109,7 +111,7 @@ private:
             const float d=g*(u-state[i]);
             u=state[i]+d;
             state[i]=u+d;
-            if (model==2 && i!=3) u=clip(u);
+            if (model==2 && i!=3) u=u/std::sqrt(1.f+stage*u*u);
         }
         return u;
     }
@@ -118,7 +120,7 @@ public:
     // FIR round-trip latency is 0, 15 or 22 base-rate samples respectively.
     float tick(float input,float cutoffHz,float resonance01,float rateHz,
                int candidate0to2,int factor1or2or4,bool highpass=false,bool wide=false,
-               float boost=0.f) noexcept {
+               float boost=0.f,float stage=1.f) noexcept {
         const int os=factor1or2or4==4 ? 4 : factor1or2or4==2 ? 2 : 1;
         const float t=std::tan(3.14159265f*std::clamp(cutoffHz/rateHz,0.00001f,0.45f)/os);
         const float g=t/(1.f+t);
@@ -128,11 +130,11 @@ public:
         const float limit=candidate0to2==0 ? 3.85f : std::lerp(normal,5.f,boost);
         const float k=limit*std::clamp(resonance01,0.f,1.f);
         auto run=[&](float x) noexcept {
-            if(!highpass)return step(x,g,k,candidate0to2);
+            if(!highpass)return step(x,g,k,candidate0to2,false,stage);
             // Spectral reversal of every trapezoidal pole, z -> -z.
             // The complementary coefficient preserves the corner frequency.
             // Negate each unit delay inside the oversampling loop.
-            float y=step(x,1.f/(1.f+t),k,candidate0to2,boost>0);
+            float y=step(x,1.f/(1.f+t),k,candidate0to2,boost>0,stage);
             for(float& z:state)z=-z;
             return y;
         };

@@ -1,69 +1,69 @@
-Section,Manual pages,Player task,Status,0.59 VST3 evidence or gap
-Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets on all or one selected channel
-Performance,11-13,Bend pitch,Available,Mod selects Off or 1 to 12 semitones each way
-Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
-Performance,11-13,Set glide time,Available,Flow fixed time or exponential up to 10 s and fixed rate up to 10 s per octave with optional gate
-Performance,11-13,Select legato glide,Available,Flow legato glide tested with overlapping and separated notes
-Performance,10-13,Route velocity,Available,Mod velocity target and bipolar depth
-Performance,10-13,Route channel pressure,Available,Mod pressure target and bipolar depth
-Performance,50,Select mono duo or four notes,Available,Voice mode selector and mono last/low/high priority
-Performance,50,Replicate note assignment under steals and releases,Partial,Reset default and fifth-note steal tested alongside paired unison and recall. Hardware behavior unverified
-Performance,50,Select single or multi trigger,Available,Flow trigger
-Oscillators,13-16,Select waveform individually on all four,Available,Sound waveform including saw square triangle and pulse
-Oscillators,13-16,Select 16 8 4 or 2 foot range individually,Available,Sound range
-Oscillators,13-16,Detune oscillators 2 through 4 independently,Available,Mix span and Sound effective cents
-Oscillators,52-55,Retune whole instrument,Available,Fine tune plus or minus 100 cents
-Oscillators,13-16,Enable oscillator sync globally,Available,Sound sync master bypass
-Oscillators,13-16,Hard sync adjacent pairs independently,Available,Three independent adjacent oscillator reset links
-Oscillators,13-16,Apply linear FM,Available,Direct or utility modulation in Hz with low-frequency blocking
-Oscillators,13-16,Modulate individual pitches,Available,Pitch 1 to 4 destinations
-Oscillators,13-16,Modulate individual pulse widths,Available,Four independent source and depth pairs for square and pulse
-Mixer,17-19,Set four source levels independently,Available,Sound level
-Mixer,17-19,Add white noise,Available,Sound noise
-Mixer,17-19,Drive mixer into saturation,Partial,Taper and both limits and knee tested against software taps. Physical knob law and saturation uncalibrated
-Mixer,17-19,Mix external audio,Available,Additive Instrument input or mixer replacements
-Mixer,17-19,Substitute a signal at a mixer input,Available,Four oscillator replacements and Noise with optional DC-coupled utility inputs
-Filters,20-24,Sweep common cutoff across panel range,Available,Wide filter maps 20 to 20000 Hz at control extremes
-Filters,20-24,Offset filter one in both directions,Available,Spacing
-Filters,20-24,Control both resonances independently,Available,Flow independent resonance with isolated right channel test
-Filters,20-24,Play self oscillating filters,Available,Res boost plays high and low pass with silent inputs. Hardware onset and tuning unverified
-Filters,20-24,Set bipolar contour amount,Available,Filter amount
-Filters,20-24,Set keyboard tracking,Available,Flow key tracking
-Filters,20-24,Run stereo low pass pair,Available,Default VST path
-Filters,20-24,Switch to series high pass then low pass,Available,Flow series with 6 ms transition
-Filters,20-24,Switch to parallel high and low pass,Available,Flow parallel with 6 ms transition
-Envelopes and VCA,25-31,Edit filter ADSR,Available,Four controls on Sound
-Envelopes and VCA,25-31,Edit amplitude ADSR,Available,Four controls on Sound
-Envelopes and VCA,25-31,Set envelope times through 10 seconds,Available,Enable 10 s envelopes in Flow
-Envelopes and VCA,25-31,Gate both channels with amp contour,Available,Default VCA behavior
-Envelopes and VCA,25-31,Split contours between channels,Available,Split VCA mode
-Envelopes and VCA,25-31,Hold VCAs open,Available,Drone VCA mode
-Envelopes and VCA,25-31,Set main volume,Available,Flow volume
-Delay,32-35,Blend stereo repeats,Available,Bright and Dark plus both BBD modes offer fully wet crossfade
-Delay,32-35,Set feedback,Available,Bright and Dark allow sustained feedback
-Delay,32-35,Set delay time,Available,Free knob 35 to 780 ms with optional patched extension to 3000 ms
-Delay,32-35,Set left and right time offset,Available,Spacing or separate left clock division
-Delay,32-35,Toggle ping pong independently,Available,Feedback path in Flow
-Delay,32-35,Sync delay to clock divisions,Available,Six divisions with independent tap or host or Arp or external pulses
-Modulation,36-43,Set main oscillator rate,Available,Main 0.07 through 1300 Hz
-Modulation,36-43,Choose main modulation shape,Available,Six main waveforms plus sample and hold. Staircase samples the triangle at each step clock edge
-Modulation,36-43,Generate random and sampled modulation,Available,Smooth random and sample and hold
-Modulation,36-43,Set pitch depth,Available,Wheel-scaled pitch depth up to 200 cents
-Modulation,36-43,Select all odd or even pitch groups,Available,Panel Pitch To and Mod pitch groups
-Modulation,36-43,Set filter modulation depth,Available,Wheel-scaled cutoff depth
-Modulation,36-43,Set pulse width modulation depth,Available,Wheel-scaled width depth
-Modulation,36-43,Set auxiliary rate and waveform,Available,Auxiliary triangle or square at 0.07 through 520 Hz
-Utilities and patching,36-43,Scale and invert modulation,Available,Per-route signed depth
-Utilities and patching,36-43,Modulate attenuator gain,Available,Bipolar modulation from an independent source on six utility rows
-Utilities and patching,36-43,Distribute one control to multiple targets,Available,Two four-socket mults and direct routes
-Utilities and patching,36-43,Distribute audio via mults,Available,One utility can feed three audio destinations per mult
-Utilities and patching,13-43,Patch audio between modules,Available,Oscillator FM plus six utility rows with seven returns plus eleven audio inputs and eight oscillator modulation inputs
-Utilities and patching,13-43,Override normal connections,Available,Utility audio overrides an input and breaks the first attenuator normal
-Utilities and patching,52-56,Route separate oscillator and delay audio outputs,Available,Optional oscillator pairs and stereo delay return via host buses
-Arp and sequencer,44-49,Arpeggiate held notes,Available,Run with held keys or Hold latch
-Arp and sequencer,44-49,Set direction and octave span,Available,Three directions with optional endpoint repeats and one to three octaves
-Arp and sequencer,44-49,Set pattern rate and clock division,Available,Free rate or six divisions with host or tap or external PPQN tempo and swing
-Arp and sequencer,44-49,Record up to 256 steps with chords,Available,Step capture of four-note chords through step 256
-Arp and sequencer,44-49,Store and recall 12 sequences,Available,Twelve slots persisted with host state and optional queued selection
-Arp and sequencer,44-49,Enter rests ties and ratchets,Available,Rests and one through eight attacks plus tied copies and mono legato entry
-Arp and sequencer,44-49,Transpose a playing sequence,Available,Trigger key relative to MIDI 60 or first recorded pitch plus independent playback
+Section,Manual pages,Player task,Status,VST3 evidence or gap,Provisional software credit
+Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets on all or one selected channel,No
+Performance,11-13,Bend pitch,Available,Mod selects Off or 1 to 12 semitones each way,No
+Performance,11-13,Use modulation wheel,Available,CC1 and wheel source,No
+Performance,11-13,Set glide time,Available,Flow fixed time or exponential up to 10 s and fixed rate up to 10 s per octave with optional gate,No
+Performance,11-13,Select legato glide,Available,Flow legato glide tested with overlapping and separated notes,No
+Performance,10-13,Route velocity,Available,Mod velocity target and bipolar depth,No
+Performance,10-13,Route channel pressure,Available,Mod pressure target and bipolar depth,No
+Performance,50,Select mono duo or four notes,Available,Voice mode selector and mono last/low/high priority,No
+Performance,50,Replicate note assignment under steals and releases,Partial,Reset default and fifth-note steal tested alongside paired unison and recall. Hardware behavior unverified,Yes
+Performance,50,Select single or multi trigger,Available,Flow trigger,No
+Oscillators,13-16,Select waveform individually on all four,Available,Sound waveform including saw square triangle and pulse,No
+Oscillators,13-16,Select 16 8 4 or 2 foot range individually,Available,Sound range,No
+Oscillators,13-16,Detune oscillators 2 through 4 independently,Available,Mix span and Sound effective cents,No
+Oscillators,52-55,Retune whole instrument,Available,Fine tune plus or minus 100 cents,No
+Oscillators,13-16,Enable oscillator sync globally,Available,Sound sync master bypass,No
+Oscillators,13-16,Hard sync adjacent pairs independently,Available,Three independent adjacent oscillator reset links,No
+Oscillators,13-16,Apply linear FM,Available,Direct or utility modulation in Hz with low-frequency blocking,No
+Oscillators,13-16,Modulate individual pitches,Available,Pitch 1 to 4 destinations,No
+Oscillators,13-16,Modulate individual pulse widths,Available,Four independent source and depth pairs for square and pulse,No
+Mixer,17-19,Set four source levels independently,Available,Sound level,No
+Mixer,17-19,Add white noise,Available,Sound noise,No
+Mixer,17-19,Drive mixer into saturation,Partial,Taper and both limits and knee tested against software taps. Physical knob law and saturation uncalibrated,Yes
+Mixer,17-19,Mix external audio,Available,Additive Instrument input or mixer replacements,No
+Mixer,17-19,Substitute a signal at a mixer input,Available,Four oscillator replacements and Noise with optional DC-coupled utility inputs,No
+Filters,20-24,Sweep common cutoff across panel range,Available,Wide filter maps 20 to 20000 Hz at control extremes,No
+Filters,20-24,Offset filter one in both directions,Available,Spacing,No
+Filters,20-24,Control both resonances independently,Available,Flow independent resonance with isolated right channel test,No
+Filters,20-24,Play self oscillating filters,Available,Res boost plays high and low pass with silent inputs. Hardware onset and tuning unverified,No
+Filters,20-24,Set bipolar contour amount,Available,Filter amount,No
+Filters,20-24,Set keyboard tracking,Available,Flow key tracking,No
+Filters,20-24,Run stereo low pass pair,Available,Default VST path,No
+Filters,20-24,Switch to series high pass then low pass,Available,Flow series with 6 ms transition,No
+Filters,20-24,Switch to parallel high and low pass,Available,Flow parallel with 6 ms transition,No
+Envelopes and VCA,25-31,Edit filter ADSR,Available,Four controls on Sound,No
+Envelopes and VCA,25-31,Edit amplitude ADSR,Available,Four controls on Sound,No
+Envelopes and VCA,25-31,Set envelope times through 10 seconds,Available,Enable 10 s envelopes in Flow,No
+Envelopes and VCA,25-31,Gate both channels with amp contour,Available,Default VCA behavior,No
+Envelopes and VCA,25-31,Split contours between channels,Available,Split VCA mode,No
+Envelopes and VCA,25-31,Hold VCAs open,Available,Drone VCA mode,No
+Envelopes and VCA,25-31,Set main volume,Available,Flow volume,No
+Delay,32-35,Blend stereo repeats,Available,Bright and Dark plus both BBD modes offer fully wet crossfade,No
+Delay,32-35,Set feedback,Available,Bright and Dark allow sustained feedback,No
+Delay,32-35,Set delay time,Available,Free knob 35 to 780 ms with optional patched extension to 3000 ms,No
+Delay,32-35,Set left and right time offset,Available,Spacing or separate left clock division,No
+Delay,32-35,Toggle ping pong independently,Available,Feedback path in Flow,No
+Delay,32-35,Sync delay to clock divisions,Available,Six divisions with independent tap or host or Arp or external pulses,No
+Modulation,36-43,Set main oscillator rate,Available,Main 0.07 through 1300 Hz,No
+Modulation,36-43,Choose main modulation shape,Available,Six main waveforms plus sample and hold. Staircase samples the triangle at each step clock edge,No
+Modulation,36-43,Generate random and sampled modulation,Available,Smooth random and sample and hold,No
+Modulation,36-43,Set pitch depth,Available,Wheel-scaled pitch depth up to 200 cents,No
+Modulation,36-43,Select all odd or even pitch groups,Available,Panel Pitch To and Mod pitch groups,No
+Modulation,36-43,Set filter modulation depth,Available,Wheel-scaled cutoff depth,No
+Modulation,36-43,Set pulse width modulation depth,Available,Wheel-scaled width depth,No
+Modulation,36-43,Set auxiliary rate and waveform,Available,Auxiliary triangle or square at 0.07 through 520 Hz,No
+Utilities and patching,36-43,Scale and invert modulation,Available,Per-route signed depth,No
+Utilities and patching,36-43,Modulate attenuator gain,Available,Bipolar modulation from an independent source on six utility rows,No
+Utilities and patching,36-43,Distribute one control to multiple targets,Available,Two four-socket mults and direct routes,No
+Utilities and patching,36-43,Distribute audio via mults,Available,One utility can feed three audio destinations per mult,No
+Utilities and patching,13-43,Patch audio between modules,Available,Oscillator FM plus six utility rows with seven returns plus eleven audio inputs and eight oscillator modulation inputs,No
+Utilities and patching,13-43,Override normal connections,Available,Utility audio overrides an input and breaks the first attenuator normal,No
+Utilities and patching,52-56,Route separate oscillator and delay audio outputs,Available,Optional oscillator pairs and stereo delay return via host buses,No
+Arp and sequencer,44-49,Arpeggiate held notes,Available,Run with held keys or Hold latch,No
+Arp and sequencer,44-49,Set direction and octave span,Available,Three directions with optional endpoint repeats and one to three octaves,No
+Arp and sequencer,44-49,Set pattern rate and clock division,Available,Free rate or six divisions with host or tap or external PPQN tempo and swing,No
+Arp and sequencer,44-49,Record up to 256 steps with chords,Available,Step capture of four-note chords through step 256,No
+Arp and sequencer,44-49,Store and recall 12 sequences,Available,Twelve slots persisted with host state and optional queued selection,No
+Arp and sequencer,44-49,Enter rests ties and ratchets,Available,Rests and one through eight attacks plus tied copies and mono legato entry,No
+Arp and sequencer,44-49,Transpose a playing sequence,Available,Trigger key relative to MIDI 60 or first recorded pitch plus independent playback,No

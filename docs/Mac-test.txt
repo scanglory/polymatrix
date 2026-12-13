@@ -1,4 +1,7 @@
-Bentriarch 0.75.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.76.0 | Apple Silicon Mac | Pre-beta development test
+
+Filter saturation
+In Flow, toggle Stage sat while playing a chord with the mixer levels high. Listen for changes in the attack and resonance. Try lower levels to hear the two settings converge. Off preserves the original filter.
 
 Sustain reset
 Hold four notes with Reset + recall. Hold the sustain pedal and play a fifth note, then release that key. Send Reset All Controllers (CC121) on the same channel. The original chord should return. Release the remaining keys and check that the sound fades. Turn Hold off for this test.

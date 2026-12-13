@@ -360,6 +360,8 @@ State::ParameterLayout parameters() {
     result.add(std::make_unique<AudioParameterChoice>(
         ParameterID{multTimingId(i),54}, "Mult " + String(i/4+1) + " jack " +
         String(i%4+1) + " timing", multTimingChoices, 0));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"stageSaturation",55},"Interstage saturation",false));
   return result;
 }
 #include "MidiSync.h"
@@ -386,6 +388,7 @@ public:
   std::array<std::atomic<float> *,8> waveRowsIn{};
   std::array<std::atomic<float> *,5> clockRows{};
   std::array<std::atomic<float> *,2> triggerRoutesIn{};
+  std::atomic<float> *stageSaturation = state.getRawParameterValue("stageSaturation");
   std::atomic<float> *resonanceBoost = state.getRawParameterValue("resonanceBoost");
   MidiSync syncPorts{state};
   double echoFlash = 0, tapFlash = 0;
@@ -932,6 +935,7 @@ public:
     int path = int(mode[5]->load());
     if (path)
       e.pingPong = path == 2;
+    e.stageSaturation = stageSaturation->load() > .5f;
     e.resonanceBoost = resonanceBoost->load() > .5f;
     e.wideFilter = wide->load() > .5f;
     e.cutoff = TonePair::interpolate(

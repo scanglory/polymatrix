@@ -1,0 +1,7 @@
+osc_1_level partial response, symmetric null and full-level null PASS
+osc_2_level partial response, symmetric null and full-level null PASS
+osc_3_level partial response, symmetric null and full-level null PASS
+osc_4_level partial response, symmetric null and full-level null PASS
+noise partial response, symmetric null and full-level null PASS
+48000 Hz 24 software captures, recovered taper 1.119905 worst relative RMS check, intermediate and pair [0.00048304968678759315, 0.00048302969305116556, 0.0012071395462014411]
+96000 Hz 24 software captures, recovered taper 1.119964 worst relative RMS check, intermediate and pair [0.00017241916880568898, 0.0001724300093595475, 0.0004250442251524018]

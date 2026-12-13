@@ -57,6 +57,8 @@ for preset in presets:
         b.hq_drive=True
     if "organic_drift" in b.parameters:
         b.organic_drift=True
+    if "interstage_saturation" in b.parameters:
+        b.interstage_saturation=True
     if "mixer_dc_coupling" in b.parameters:
         b.mixer_dc_coupling = True
     if "free_wave_outputs" in b.parameters:
@@ -132,6 +134,8 @@ for preset in presets:
         assert b.hq_drive == getattr(a,"hq_drive",False)
     if "organic_drift" in b.parameters:
         assert b.organic_drift == getattr(a,"organic_drift",False)
+    if "interstage_saturation" in b.parameters:
+        assert b.interstage_saturation == getattr(a,"interstage_saturation",False)
     if "mixer_dc_coupling" in b.parameters:
         assert b.mixer_dc_coupling == getattr(a, "mixer_dc_coupling", False)
     if "release_chord" in b.parameters:

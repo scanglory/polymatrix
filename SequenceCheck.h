@@ -177,6 +177,13 @@ void checkSequenceEditor() {
     }
     delay.menus[4].setSelectedId(1,sendNotificationSync);
     std::cout << "Three-tap delay, inconsistent interval, retap, division and Arp isolation PASS" << std::endl;
+    require(!ui.routing.stages.getToggleState());
+    require(!ui.routing.stages.getBounds().intersects(ui.routing.boost.getBounds()));
+    ui.routing.stages.setToggleState(true,sendNotificationSync);
+    require(source.stageSaturation->load()==1);
+    source.state.getParameter("stageSaturation")->setValueNotifyingHost(0.f);
+    require(!ui.routing.stages.getToggleState());
+    std::cout<<"Interstage saturation default, editor and automation PASS"<<std::endl;
     require(!ui.routing.boost.getToggleState());
     for (bool enabled : {true,false}) {
       ui.routing.boost.setToggleState(enabled,sendNotificationSync);

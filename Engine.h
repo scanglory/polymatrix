@@ -96,7 +96,8 @@ struct Engine {
                                     -1}; // -1 follows the global selector
   std::array<bool, 3> hardSync{};
   bool wideFilter = false, resonanceBoost = false;
-  float boostMix = 0;
+  bool stageSaturation = false;
+  float stageMix = 0, boostMix = 0;
   bool harmonicTop = true;
   int sourceFactor = 4; // oscillator and mixer, fixed per run
   // Keep the MIDI source normalized independently of oscillator pitch range.
@@ -860,18 +861,25 @@ struct Engine {
     const float seed1 = r > .79f ? boostMix * excitation : 0.f;
     const float seed2 = r2 > .79f ? boostMix * excitation : 0.f;
     float ceiling = rate * (wideFilter ? .46f : .44f);
+    // Retain the four integrators and interpolate the nonlinear transfer
+    // inside the feedback loop. Offline model 2 always uses full depth.
+    smooth(stageMix,float(stageSaturation));
+    if (std::abs(stageMix-float(stageSaturation)) < .00005f)
+      stageMix=float(stageSaturation);
+    const int model = candidate==1 && stageMix>0 ? 2 : candidate;
+    const float depth = candidate==2 ? 1.f : stageMix;
     mixTap = x;
     float in1 = select(1, x);
     auto filtered = [&](Filter &filter1, Filter &filter2, int mode,
                         bool active, std::array<float,2> *taps = nullptr) {
       float a = filter1.tick(in1 + seed1, std::clamp(f, 20.f, ceiling), r, rate,
-                             candidate, factor, mode != 2, wideFilter, boostMix);
+                             model, factor, mode != 2, wideFilter, boostMix, depth);
       float normal = mode == 0 ? a : x;
       float in2 = active ? select(2, normal, a)
                          : audioBus.feed(UtilityAudio::filter2,
                                          jack[2] == 9 ? a : jack[2] ? lastJack[2] : normal);
       float b = filter2.tick(in2 + seed2, std::clamp(g, 20.f, ceiling), r2, rate,
-                             candidate, factor, false, wideFilter, boostMix);
+                             model, factor, false, wideFilter, boostMix, depth);
       if (active)
         vcfTap = {a, b};
       if (taps)

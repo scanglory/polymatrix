@@ -60,8 +60,8 @@ const StringArray polyModes{
     "Reset + recall", "Rotate + recall", "First + recall"};
 struct FlowPanel final : Component {
   ComboBox poly, priority, curve;
-  ToggleButton boost{"Res boost"};
-  std::unique_ptr<State::ButtonAttachment> boostLink;
+  ToggleButton boost{"Res boost"}, stages{"Stage sat"};
+  std::unique_ptr<State::ButtonAttachment> boostLink, stagesLink;
   ToggleButton gated{"Gated glide"};
   std::atomic<float> *voiceMode;
   std::unique_ptr<State::ButtonAttachment> gatedLink;
@@ -197,6 +197,10 @@ struct FlowPanel final : Component {
     addAndMakeVisible(legato);
     legatoBind =
         std::make_unique<State::ButtonAttachment>(state, "legatoGlide", legato);
+    addAndMakeVisible(stages);
+    stages.setTitle("Interstage saturation");
+    stages.setTooltip("Soft saturation between filter stages. Most audible with high mixer levels. Off restores the original filter.");
+    stagesLink = std::make_unique<State::ButtonAttachment>(state,"stageSaturation",stages);
     addAndMakeVisible(boost);
     boost.setTitle("Resonance boost");
     boost.setTooltip("Both filters can self-oscillate above 80% resonance, even with silent inputs. Start at low volume.");
@@ -254,7 +258,8 @@ struct FlowPanel final : Component {
       dials[i].setBounds(6 + 316 * (i / 3) + 99 * (i % 3), 149, 99, 96);
     tapDelay.setBounds(639, 249, 95, 31);
     longDelay.setBounds(735, 249, 75, 31);
-    boost.setBounds(161, 3, 140, 30);
+    stages.setBounds(77, 3, 112, 30);
+    boost.setBounds(190, 3, 115, 30);
     wide.setBounds(15, 249, 133, 30);
     longTimes.setBounds(146, 249, 156, 30);
     legato.setBounds(326, 249, 134, 30);
@@ -271,7 +276,7 @@ struct FlowPanel final : Component {
       g.setFont(FontOptions(14, Font::bold));
       g.drawText(name, x, y, w, 22, Justification::centred);
     };
-    const char *title[]{"DUAL FILTER", "PERFORMANCE", "STEREO DELAY"};
+    const char *title[]{"FILTER", "PERFORMANCE", "STEREO DELAY"};
     const char *names[]{"Res 2",  "Tracking", "Fine tune", "Glide", "Detune",
                         "Volume", "Time",     "Spacing",   "Motion"};
     for (int i = 0; i < 3; i++) {
@@ -281,7 +286,7 @@ struct FlowPanel final : Component {
         label("VCA MODE", gold, 326, 8, 151);
         label("TRIGGER", gold, 484, 8, 130);
       } else
-        label(title[i], tint[i], x, 8, 150);
+        label(title[i], tint[i], x, 8, i == 0 ? 76 : 150);
       g.setColour(base);
       g.drawHorizontalLine(119, x + 12, x + 296);
     }

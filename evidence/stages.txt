@@ -1,0 +1,16 @@
+mode 0 smooth 0.0000004 abrupt 0.0000097
+mode 1 smooth 0.0004081 abrupt 0.0082842
+mode 2 smooth 0.0004532 abrupt 0.0043428
+44100 Hz all routes, unchanged mixer, transition, settled endpoints and boosted sweep PASS peak 0.6521 max depth step 0.005653
+mode 0 smooth 0.0000002 abrupt 0.0000067
+mode 1 smooth 0.0003420 abrupt 0.0072882
+mode 2 smooth 0.0004310 abrupt 0.0047320
+48000 Hz all routes, unchanged mixer, transition, settled endpoints and boosted sweep PASS peak 0.6735 max depth step 0.005195
+mode 0 smooth 0.0000000 abrupt 0.0000017
+mode 1 smooth 0.0000854 abrupt 0.0026282
+mode 2 smooth 0.0001727 abrupt 0.0053758
+96000 Hz all routes, unchanged mixer, transition, settled endpoints and boosted sweep PASS peak 0.6477 max depth step 0.002601
+Result: 47 tests passed, 0 tests failed
+pluginval strictness 10
+SUCCESS
+20 legacy presets and all six audio destinations restored

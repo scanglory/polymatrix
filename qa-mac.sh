@@ -40,6 +40,11 @@ grep 'tests passed, 0 tests failed' "$scratch/steinberg.log"
 grep '^SUCCESS' "$scratch/pluginval.log"
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined filter_switch_test.cpp -o "$scratch/filter-switch"
 "$scratch/filter-switch" | tee "$scratch/filter-switch.log"
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined stage_test.cpp -o "$scratch/stage-test"
+"$scratch/stage-test" | tee "$scratch/stage-test.log"
+clang++ -std=c++20 -O3 -Wall -Wextra -Werror ladder_response.cpp -o "$scratch/ladder-response"
+"$scratch/ladder-response" > "$scratch/ladder-response.csv"
+cmp "$scratch/ladder-response.csv" evidence/ladder-response.csv
 "$python" test_filter_switch.py "$plugin" | tee -a "$scratch/filter-switch.log"
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined drift_test.cpp -o "$scratch/drift-test"
 "$scratch/drift-test" | tee evidence/drift-engine.txt

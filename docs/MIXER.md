@@ -209,3 +209,11 @@ DC mix enables a 7 Hz blocker on the stereo listening path for both mixer curves
 [24 measurements](../evidence/owner-mixer.csv) cover four waveforms, three levels and two cutoff settings. Each pass plays the same four-note progression with asymmetric HQ drive at 2× and resonance 0.52. The saw chord at approximately 1.2 kHz gained 30.18 LU in raw loudness between the lowest and highest levels. After matching to −20 LUFS, true peak fell from −8.16 to −13.74 dBTP. That measures peak reduction relative to loudness through the full patch. Mixer saturation and filter response remain intertwined.
 
 Run `build/qa/venv/bin/python owner_mixer.py "$PLUGIN"` with Atlanta backing stems in build/atlanta. [Matched audio checks](../evidence/owner-mixer.txt) cover both PCM16 files and offline players. The beat uses the loudness-adjusted keys over the same backing. Live presets preserve their gain differences.
+
+## Interstage saturation
+
+In Flow, enable Stage sat to soften the signal between successive poles in each filter. The default is off. Both models saturate the feedback summing node. The additional stages use x / sqrt(1 + s x²) with a smoothed depth s from zero to one. The feedback solver uses the derivative of that same transfer. Existing filter state remains live during changes.
+
+[72 runs](../evidence/ladder-response.csv) play a single A3 saw into the asymmetric mixer at 4× drive and measure the mixer and first low-pass output over the second half of one second. The final column measures gain at the 880 Hz cutoff relative to gain at 220 Hz. This is a harmonic comparison of a nonlinear system. At 48 kHz and 80% resonance, moving level from 20% to full changed this contrast from 8.77 to 7.40 dB in the original filter and 8.77 to 7.15 dB with Stage sat. The mixer samples matched across both models. Neither curve is calibrated to hardware.
+
+[Switch tests](../evidence/stages.txt) compare the largest deviation from an unchanged path over the first 32 frames after switching against an abrupt switch. The smoothed deviation was below one fifth of the abrupt deviation in all nine route/rate combinations. [Matched listening](../evidence/stages-beat.txt) uses the same Dusk notes with only Stage sat changed. Run `build/qa/venv/bin/python drift_audition.py "$PLUGIN" --stages` after rendering the Atlanta stems.

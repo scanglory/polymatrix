@@ -1,0 +1,10 @@
+16 Dusk note events, 127/512 preset recall exact
+Unmatched LUFS and true peak (-23.7, -17.4) (-24.87, -19.53)
+Original Keys -20.0 LUFS -13.7 dBTP
+Interstage Keys -19.99 LUFS -14.66 dBTP
+Blind test audio SHA-256 5f094a9e95f1e0c9d87f5eaa90c10e4482cbb7e30b1c1c4994ee4d877214dec9
+Keys PCM and blind player PASS [(-20.0, -13.7), (-19.99, -14.66)]
+Original Beat -20.0 LUFS -8.19 dBTP
+Interstage Beat -20.0 LUFS -8.13 dBTP
+Blind test audio SHA-256 89ad18456c0de4d2d4b4a9bf8e6629f49f7f765a4915d1506efaa287a21dc4fa
+Beat PCM and blind player PASS [(-20.0, -8.19), (-20.0, -8.13)]

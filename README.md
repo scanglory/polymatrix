@@ -1,6 +1,10 @@
-# Bentriarch Sound Lab · PM0.75 · 2026-12-13
+# Bentriarch Sound Lab · PM0.76 · 2026-12-13
 
-## Bentriarch 0.75 · Apple Silicon · Pre-beta
+## Bentriarch 0.76 · Apple Silicon · Pre-beta
+
+[Filter comparison](build/Stages-Keys.wav) · [Atlanta beat](build/Stages-Beat.wav) · [Blind test](build/Stages-Keys-ABX.html) · [Provisional coverage](docs/PARITY.md#provisional-software-passes)
+
+At 3.75 seconds the same chords repeat with Flow → Stage sat enabled. [Measurements](docs/MIXER.md#interstage-saturation)
 
 [Ember Study trap beat](build/EmberStudy-Beat.wav) · [Isolated chords](build/EmberStudy-Keys.wav) · [Blind comparison](build/EmberStudy-Keys-ABX.html) · [MIDI and presets](build/Bentriarch-EmberStudy.zip)
 
@@ -192,7 +196,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.75.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.76.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 
