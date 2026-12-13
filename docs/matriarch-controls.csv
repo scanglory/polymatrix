@@ -1,4 +1,4 @@
-Section,Manual pages,Player task,Status,0.30 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.31 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets
 Performance,11-13,Bend pitch,Available,MIDI bend with two semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
@@ -62,7 +62,7 @@ Utilities and patching,13-43,Override normal connections,Available,Utility audio
 Utilities and patching,52-56,Route separate oscillator and delay audio outputs,Available,Optional oscillator pairs and stereo delay return via host buses
 Arp and sequencer,44-49,Arpeggiate held notes,Available,Run with held keys or Hold latch
 Arp and sequencer,44-49,Set direction and octave span,Available,Three directions with optional endpoint repeats and one to three octaves
-Arp and sequencer,44-49,Set pattern rate and clock division,Available,Free rate or six divisions with host or tap tempo and swing
+Arp and sequencer,44-49,Set pattern rate and clock division,Available,Free rate or six divisions with host or tap or external PPQN tempo and swing
 Arp and sequencer,44-49,Record up to 256 steps with chords,Available,Step capture of four-note chords through step 256
 Arp and sequencer,44-49,Store and recall 12 sequences,Available,Twelve slots persisted with host state
 Arp and sequencer,44-49,Enter rests ties and ratchets,Available,Append rest tie or one through eight attacks

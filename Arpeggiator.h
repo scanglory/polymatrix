@@ -32,8 +32,8 @@ struct Arpeggiator {
   int elapsed = 0;
   bool clockGate() const { return clockSamples > 0; }
   bool keyGate() const { return count > 0; }
-  void setExternal(bool use) {
-    if (external == use)
+  void setExternal(bool use, bool changed = false) {
+    if (external == use && !changed)
       return;
     external = use;
     measured = 0;
@@ -103,10 +103,10 @@ struct Arpeggiator {
   }
   template <class Voice>
   void tick(Voice &v, double rate, bool edge = false, bool reset = false,
-            double hz = 0) {
+            double hz = 0, bool divided = false) {
     if (clockSamples > 0)
       --clockSamples;
-    if (external) {
+    if (external && !divided) {
       if (edge) {
         if (elapsed > 0 && elapsed < rate * 4)
           measured = rate / elapsed;
@@ -205,7 +205,7 @@ struct Arpeggiator {
     }
     if (progress * ratchets - pulse >= gate && !(tied && pulse == ratchets - 1))
       release(v);
-    phase += (external && measured > 0 ? measured
+    phase += (external && !divided && measured > 0 ? measured
               : hz > 0                 ? hz
                                        : stepHz) /
              rate;

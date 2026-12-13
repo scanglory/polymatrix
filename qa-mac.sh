@@ -38,6 +38,11 @@ codesign --verify --strict --deep "$plugin"
 grep 'tests passed, 0 tests failed' "$scratch/steinberg.log"
 "$pv" --strictness-level 10 --random-seed 1742 --timeout-ms 120000 --block-sizes 32,64,127,128,256,512,1024 --vst3validator "$validator" "$plugin" > "$scratch/pluginval.log" 2>&1
 grep '^SUCCESS' "$scratch/pluginval.log"
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined pulse_clock_test.cpp -o "$scratch/pulse_clock_test"
+"$scratch/pulse_clock_test" | tee evidence/pulse-clock.txt
+cmake --build build --config Release --target PluginCheck -j 6 >"$scratch/clock-compile.log" 2>&1
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" pulse-clock | tee "$scratch/pulse-clock.log"
+grep -E '^(Clock menu|Found Bentriarch|[0-9]+ Hz 24 PPQN)' "$scratch/pulse-clock.log" >evidence/pulse-clock-host.txt
 python3 reference_clips.py
 "$python" voice_capture.py --extended "$scratch/voices" --plugin "$plugin" --out "$scratch/voices.csv" | tee "$scratch/voices.log"
 "$python" test_release_windows.py

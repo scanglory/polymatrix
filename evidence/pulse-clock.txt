@@ -1,0 +1,9 @@
+44100 Hz 168 PPQN, division and swing combinations within one sample PASS
+44100 Hz 16 bars at 128 BPM, 4/12/24/48 PPQN, 192 triplet steps each, maximum error 1.5 samples PASS
+44100 Hz R pulse, gate timing, pitch order, CV division, Arp delay and mode reset PASS
+48000 Hz 168 PPQN, division and swing combinations within one sample PASS
+48000 Hz 16 bars at 128 BPM, 4/12/24/48 PPQN, 192 triplet steps each, maximum error 1 samples PASS
+48000 Hz R pulse, gate timing, pitch order, CV division, Arp delay and mode reset PASS
+96000 Hz 168 PPQN, division and swing combinations within one sample PASS
+96000 Hz 16 bars at 128 BPM, 4/12/24/48 PPQN, 192 triplet steps each, maximum error 1 samples PASS
+96000 Hz R pulse, gate timing, pitch order, CV division, Arp delay and mode reset PASS

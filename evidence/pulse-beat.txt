@@ -1,0 +1,13 @@
+Found Bentriarch 0.31.0
+128 BPM, 24 PPQN, 1/16 preset recall at 127/512 samples identical PASS
+128 BPM, 24 PPQN, 1/8 triplet preset recall at 127/512 samples identical PASS
+Beat Sixteenth -20.01 LUFS -7.17 dBTP
+Beat Triplet -20.0 LUFS -6.73 dBTP
+Blind test audio SHA-256 03f45f3befb5f81ca563122d3faa1fd4fdc5db098799b113cfa842442f10a193
+Solo Sixteenth -20.02 LUFS -11.2 dBTP
+Solo Triplet -20.0 LUFS -11.03 dBTP
+Blind test audio SHA-256 220e62cfc55f0c5e7c6269f5140f276278ecf26405583b3d77f65c8fc73e3edd
+Sixteenth combined stems -6.29 dBTP
+Sixteenth stem reconstruction after fixed gain, maximum error 3.137339987802079e-08
+Triplet combined stems -6.0 dBTP
+Triplet stem reconstruction after fixed gain, maximum error 3.225487743563349e-08

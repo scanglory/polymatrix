@@ -60,6 +60,7 @@ struct ArpPanel final : Component {
   std::array<std::unique_ptr<State::ComboBoxAttachment>, 3> choices;
   std::unique_ptr<State::SliderAttachment> rateBind, gateBind;
   int key = -1;
+  bool following = false;
   float hz = 0;
   ~ArpPanel() override { bank.recording.store(-1); }
   ArpPanel(State &s, SequenceBank &data) : bank(data) {
@@ -194,13 +195,14 @@ struct ArpPanel final : Component {
       prev.setEnabled(page > 0);
       next.setEnabled((page + 1) * 8 < n);
     }
-    bool free = menus[2].getSelectedId() == 1;
+    bool free = !following && menus[2].getSelectedId() == 1;
+    tap.setEnabled(!following);
     hold.setEnabled(bank.recording.load() < 0);
     repeat.setEnabled(menus[0].getSelectedId() == 2);
     float bpm = tapParam->convertFrom0to1(tapParam->getValue());
+    host.setEnabled(!following && bpm >= 30);
     if (shownTempo != bpm || speed.isVisible() != free) {
       shownTempo = bpm;
-      host.setEnabled(bpm >= 30);
       repaint();
     }
     if (speed.isVisible() != free)
@@ -245,12 +247,13 @@ struct ArpPanel final : Component {
     label("Rate", 10, 107, 96, gold);
     label("Gate", 108, 107, 96, gold);
     label("Swing", 206, 107, 96, gold);
-    label(speed.isVisible()  ? "Free rate"
+    label(following ? (hz == 0 ? "Waiting for clock" : "External clock")
+          : speed.isVisible()  ? "Free rate"
           : shownTempo >= 30 ? String(shownTempo, 1) + " BPM"
                              : "Host tempo",
           84, 249, 134, mint);
     if (!speed.isVisible())
-      label(String(hz, 2) + " Hz", 10, 163, 96, ink);
+      label(following && hz == 0 ? String("—") : String(hz, 2) + " Hz", 10, 163, 96, ink);
     if (slot >= 0) {
       label(String(n) + " / 256 steps", 622, 82, 198, ink);
       for (int i = 0; i < 8; i++) {

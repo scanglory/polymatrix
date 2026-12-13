@@ -112,7 +112,15 @@ struct SourceMenu {
   ~SourceMenu() { box.onChange = nullptr; }
 };
 
+inline StringArray pulseOptionsList() {
+  StringArray options{"One step"};
+  for (int n : PulseClock::resolutions)
+    if (n)
+      options.add(String(n) + " PPQN");
+  return options;
+}
 struct CVPanel final : Component {
+  ComboBox pulseMode;
   std::array<ComboBox, 6> audio;
   std::array<ComboBox, 14> menus;
   std::array<Slider, 6> amount;
@@ -120,6 +128,7 @@ struct CVPanel final : Component {
   TextButton page{"More routes"}, quality{"4x audio"};
   std::unique_ptr<State::ButtonAttachment> qualityLink;
   void showRoutes(bool more) {
+    pulseMode.setVisible(more);
     page.setButtonText(more ? "Attenuators" : "More routes");
     for (int i = 0; i < 14; i++)
       menus[i].setVisible(!more && (i < 2 || (i - 2) % 4 != 3));
@@ -135,6 +144,11 @@ struct CVPanel final : Component {
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
   std::vector<std::unique_ptr<SourceMenu>> sources;
   CVPanel(State &s) {
+    addAndMakeVisible(pulseMode);
+    pulseMode.setTitle("Clock input pulses per quarter note");
+    pulseMode.addItemList(pulseOptionsList(), 1);
+    combos.push_back(std::make_unique<State::ComboBoxAttachment>(
+        s, "clockPPQN", pulseMode));
     addAndMakeVisible(quality);
     quality.setClickingTogglesState(true);
     quality.setTitle("Utility audio oversampling");
@@ -193,6 +207,7 @@ struct CVPanel final : Component {
     showRoutes(false);
   }
   void resized() override {
+    pulseMode.setBounds(461, 242, 139, 32);
     quality.setBounds(613, 242, 127, 32);
     page.setBounds(751, 242, 168, 32);
     for (int i = 0; i < 4; i++)
@@ -241,7 +256,7 @@ struct CVPanel final : Component {
     for (int i = 0; i < 3; i++)
       label(String(i + 1), 227, 59 + 64 * i, 29, gold);
     if (more) {
-      label("Audio replaces the selected input", 238, 248, 355, mint);
+      label("EXTERNAL CLOCK", 250, 246, 206, mint);
       return;
     }
     bool sum = audio[0].getSelectedId() == 1 && menus[4].getSelectedId() == 1 &&

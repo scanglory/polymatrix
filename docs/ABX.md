@@ -40,7 +40,7 @@ Supported waveforms are Saw, Square, Triangle and Pulse. The plugin Pulse uses 1
 
 ## Software verification
 
-The control reference uses the project's native C++ preview renderer. The other side uses the released VST3. No hardware comparison is implied. Generate the preview WAVs with the capture steps in run.sh, then run the following against the extracted 0.30 package.
+The control reference uses the project's native C++ preview renderer. The other side uses the released VST3. No hardware comparison is implied. Generate the preview WAVs with the capture steps in run.sh, then run the following against the extracted 0.31 package.
 
 ```sh
 build/qa/venv/bin/python test_reference_abx.py /path/to/Bentriarch.vst3

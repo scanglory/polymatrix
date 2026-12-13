@@ -1,0 +1,5 @@
+Clock menu, 14 PPQN choices, external rate and return to internal PASS
+Found Bentriarch 0.31.0
+44100 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+48000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+96000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS

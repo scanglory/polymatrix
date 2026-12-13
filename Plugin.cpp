@@ -234,6 +234,8 @@ State::ParameterLayout parameters() {
   for (int i = 0; i < 12; i++)
     result.add(std::make_unique<AudioParameterChoice>(
         ParameterID{returnId(i), 22}, returnName(i), returnChoices, 0));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"clockPPQN", 23}, "Clock input pulses", pulseOptionsList(), 0));
   return result;
 }
 #include "TonePair.h"
@@ -242,6 +244,7 @@ public:
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
   TonePair pair;
+  std::atomic<float> *clockPPQN = state.getRawParameterValue("clockPPQN");
   std::atomic<float> *oversampling =
       state.getRawParameterValue("utilityOversampling");
   std::atomic<float> *tone = state.getRawParameterValue("toneAB");
@@ -488,6 +491,7 @@ public:
                        std::round(utilities[j + 3]->load() * 1000.f) / 1000.f};
     }
     e.modSync = int(signals[0]->load());
+    e.clockPPQN = PulseClock::resolutions[int(clockPPQN->load())];
     e.stepInput = int(signals[1]->load());
     e.resetInput = int(signals[2]->load());
     for (int i = 0; i < 3; i++) {
@@ -548,7 +552,8 @@ public:
     e.arpDivision = div;
     e.arp.stepHz = div ? tempo / (60 * arpBeats[div]) : ar[4]->load();
     e.arp.gate = ar[5]->load() * .01;
-    arpHz.store(float(e.arp.stepHz));
+    if (!e.stepInput || !e.clockPPQN)
+      arpHz.store(float(e.arp.stepHz));
     e.mod.clockHz = float(e.arp.stepHz);
     e.matrix.depth[1][7] =
         std::clamp(e.matrix.depth[1][7] + spacingOffset, -1.f, 1.f);
@@ -700,6 +705,8 @@ public:
       bridge.drain(e);
     }
     render(buffer.getNumSamples());
+    if (e.stepInput && e.clockPPQN)
+      arpHz.store(float(e.pulseClock.hz));
     clockMs.store(clock.synced ? int(std::round(clock.base[1])) : 0);
     leftMs.store(int(std::round(clock.base[0])));
     midi.clear();
@@ -877,8 +884,14 @@ struct Editor final : AudioProcessorEditor,
     if (routing.isVisible())
       routing.update(synth.clockMs.load(), synth.unison->load() > 0,
                      synth.leftMs.load());
-    if (arpPanel.isVisible())
+    if (arpPanel.isVisible()) {
+      bool following = synth.signals[1]->load() > 0 && synth.clockPPQN->load() > 0;
+      if (arpPanel.following != following) {
+        arpPanel.following = following;
+        arpPanel.repaint();
+      }
       arpPanel.update(synth.arpNote.load(), synth.arpHz.load());
+    }
     repaint(890, 0, 70, 65);
   }
   void handleNoteOn(MidiKeyboardState *, int, int n, float v) override {

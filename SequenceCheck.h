@@ -55,6 +55,15 @@ void checkSequenceEditor() {
   routes.page.setToggleState(true, sendNotificationSync);
   require(routes.signal[0].isVisible() && !routes.menus[0].isVisible());
   require(routes.audio[3].isVisible() && !routes.audio[0].isVisible());
+  require(routes.pulseMode.isVisible() && routes.pulseMode.getNumItems() == 15);
+  require(routes.pulseMode.getText() == "One step");
+  routes.signal[1].setSelectedId(2, sendNotificationSync);
+  for (int i = 1; i <= 14; ++i) {
+    routes.pulseMode.setSelectedId(i + 1, sendNotificationSync);
+    require(processor.clockPPQN->load() == i);
+    require(routes.pulseMode.getText() == String(PulseClock::resolutions[i]) + " PPQN");
+  }
+  routes.pulseMode.setSelectedId(14, sendNotificationSync);
   routes.audio[4].setSelectedId(UtilityAudio::filter1 + 1,
                                 sendNotificationSync);
   routes.signal[8].setSelectedId(ControlVoltage::osc2 + 1,
@@ -83,6 +92,19 @@ void checkSequenceEditor() {
   require(!routes.signal[0].isVisible() && routes.menus[0].isVisible());
   editor.arpButton.setToggleState(true, sendNotificationSync);
   auto &panel = editor.arpPanel;
+  require(!routes.pulseMode.isVisible());
+  processor.arpHz.store(0);
+  editor.timerCallback();
+  require(panel.following && !panel.tap.isEnabled() && !panel.host.isEnabled());
+  processor.arpHz.store(8);
+  editor.timerCallback();
+  require(panel.hz == 8 && !panel.speed.isVisible());
+  routes.signal[1].setSelectedId(1, sendNotificationSync);
+  routes.pulseMode.setSelectedId(1, sendNotificationSync);
+  editor.timerCallback();
+  require(!panel.following && panel.tap.isEnabled());
+  std::cout << "Clock menu, 14 PPQN choices, external rate and return to internal PASS"
+            << std::endl;
   panel.tapAt(1000);
   panel.tapAt(1500);
   auto bpm = [&] {

@@ -2,6 +2,7 @@
 #include "Arpeggiator.h"
 #include "DelayClock.h"
 #include "Filter.h"
+#include "PulseClock.h"
 #include "Matrix.h"
 #include "MixerModel.h"
 #include "Modulation.h"
@@ -18,6 +19,8 @@
 // Controls and MIDI are written by the render thread at sample boundaries.
 struct Engine {
   Arpeggiator arp;
+  PulseClock pulseClock;
+  int clockPPQN = 0;
   Modulation mod;
   using CV = ControlVoltage;
   CV cv;
@@ -27,6 +30,11 @@ struct Engine {
   float expressionPedal = 0;
   bool clockHigh = false, runHigh = false;
   static constexpr double arpDurations[]{0, .125, 1. / 6, .25, 1. / 3, .5, 1};
+  double externalBeats() const {
+    int div = arpDivision ? arpDivision : 3;
+    int shift = int(std::round(cv.values[CV::arpRate] * 5));
+    return arpDurations[std::clamp(div - shift, 1, 6)];
+  }
   double arpSpeed() const {
     float cvRate = cv.values[CV::arpRate];
     if (!cvRate)
@@ -288,7 +296,10 @@ struct Engine {
         runHigh = false;
       arp.enable(*this, runHigh);
     }
-    arp.setExternal(stepInput != 0);
+    bool changed = pulseClock.select(stepInput, stepInput ? clockPPQN : 0);
+    if (changed)
+      clockHigh = false;
+    arp.setExternal(stepInput != 0, changed);
     bool edge = false;
     if (stepInput) {
       float pulse = external[stepInput - 1];
@@ -300,7 +311,15 @@ struct Engine {
       clockHigh = false;
     bool reset = resetInput && external[resetInput - 1] > .25f;
     double hz = arpSpeed();
-    arp.tick(*this, rate, edge, reset, hz);
+    if (pulseClock.ppqn) {
+      edge = pulseClock.tick(edge, rate, externalBeats(), arp.swing);
+      if (pulseClock.period)
+        hz = pulseClock.hz;
+      arp.tick(*this, rate, edge, reset,
+               pulseClock.period ? pulseClock.gateHz : hz, true);
+    } else {
+      arp.tick(*this, rate, edge, reset, hz);
+    }
     auto &volts = cv.values;
     bool sync = modSync == 1   ? arp.sounding >= 0
                 : modSync == 2 ? arp.clockGate()
@@ -708,7 +727,8 @@ struct Engine {
     float independent =
         smooth(separateFeedback, cv.patched[CV::feedback2] ? 1.f : 0.f);
     auto times = delayClock.tick(rate, external, timeMs, spacingMs,
-                                 {volts[CV::time1], volts[CV::time2]});
+                                 {volts[CV::time1], volts[CV::time2]},
+                                 float(pulseClock.quarterMs(rate)));
     delayLine.process(
         out, delay + patch[10] + volts[CV::mix], feedback + linked, depthMs, 0,
         0, pingPong, &send, times,

@@ -31,7 +31,11 @@ for preset in presets:
     returns = [name for name in b.parameters if name.endswith("_return")]
     for name in returns:
         setattr(b, name, "Euro R")
+    if "clock_input_pulses" in b.parameters:
+        b.clock_input_pulses = "48 PPQN"
     b.load_preset(str(preset))
+    if "clock_input_pulses" in b.parameters:
+        assert b.clock_input_pulses == getattr(a, "clock_input_pulses", "One step")
     for name in returns:
         assert getattr(b, name) == getattr(a, name, "Direct")
     if "bass_anchor" in b.parameters:

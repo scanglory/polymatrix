@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.30.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.31.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -138,3 +138,19 @@ The two selectors on each row map to independent source and return parameters. T
 The [matched examples](../evidence/returns.txt) use the same bell MIDI with and without both wet returns connected. The left echo takes a nominal 234.375 ms at 128 BPM. Both renders must be identical for the first 234 ms and differ before 250 ms. The beat uses the same six other stems and one common bell fader before loudness matching.
 
 The 0.29 ZIP was signed before removing a duplicate, unused copy of the Glass Return settings inside the step-sequencer recipe. No preset combines these flags. The [bank comparison](../evidence/returns-bank.txt) checks six seconds of each of the 20 exported presets between the extracted ZIP and the rebuilt source. The release checksum and independent validator results refer to the ZIP.
+
+## External clock input
+
+With an external Step clock selected, the **One step** setting keeps the original trigger behavior. Select 1 through 12, 24 or 48 PPQN to follow tempo. The Arp division sets the step interval. Free falls back to sixteenths in this mode. Arp speed CV shifts the division. Swing changes alternating step durations. The Arp / Tap delay follows the measured quarter note while the clock is locked.
+
+The first rising edge starts playback. Timing between pulses becomes available after the second edge. For sparse clocks, start the clock before playing so the first interval has a tempo estimate. The engine interpolates up to the next expected pulse, waits on a late edge and loses lock after two missed intervals. The acquisition timeout is four seconds. Pulses implying over 600 BPM are ignored. These are implementation choices pending hardware testing.
+
+The [timing sweep](../evidence/pulse-clock.txt) measures 14 pulse resolutions, six divisions and two swing settings at each of three rates. It checks the final two quarters against an independent beat grid after two quarters of acquisition. A second pass runs 16 bars of swung triplets at 128 BPM. It rounds the source pulse times to whole samples at 4, 12, 24 and 48 PPQN and compares all 192 note times per run with the ideal fractional grid. The [plugin test](../evidence/pulse-clock-host.txt) places a 24 PPQN signal and an unrelated pulse train on opposite audio channels. It swaps channels, changes tempo, checks audible attack and silence windows, stops the input, then compares 127 and 512 frame renders after state recall. The [bank comparison](../evidence/pulse-legacy.txt) starts the new instance at 48 PPQN and verifies that loading each 0.30 preset restores One step and produces identical audio on its original MIDI.
+
+To regenerate the [clock demo](../evidence/pulse-beat.txt), keep the extracted Factory sounds beside the VST3 and run these commands after packaging and QA.
+
+```sh
+build/qa/venv/bin/python pulse_beat.py /path/to/Bentriarch.vst3
+```
+
+The script writes a 24 PPQN stereo WAV and a MIDI file. PluginCheck reads both into a loaded instance, exports two VST3 presets and reloads each in a separate instance. The repeated render must match sample for sample. The [clock pack](../build/Bentriarch-Clock.zip) includes the inputs, presets, matched mixes, offline blind tests and three aligned stems. The stem test checks both summed true peaks and the maximum error against the matched mix after a constant level adjustment.

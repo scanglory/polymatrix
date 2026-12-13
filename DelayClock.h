@@ -39,9 +39,11 @@ struct DelayClock {
     }
   }
   std::array<float, 2> tick(float rate, const std::array<float, 2> &in,
-                            float ms, float spacing, std::array<float, 2> cv) {
+                            float ms, float spacing, std::array<float, 2> cv,
+                            float arpQuarter = 0) {
     pulse(rate, in);
-    float beat = source >= 2 ? measured : quarter;
+    float beat = source >= 2 ? measured
+                 : source == 1 && arpQuarter > 0 ? arpQuarter : quarter;
     bool locked = division && beat > 0;
     float limit = locked && source != 0 ? 3000.f : 780.f;
     auto clip = [&](float t) { return std::clamp(t, 35.f, limit); };
