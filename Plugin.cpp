@@ -307,6 +307,9 @@ State::ParameterLayout parameters() {
   result.add(std::make_unique<AudioParameterFloat>(
       ParameterID{"mixerTaper", 40}, "Mixer taper",
       NormalisableRange<float>(1.f, 4.f, .01f), 3.f));
+  for (int i = 0; i < 8; ++i)
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{multId(i), 41}, multName(i), multChoices(), 0));
   return result;
 }
 #include "MidiSync.h"
@@ -377,6 +380,7 @@ public:
   std::array<std::atomic<float> *, 16> fx{};
   std::array<std::atomic<float> *, 7> jacks{};
   std::array<std::atomic<float> *, 16> signals{};
+  std::array<std::atomic<float> *, 8> sockets{};
   std::array<std::atomic<float> *, 6> utilityAudio{};
   std::array<std::atomic<float> *, 12> returns{};
   std::array<std::atomic<float> *, 14> utilities{};
@@ -413,6 +417,9 @@ public:
                 .withOutput("Mixer", AudioChannelSet::stereo(), false)
                 .withOutput("Pre-volume", AudioChannelSet::stereo(), false)
                 .withOutput("Clock Out", AudioChannelSet::stereo(), false)) {
+    jassert(multChoices().size() == ControlVoltage::audioBase + UtilityAudio::count);
+    for (int i = 0; i < 8; ++i)
+      sockets[i] = state.getRawParameterValue(multId(i));
     jassert(utilityAudioChoices.size() == UtilityAudio::count);
     jassert(returnChoices.size() == ControlVoltage::sourceCount -
                                         ControlVoltage::mixerReturn + 1);
@@ -677,6 +684,10 @@ public:
     e.freeWaves = freeWaves->load() > .5f;
     for (int j = 0; j < 8; ++j)
       e.wavePatch.connect(j, int(waveRowsIn[j]->load()));
+    std::array<int, 8> connections{};
+    for (int i = 0; i < 8; ++i)
+      connections[i] = int(sockets[i]->load());
+    e.cv.connectMults(connections);
     e.audioBus.mixerDC = mixerDC->load() > .5f;
     e.utilityOversampling = oversampling->load() > .5f;
     for (int i = 0; i < 6; ++i)

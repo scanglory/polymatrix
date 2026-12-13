@@ -83,8 +83,8 @@ struct UtilityAudio {
     if (std::abs(coupling - targetDC) < .00005f)
       coupling = targetDC;
     bool connected = false;
-    for (int dest : cv.audio)
-      connected |= dest != off;
+    for (int i = 0; i < 6; ++i)
+      connected |= cv.audioMask(i) != 0;
     if (!connected && !active)
       return;
     const bool starting = quality == 0 && oversample;
@@ -99,10 +99,10 @@ struct UtilityAudio {
     float cascade = 0;
     for (int i = 0; i < 6; ++i) {
       auto &row = cv.atten[i];
-      int dest = cv.audio[i];
+      unsigned destinations = cv.audioMask(i);
       // Smooth the knob, leaving audio-rate gain modulation intact.
       gain[i] += (first || !active ? 1.f : alpha) * (row.amount - gain[i]);
-      if (!dest && !(i == 0 && cv.audio[1] && !cv.firstUsed())) {
+      if (!destinations && !(i == 0 && cv.audioMask(1) && !cv.firstUsed())) {
         inputs[i].target = controls[i].target = -1;
         continue;
       }
@@ -112,6 +112,7 @@ struct UtilityAudio {
         return inputs[i].sample(fetch, false) *
                std::clamp(gain[i] + controls[i].sample(fetch, true), -1.f, 1.f);
       };
+      Frame samples{};
       if (quality > 0) {
         for (int j = 0; j < 4; ++j) {
           auto fetch = [&](int id) {
@@ -126,24 +127,28 @@ struct UtilityAudio {
             carry[j] = v;
           if (i == 1)
             v += carry[j];
-          high[dest][j] += v;
+          samples[j] = v;
         }
-      }
-      if (quality == 1) {
-        if (dest)
-          mask[dest] |= 1u << i;
-        continue;
       }
       auto input = [&](int id) {
         return id >= CV::osc1 && id <= CV::osc4 ? oscillator[id - CV::osc1]
                                                 : in[id];
       };
-      float value = multiply(input);
-      if (i == 0 && !cv.firstUsed())
-        cascade = value;
-      if (i == 1)
-        value += cascade;
-      if (dest != off) {
+      float value = 0;
+      if (quality != 1) {
+        value = multiply(input);
+        if (i == 0 && !cv.firstUsed())
+          cascade = value;
+        if (i == 1)
+          value += cascade;
+      }
+      // Multiply once per source, then distribute before per-jack filtering.
+      while (destinations) {
+        int dest = std::countr_zero(destinations);
+        destinations &= destinations - 1;
+        if (quality > 0)
+          for (int j = 0; j < 4; ++j)
+            high[dest][j] += samples[j];
         sum[dest] += value;
         mask[dest] |= 1u << i;
       }

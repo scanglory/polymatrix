@@ -1,4 +1,6 @@
-Bentriarch 0.49.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.50.0 | Apple Silicon Mac | Pre-beta development test
+
+Open CV > Mults. Each of the two rows has four sockets. Choose Atten 1 or a Route as a source, then choose up to three audio or CV destinations in the same row. Sources add together when they share a row. Set the source amounts on the Attenuators or More routes page. A source at zero still replaces an audio input. Off removes one cable. Back returns to the utility controls.
 
 In Mix, select Asymmetric to reveal Taper. Start at low monitoring volume. At Drive 1.00, lower Taper from 3.00 to 1.12. Turn one oscillator up through 40 to 60 percent. The knee readout estimates where one unit-peak input starts to saturate on its negative half-cycle. Other inputs and modulation can move that point. Double-click Taper for 3.00. The earlier onset is a software approximation.
 

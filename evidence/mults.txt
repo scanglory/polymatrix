@@ -1,0 +1,80 @@
+9cee3dd9b78143b3297e777b3610811638f55b641ea27d6862b41ddec8040113  build/Bentriarch-0.50.0-Apple-Silicon.zip
+2e95b061a88d83fc8744353dd006747f21e69266216ad3ba19919b8c5288fcdc  build/Bentriarch-Prism.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.50.0
+SUCCESS
+Two mults, eight sockets, 35 choices and page return PASS
+1x: 168 unique source/destination pairs with repeated sockets PASS
+4x: 168 unique source/destination pairs with repeated sockets PASS
+Both mults, three-source sum, mixed branches, cascade, duplicates and disconnect PASS
+44100 Hz repatch every 37 samples with feedback and quality switching, peak 0.3687 PASS
+48000 Hz repatch every 37 samples with feedback and quality switching, peak 0.5082 PASS
+96000 Hz repatch every 37 samples with feedback and quality switching, peak 0.3788 PASS
+1x split, stereo pitch, 8-socket recall, idle, silence and sum PASS
+4x split, stereo pitch, 8-socket recall, idle, silence and sum PASS
+44100 Hz simultaneous CV, DC rejection, normal restore, patch step 0.00452006, rapid repatch peak 0.221365 PASS
+48000 Hz simultaneous CV, DC rejection, normal restore, patch step 0.00415391, rapid repatch peak 0.222348 PASS
+96000 Hz simultaneous CV, DC rejection, normal restore, patch step 0.00208014, rapid repatch peak 0.18997 PASS
+44100 Hz 1x destinations, cancellation, clamp, normal, gate and noise PASS
+44100 Hz 4x destinations, cancellation, clamp, normal, gate and noise PASS
+48000 Hz 1x destinations, cancellation, clamp, normal, gate and noise PASS
+48000 Hz 4x destinations, cancellation, clamp, normal, gate and noise PASS
+96000 Hz 1x destinations, cancellation, clamp, normal, gate and noise PASS
+96000 Hz 4x destinations, cancellation, clamp, normal, gate and noise PASS
+44100 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+48000 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+96000 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+Mixer 1 attenuator_1 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+Mixer 2 attenuator_2 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+Mixer 3 attenuator_3 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+Mixer 4 route_1 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+Noise route_2 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+VCF 1 route_3 L/R RMS [0.131867 0.      ] zero, isolation and recall PASS
+VCF 2 attenuator_1 L/R RMS [0.       0.131867] zero, isolation and recall PASS
+VCA 1 attenuator_2 L/R RMS [0.148349 0.      ] zero, isolation and recall PASS
+VCA 2 attenuator_3 L/R RMS [0.       0.148349] zero, isolation and recall PASS
+Delay 1 route_1 L/R RMS [0.136582 0.      ] zero, isolation and recall PASS
+Delay 2 route_2 L/R RMS [0.       0.136426] zero, isolation and recall PASS
+44100 Hz polarity, cascade, tap break, summing null and 220/660 Hz sidebands PASS
+48000 Hz polarity, cascade, tap break, summing null and 220/660 Hz sidebands PASS
+96000 Hz polarity, cascade, tap break, summing null and 220/660 Hz sidebands PASS
+Atten 1 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Atten 2 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Atten 3 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Route 1 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Route 2 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Route 3 FM, PWM, Follow FM, simultaneous recall, 127/512 and master isolation PASS
+Silent Osc 3 PWM patch breaks the attenuator normal and unplug restores it PASS
+Steady PWM remains audible alongside AC-coupled FM PASS
+DC into linear FM, first 50 ms and settled peak Hz 288 220
+Preset recall, independent mult effects and disconnect null PASS
+Glass Bells -20.01 LUFS -9.59 dBTP
+Prism Bells -20.01 LUFS -9.68 dBTP
+Blind test audio SHA-256 4cefb45e283c128d3b8f07455cfa55dd491b07bdc633a4c1a34a343c7cef0047
+Bells blind player and matched PCM16 PASS [(-20.01, -9.59), (-20.01, -9.68)]
+Glass Beat -20.0 LUFS -7.58 dBTP
+Prism Beat -20.0 LUFS -7.66 dBTP
+Blind test audio SHA-256 7dcd8dff70c19eb0c50b9d42ee4a41ab68f7cda496875e87bdb37f95ba5891fa
+Beat blind player and matched PCM16 PASS [(-20.0, -7.58), (-20.0, -7.66)]
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

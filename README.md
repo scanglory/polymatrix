@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.49 · 2026-12-12
+# Bentriarch Sound Lab · PM0.50 · 2026-12-12
 
-## Bentriarch 0.49 · Apple Silicon · Pre-beta
+## Bentriarch 0.50 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[Prism beat](build/Prism-Beat.wav) · [Bells only](build/Prism-Bells.wav) · [Blind comparison](build/Prism-Bells-ABX.html) · [Presets, MIDI and audio](build/Bentriarch-Prism.zip)
+
+**Prism** repeats the bell line at 3.75 seconds with two mults connected. One sends the filter envelope to both cutoff inputs and delay mix. The other combines two oscillators and feeds both filter inputs. Open **CV → Mults** to change any of the eight sockets. [Routing guide](docs/TESTING.md#parallel-audio-and-cv-routing) · [Tests](evidence/mults.txt)
 
 [Taper beat](build/Taper-Beat.wav) · [808 alone](build/Taper-Bass.wav) · [Blind comparison](build/Taper-Bass-ABX.html) · [Presets, MIDI and audio](build/Bentriarch-Taper.zip)
 
@@ -74,7 +78,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.49.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.50.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

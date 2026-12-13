@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.49.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.50.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -405,3 +405,15 @@ After rendering the Atlanta stems run build/qa/venv/bin/python rotation_beat.py 
 ## Adjustable mixer taper
 
 Run qa-mac.sh with the Apple Silicon ZIP. The bench checks the power law, saturation onset, second harmonic and live changes. The early-taps host mode captures five training takes, five repeats, four intermediate positions and ten two-input tests per rate. test_taper_taps.py fits the training takes and checks the held-out audio. The host also verifies Taper visibility and parameter binding. test_mixer_abx.py includes 60% level comparisons at 48 and 96 kHz. Run build/qa/venv/bin/python taper_beat.py with the extracted VST3 path after generating the Atlanta stems to rebuild the blind 808 comparison.
+
+## Parallel audio and CV routing
+
+In CV set the source and amount on an attenuator or one of the three additional routes. Open Mults at the bottom right. Each row has four interchangeable sockets. Pick the source by row name, then choose destinations. CV VCA 1 controls gain while Audio VCA 1 replaces the audio input. Back returns to the page you came from.
+
+- Split one source three ways, send two sources to two destinations or combine three into one. A row may feed both mults and its direct output at once. Repeating the same source and destination counts once. The sums use the normal destination limits and preserve polarity.
+- A destination alone leaves its normal feed intact. Connect a source set to zero to silence an audio input. Choosing Atten 1 as a source breaks its normal feed to Atten 2 even with no destination. Remove that source to restore the feed if no other tap is present.
+- Both mults start empty. The plugin saves the eight sockets in the patch. Mults use digital sums with the existing utility oversampling and CV smoothing. They cannot connect directly to one another. A physical passive mult can also change levels through electrical loading.
+
+Run qa-mac.sh on the plugin ZIP. The sanitizer test checks 168 source and destination combinations at both quality settings. test_mult_host.py compares a stereo split and a three-source sum with direct routing, checks silence and verifies socket recall across 127 and 512 sample buffers. The native check navigates both CV pages and exercises every menu choice.
+
+Run build/qa/venv/bin/python mult_beat.py with the extracted VST3 after rendering Atlanta stems. Prism and Glass direct share every parameter except the mult sockets. The script checks each mult changes the sound independently, disconnecting both restores the original samples and replaying the preset at another block size gives identical audio.

@@ -225,6 +225,38 @@ void checkSequenceEditor() {
     require(processor.clockAlways->load() == state && processor.keyGrid->load() == state);
   }
   auto &routes = editor.cvPanel;
+  for (bool more : {false, true}) {
+    routes.page.setToggleState(more, sendNotificationSync);
+    routes.mult.setToggleState(true, sendNotificationSync);
+    require(routes.socket[0].isVisible() && !routes.page.isVisible());
+    for (int i = 0; i < 8; i++) {
+      auto &box = routes.socket[i];
+      require(box.getNumItems() == 35);
+      for (int n = 35; n >= 1; --n) {
+        box.setSelectedId(n, sendNotificationSync);
+        require(processor.sockets[i]->load() == n - 1);
+      }
+    }
+    if (!more) {
+      routes.setSize(940, 286);
+      int id = 0;
+      for (int option : {1, 7, 8, 18, 4, 5, 29, 30})
+        routes.socket[id++].setSelectedId(option + 1, sendNotificationSync);
+      auto image = routes.createComponentSnapshot(routes.getLocalBounds());
+      auto stream = File::getCurrentWorkingDirectory().getChildFile("build/Mults.png").createOutputStream();
+      require(stream != nullptr);
+      stream->setPosition(0);
+      stream->truncate();
+      require(PNGImageFormat().writeImageToStream(image, *stream));
+      for (auto &box : routes.socket)
+        box.setSelectedId(1, sendNotificationSync);
+    }
+    routes.mult.setToggleState(false, sendNotificationSync);
+    require(routes.page.isVisible() && !routes.socket[0].isVisible() &&
+            routes.signal[4].isVisible() == more && routes.menus[2].isVisible() != more);
+  }
+  routes.page.setToggleState(false, sendNotificationSync);
+  std::cout << "Two mults, eight sockets, 35 choices and page return PASS" << std::endl;
   for (int row = 0; row < 6; ++row) {
     for (int gain = 0; gain < 2; ++gain) {
       auto &menu = row < 3 ? routes.menus[2 + row * 4 + gain]

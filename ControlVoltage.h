@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <array>
+#include <bit>
 
 // Unit control signals. Audio sources and envelope levels are sampled before
 // the next frame to keep patched control loops causal.
@@ -84,9 +85,42 @@ struct ControlVoltage {
   std::array<Utility, 6> atten{};
   std::array<int, 6> audio{};
   std::array<int, 2> trigger{};
+  // Socket IDs are append-only host choices. Compile them once per block.
+  // Six sources, then CV destinations, then audio destinations.
+  static constexpr int rows = 6, audioBase = rows + targetCount - 1;
+  struct Mult {
+    std::array<unsigned, rows> cv{}, audio{};
+    bool tapped = false;
+  } mult;
+  void connectMults(const std::array<int, 8> &sockets) noexcept {
+    mult = {};
+    for (int group : {0, 4}) {
+      unsigned sources = 0, control = 0, sound = 0;
+      for (int j = group; j < group + 4; ++j) {
+        int id = sockets[j];
+        if (id <= 0)
+          continue;
+        if (id <= rows)
+          sources |= 1u << (id - 1);
+        else if (id <= audioBase)
+          control |= 1u << (id - rows);
+        else if (id <= audioBase + 11)
+          sound |= 1u << (id - audioBase);
+      }
+      mult.tapped |= (sources & 1u) != 0;
+      for (int i = 0; i < rows; ++i)
+        if (sources & (1u << i)) {
+          mult.cv[i] |= control;
+          mult.audio[i] |= sound;
+        }
+    }
+  }
+  unsigned audioMask(int i) const noexcept {
+    return mult.audio[i] | (audio[i] ? 1u << audio[i] : 0u);
+  }
   bool firstToOsc = false;
   bool firstUsed() const noexcept {
-    return firstToOsc || audio[0] != 0 || atten[0].target != open || trigger[0] == utility1 ||
+    return mult.tapped || firstToOsc || audio[0] != 0 || atten[0].target != open || trigger[0] == utility1 ||
            trigger[1] == utility1;
   }
   std::array<float, 6> output{};
@@ -104,9 +138,12 @@ struct ControlVoltage {
       output[i] = in[u.source] * amount;
       if (i == 1 && !firstUsed())
         output[i] += output[0];
-      if (u.target != open) {
-        sum[u.target] += output[i];
-        patched[u.target] = true;
+      unsigned mask = mult.cv[i] | (u.target ? 1u << u.target : 0u);
+      while (mask) {
+        int target = std::countr_zero(mask);
+        mask &= mask - 1;
+        sum[target] += output[i];
+        patched[target] = true;
       }
     }
     // Cutoff 2 inherits the combined first input until even a silent

@@ -128,7 +128,28 @@ StringArray midiChannels() {
     result.add(String(i));
   return result;
 }
+String multId(int i) { return "multSocket" + String(i + 1); }
+String multName(int i) {
+  return "Mult " + String(i / 4 + 1) + " socket " + String(i % 4 + 1);
+}
+StringArray multChoices() {
+  StringArray list{"Off", "Atten 1", "Atten 2", "Atten 3", "Route 1", "Route 2", "Route 3"};
+  auto targets = signalOptions(6);
+  for (int i = 1; i < targets.size(); ++i)
+    list.add("CV " + targets[i]);
+  for (int i = 1; i < utilityAudioChoices.size(); ++i)
+    list.add("Audio " + utilityAudioChoices[i]);
+  return list;
+}
 struct CVPanel final : Component {
+  TextButton mult{"Mults"};
+  std::array<ComboBox, 8> socket;
+  bool firstTapped() const {
+    for (auto &box : socket)
+      if (box.getSelectedId() == 2)
+        return true;
+    return false;
+  }
   bool firstToOsc = false;
   ComboBox pulseMode, mirror, channel;
   std::array<ComboBox, 6> audio;
@@ -139,6 +160,20 @@ struct CVPanel final : Component {
   TextButton cutoffLink{"Link cutoff CV"};
   std::unique_ptr<State::ButtonAttachment> qualityLink, cutoffAttachment;
   void showRoutes(bool more) {
+    const bool split = mult.getToggleState();
+    for (auto &box : socket)
+      box.setVisible(split);
+    page.setVisible(!split);
+    mult.setButtonText(split ? "Back" : "Mults");
+    if (split) {
+      for (Component *c : getChildren())
+        if (c != &mult && c != &quality)
+          c->setVisible(false);
+      for (auto &box : socket)
+        box.setVisible(true);
+      repaint();
+      return;
+    }
     pulseMode.setVisible(more);
     mirror.setVisible(more);
     channel.setVisible(!more);
@@ -158,6 +193,24 @@ struct CVPanel final : Component {
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
   std::vector<std::unique_ptr<SourceMenu>> sources;
   CVPanel(State &s) {
+    addAndMakeVisible(mult);
+    mult.setClickingTogglesState(true);
+    mult.setTitle("Parallel audio and CV connections");
+    mult.onClick = [this] { showRoutes(page.getToggleState()); };
+    auto choices = multChoices();
+    for (int i = 0; i < 8; ++i) {
+      auto &box = socket[i];
+      addChildComponent(box);
+      box.setTitle(multName(i));
+      for (int j = 0; j < choices.size(); ++j) {
+        if (j == 1) box.addSectionHeading("Sources");
+        if (j == 7) box.addSectionHeading("CV destinations");
+        if (j == ControlVoltage::audioBase + 1) box.addSectionHeading("Audio destinations");
+        box.addItem(choices[j], j + 1);
+      }
+      combos.push_back(std::make_unique<State::ComboBoxAttachment>(s, multId(i), box));
+      box.onChange = [this] { repaint(); };
+    }
     addAndMakeVisible(mirror);
     mirror.setTitle("Keyboard and pattern CV mirroring");
     mirror.setTooltip("Keys feed stopped patterns. Running patterns can feed keys. Follow active does both.");
@@ -243,7 +296,10 @@ struct CVPanel final : Component {
     pulseMode.setBounds(476, 242, 127, 32);
     cutoffLink.setBounds(486, 242, 116, 32);
     quality.setBounds(613, 242, 127, 32);
-    page.setBounds(751, 242, 168, 32);
+    page.setBounds(746, 242, 109, 32);
+    mult.setBounds(861, 242, 72, 32);
+    for (int i = 0; i < 8; ++i)
+      socket[i].setBounds(116 + 203 * (i % 4), 53 + 107 * (i / 4), 190, 34);
     for (int i = 0; i < 4; i++)
       signal[i].setBounds(16, 32 + i * 65, 185, 33);
     menus[0].setBounds(19, 80, 179, 34);
@@ -262,13 +318,35 @@ struct CVPanel final : Component {
     }
   }
   void paint(Graphics &g) override {
-    faceplate(g, {0, 0, 217, 286});
-    faceplate(g, {225, 0, 715, 286});
+
     auto label = [&](String t, int x, int y, int w, Colour c) {
       g.setColour(c);
       g.setFont(FontOptions(14, Font::bold));
       g.drawText(t, x, y, w, 24, Justification::centred);
     };
+    if (mult.getToggleState()) {
+      for (int group = 0; group < 2; ++group) {
+        int top = 107 * group;
+        faceplate(g, {0, float(top), 940, 103});
+        label("MULT " + String(group + 1), 0, top + 57, 112, gold);
+        int inputs = 0, outputs = 0;
+        for (int j = 0; j < 4; ++j) {
+          auto &box = socket[group * 4 + j];
+          int id = box.getSelectedId() - 1;
+          bool source = id > 0 && id <= 6;
+          inputs += source;
+          outputs += id > 6;
+          label(id <= 0 ? "SOCKET " + String(j + 1) : source ? "SOURCE" : "DESTINATION",
+                box.getX(), top + 20, box.getWidth(), source ? gold : id > 6 ? mint : ink);
+        }
+        label(!inputs ? "No source" : !outputs ? "No output" : "Linked",
+              0, top + 20, 112, inputs && outputs ? mint : ink);
+      }
+      label("Choose a source and up to three destinations. Multiple sources sum.", 0, 246, 600, ink);
+      return;
+    }
+    faceplate(g, {0, 0, 217, 286});
+    faceplate(g, {225, 0, 715, 286});
     bool more = page.getToggleState();
     if (more) {
       for (int i = 0; i < 4; i++)
@@ -294,7 +372,7 @@ struct CVPanel final : Component {
       label("Clock", 412, 246, 63, mint);
       return;
     }
-    bool sum = !firstToOsc && audio[0].getSelectedId() == 1 && menus[4].getSelectedId() == 1 &&
+    bool sum = !firstTapped() && !firstToOsc && audio[0].getSelectedId() == 1 && menus[4].getSelectedId() == 1 &&
                menus[0].getSelectedId() != 9 && menus[1].getSelectedId() != 9;
     label(sum ? "Attenuator 1 feeds 2" : "Attenuator 1 independent", 234, 248,
           252, mint);

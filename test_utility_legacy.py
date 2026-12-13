@@ -62,7 +62,12 @@ for preset in presets:
                 setattr(b,f"osc_{osc}_{jack}_utility","Route 3")
     if "resonance_boost" in b.parameters:
         b.resonance_boost = True
+    sockets = [name for name in b.parameters if name.startswith("mult_") and "_socket_" in name]
+    for name in sockets:
+        setattr(b, name, "Route 3")
     b.load_preset(str(preset))
+    for name in sockets:
+        assert getattr(b,name)==getattr(a,name,"Off")
     if "mixer_taper" in b.parameters:
         assert b.mixer_taper == getattr(a, "mixer_taper", 3.)
     if "resonance_boost" in b.parameters:

@@ -100,6 +100,9 @@ clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined wave_p
 "$scratch/wave_test" | tee "$scratch/wave-engine.log"
 "$python" test_wave_host.py "$plugin" | tee "$scratch/wave-host.log"
 "$python" test_bias_host.py "$plugin" | tee "$scratch/mixer-dc-host.log"
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined mult_test.cpp -o "$scratch/mult-test"
+"$scratch/mult-test" | tee "$scratch/mult-engine.log"
+"$python" test_mult_host.py "$plugin" | tee "$scratch/mult-host.log"
 "$python" test_utility_audio.py "$plugin" | tee "$scratch/utility-audio.log"
 cp "$scratch/utility-audio.log" evidence/utility-audio.txt
 "$python" test_ring_host.py "$plugin" | tee "$scratch/ring-host.log"

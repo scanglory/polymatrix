@@ -1,4 +1,4 @@
-Section,Manual pages,Player task,Status,0.49 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.50 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets on all or one selected channel
 Performance,11-13,Bend pitch,Available,Mod selects Off or 1 to 12 semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
@@ -55,8 +55,8 @@ Modulation,36-43,Set pulse width modulation depth,Available,Wheel-scaled width d
 Modulation,36-43,Set auxiliary rate and waveform,Available,Auxiliary triangle or square at 0.07 through 520 Hz
 Utilities and patching,36-43,Scale and invert modulation,Available,Per-route signed depth
 Utilities and patching,36-43,Modulate attenuator gain,Available,Bipolar modulation from an independent source on six utility rows
-Utilities and patching,36-43,Distribute one control to multiple targets,Available,Multiple cables per source
-Utilities and patching,36-43,Distribute audio via mults,Available,Assign the same oscillator to several mixer channels
+Utilities and patching,36-43,Distribute one control to multiple targets,Available,Two four-socket mults and direct routes
+Utilities and patching,36-43,Distribute audio via mults,Available,One utility can feed three audio destinations per mult
 Utilities and patching,13-43,Patch audio between modules,Available,Oscillator FM plus six utility rows with seven returns plus eleven audio inputs and eight oscillator modulation inputs
 Utilities and patching,13-43,Override normal connections,Available,Utility audio overrides an input and breaks the first attenuator normal
 Utilities and patching,52-56,Route separate oscillator and delay audio outputs,Available,Optional oscillator pairs and stereo delay return via host buses
