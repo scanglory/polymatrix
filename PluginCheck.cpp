@@ -12,6 +12,7 @@ void check(bool pass, const char *label) {
 #include "ExternalCheck.h"
 #include "MixerTapCheck.h"
 #include "MixerDCCheck.h"
+#include "SlowDelayCheck.h"
 #include "WaveCheck.h"
 #include "PulseClockCheck.h"
 #include "ClockOutCheck.h"
@@ -117,6 +118,10 @@ int main(int argc, char **argv) try {
   manager.addFormat(std::move(format));
   std::cout << "Found " << list[0]->name << " " << list[0]->version
             << std::endl;
+  if (argc == 3 && String(argv[2]) == "slow-delay") {
+    slowDelayCheck(manager, *list[0]);
+    return 0;
+  }
   if (argc == 3 && String(argv[2]) == "sequence-seeds") {
     sequenceSeeds(manager, *list[0]);
     return 0;

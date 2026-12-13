@@ -829,7 +829,7 @@ struct Engine {
         out, delay + patch[10] + volts[CV::mix], feedback + linked, depthMs, 0,
         0, pingPong, &send, times,
         feedback + linked * (1 - independent) + volts[CV::feedback2],
-        delayCircuit, delayClock.synced && delayClock.source ? 3000.f : 780.f);
+        delayCircuit, delayClock.maximum());
     delayTap = delayLine.taps();
     audioBus.oscillator = oscTap;
     smooth(waveBlend, freeWaves ? 1.f : 0.f);

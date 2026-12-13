@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.50 · 2026-12-12
+# Bentriarch Sound Lab · PM0.51 · 2026-12-12
 
-## Bentriarch 0.50 · Apple Silicon · Pre-beta
+## Bentriarch 0.51 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[Relay beat](build/Relay-Beat.wav) · [Arpeggio alone](build/Relay-Arp.wav) · [Blind comparison](build/Relay-Arp-ABX.html) · [Presets, MIDI and audio](build/Bentriarch-Relay.zip)
+
+**Relay** keeps the arpeggiator at 128 BPM. At 3.75 seconds the echoes slow to 96 BPM. Listen between the chords. In **Flow → Stereo Delay**, tap three steady quarter notes to set an independent tempo. Choose Arp / Tap to relink. Long extends host divisions and positive Time CV in Free mode to three seconds. [Timing guide](docs/TESTING.md#independent-delay-tap) · [Results](evidence/delay-tap.txt)
 
 [Prism beat](build/Prism-Beat.wav) · [Bells only](build/Prism-Bells.wav) · [Blind comparison](build/Prism-Bells-ABX.html) · [Presets, MIDI and audio](build/Bentriarch-Prism.zip)
 
@@ -78,7 +82,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.50.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.51.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

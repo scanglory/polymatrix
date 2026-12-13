@@ -8,6 +8,31 @@ void checkSequenceEditor() {
     Instrument source;
     source.prepareToPlay(48000,128);
     Editor ui(source);
+    auto &delay = ui.routing;
+    require(source.delayTapActive->load() == 0 && source.delayBpm->load() == 120);
+    const auto arpTempo = source.ar[9]->load();
+    delay.tapAt(1000);
+    delay.tapAt(1500);
+    delay.tapAt(2300);
+    require(source.delayTapActive->load() == 0);
+    delay.tapAt(3100);
+    require(source.delayTapActive->load() == 1 && source.delayBpm->load() == 75 &&
+            source.mode[4]->load() == 5 && source.ar[9]->load() == arpTempo);
+    delay.menus[4].setSelectedId(4, sendNotificationSync);
+    delay.tapAt(6000);
+    delay.tapAt(6400);
+    require(source.delayBpm->load() == 75);
+    delay.tapAt(6800);
+    require(source.delayBpm->load() == 150 && source.mode[4]->load() == 3);
+    delay.longDelay.setToggleState(true,sendNotificationSync);
+    require(source.longDelay->load() == 1);
+    delay.longDelay.setToggleState(false,sendNotificationSync);
+    for (int id : {2, 3, 4, 1}) {
+      delay.echo[1].setSelectedId(id, sendNotificationSync);
+      require(source.delayTapActive->load() == 0 && source.echo[1]->load() == id - 1);
+    }
+    delay.menus[4].setSelectedId(1,sendNotificationSync);
+    std::cout << "Three-tap delay, inconsistent interval, retap, division and Arp isolation PASS" << std::endl;
     require(!ui.routing.boost.getToggleState());
     for (bool enabled : {true,false}) {
       ui.routing.boost.setToggleState(enabled,sendNotificationSync);

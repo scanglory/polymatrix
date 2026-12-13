@@ -1,4 +1,8 @@
-Bentriarch 0.50.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.51.0 | Apple Silicon Mac | Pre-beta development test
+
+In Flow, tap three steady quarter notes on Tap under Stereo Delay. The display shows the tapped BPM. From Free, tapping selects a quarter note. If already synced, it keeps the selected division. Choose Arp / Tap, Host or an input under Clock source to leave the independent tempo, or choose Free to return to the Time knob. Delay tap does not change the arpeggiator.
+
+Long extends host-synced echoes to three seconds. In Free, enable Long and patch a positive control signal to Time 1 or Time 2. Try a Route with DC input and full amount to Time 2, with Time set to 780 ms and Spacing centered. The right echo now takes three seconds. Lower feedback before switching. Allow time for the delay to glide to the new target.
 
 Open CV > Mults. Each of the two rows has four sockets. Choose Atten 1 or a Route as a source, then choose up to three audio or CV destinations in the same row. Sources add together when they share a row. Set the source amounts on the Attenuators or More routes page. A source at zero still replaces an audio input. Off removes one cable. Back returns to the utility controls.
 

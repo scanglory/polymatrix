@@ -65,7 +65,14 @@ for preset in presets:
     sockets = [name for name in b.parameters if name.startswith("mult_") and "_socket_" in name]
     for name in sockets:
         setattr(b, name, "Route 3")
+    if "independent_delay_tap" in b.parameters:
+        b.independent_delay_tap = b.long_delay = True
+        b.delay_tempo = 75.
     b.load_preset(str(preset))
+    if "independent_delay_tap" in b.parameters:
+        assert b.independent_delay_tap == getattr(a,"independent_delay_tap",False)
+        assert b.long_delay == getattr(a,"long_delay",False)
+        assert b.delay_tempo == getattr(a,"delay_tempo",120.)
     for name in sockets:
         assert getattr(b,name)==getattr(a,name,"Off")
     if "mixer_taper" in b.parameters:

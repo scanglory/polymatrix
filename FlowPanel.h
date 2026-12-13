@@ -66,6 +66,48 @@ struct FlowPanel final : Component {
   std::atomic<float> *voiceMode;
   std::unique_ptr<State::ButtonAttachment> gatedLink;
   std::array<ComboBox, 4> echo;
+  std::unique_ptr<SourceMenu> delaySource;
+  TextButton tapDelay{"Tap"};
+  ToggleButton longDelay{"Long"};
+  std::unique_ptr<State::ButtonAttachment> longLink;
+  RangedAudioParameter *delayTempo = nullptr;
+  double lastHit = -1, period = 0;
+  int intervals = 0;
+  void tapAt(double now) {
+    const auto delta = now - lastHit;
+    const bool restart = lastHit < 0 || delta > 2000 || delta < 200;
+    lastHit = now;
+    if (restart) {
+      period = 0;
+      intervals = 0;
+    } else if (!intervals || std::abs(delta - period) > .2 * period) {
+      period = delta;
+      intervals = 1;
+    } else {
+      intervals = std::min(4, intervals + 1);
+      period += (delta - period) / intervals;
+      delayTempo->beginChangeGesture();
+      delayTempo->setValueNotifyingHost(delayTempo->convertTo0to1(float(60000 / period)));
+      delayTempo->endChangeGesture();
+      echo[1].setSelectedId(5, sendNotificationSync);
+      if (menus[4].getSelectedId() == 1)
+        menus[4].setSelectedId(6, sendNotificationSync);
+    }
+    refreshTap(now);
+  }
+  void refreshTap(double now) {
+    if (lastHit >= 0 && now - lastHit > 2000) {
+      lastHit = -1;
+      intervals = 0;
+    }
+    const bool active = echo[1].getSelectedId() == 5 && menus[4].getSelectedId() > 1;
+    const String text = lastHit >= 0 && intervals < 2 ? "Tap " + String(intervals + 1) + "/3"
+                        : active ? "Tap " + String(delayTempo->convertFrom0to1(delayTempo->getValue()), 1)
+                                 : String("Tap");
+    if (tapDelay.getButtonText() != text)
+      tapDelay.setButtonText(text);
+  }
+  int freeRight = 0;
   int leftMs = 0;
   std::array<Slider, 9> dials;
   std::array<ComboBox, 6> menus;
@@ -115,9 +157,22 @@ struct FlowPanel final : Component {
       addAndMakeVisible(m);
       m.setTitle(spec.name);
       m.addItemList(spec.items, 1);
-      combos.push_back(
-          std::make_unique<State::ComboBoxAttachment>(state, spec.id, m));
+      if (i == 1)
+        delaySource = std::make_unique<SourceMenu>(m, state, spec.id, "delayTapActive",
+                                                 StringArray{"Off", "Delay tap"}, "Independent");
+      else
+        combos.push_back(
+            std::make_unique<State::ComboBoxAttachment>(state, spec.id, m));
     }
+    delayTempo = state.getParameter("delayBpm");
+    addAndMakeVisible(tapDelay);
+    tapDelay.setTitle("Tap independent delay tempo");
+    tapDelay.setTooltip("Tap three steady quarter notes. Select another clock source to leave delay tap.");
+    tapDelay.onClick = [this] { tapAt(Time::getMillisecondCounterHiRes()); };
+    addAndMakeVisible(longDelay);
+    longDelay.setTitle("Long delay");
+    longDelay.setTooltip("Extend free positive Time CV and host sync to 3 seconds. The readout shows the CV targets.");
+    longLink = std::make_unique<State::ButtonAttachment>(state, "longDelay", longDelay);
     voiceMode = state.getRawParameterValue("voices");
     addAndMakeVisible(priority);
     priority.setTitle("Mono priority");
@@ -149,6 +204,11 @@ struct FlowPanel final : Component {
     update(0);
   }
   void update(int ms, bool paired = false, int left = 0) {
+    refreshTap(Time::getMillisecondCounterHiRes());
+    if (freeRight != ms) {
+      freeRight = ms;
+      repaint();
+    }
     if (leftMs != left) {
       leftMs = left;
       repaint();
@@ -187,6 +247,8 @@ struct FlowPanel final : Component {
       menus[i].setBounds(111, 40 + i * 39, 184, 32);
     for (int i = 0; i < 9; ++i)
       dials[i].setBounds(6 + 316 * (i / 3) + 99 * (i % 3), 149, 99, 96);
+    tapDelay.setBounds(639, 249, 95, 31);
+    longDelay.setBounds(735, 249, 75, 31);
     boost.setBounds(161, 3, 140, 30);
     wide.setBounds(15, 249, 133, 30);
     longTimes.setBounds(146, 249, 156, 30);
@@ -238,9 +300,10 @@ struct FlowPanel final : Component {
     int l = syncedMs > 0 ? leftMs
                          : int(std::clamp(baseTime + float(dials[7].getValue()),
                                           35.f, 780.f));
-    label((syncedMs == 0 ? String("Waiting  ·  ") : String()) + "L  " +
-              String(l) + " ms      R  " + String(baseTime, 0) + " ms",
-          coral, 636, 253, 300);
+    const bool showLong = syncedMs < 0 && longDelay.getToggleState() && freeRight > 0;
+    label(syncedMs == 0 ? String("Waiting for clock") :
+          "L " + String(showLong ? leftMs : l) + "  R " +
+          String(showLong ? freeRight : roundToInt(baseTime)) + " ms", coral, 803, 253, 135);
     if (syncedMs > 0) {
       label("R " + String(syncedMs) + " ms", coral, 638, 166, 99);
       if (!dials[7].isVisible())

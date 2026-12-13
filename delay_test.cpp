@@ -4,6 +4,30 @@
 #include <iostream>
 int main() {
   for (int sr : {44100, 48000, 96000}) {
+    DelayClock local;
+    local.source = DelayClock::tapped;
+    local.division = 5;
+    local.quarter = 800;
+    local.left = 3;
+    for (int n = 0; n < sr; ++n) {
+      auto a = local.tick(sr, {float(n % 500 < 10), 1}, 780, 0, {}, 250);
+      assert(a[0] == 400 && a[1] == 800 && local.synced);
+    }
+    local.source = 0;
+    auto capped = local.tick(sr, {}, 780, 0, {});
+    assert(capped[0] == 400 && capped[1] == 780);
+    local.extended = true;
+    local.quarter = 2000;
+    local.division = 6;
+    auto longHost = local.tick(sr, {}, 780, 0, {});
+    assert(longHost[0] == 1000 && longHost[1] == 3000);
+    local.division = 0;
+    auto free = local.tick(sr, {}, 780, 0, {-.5f, 1});
+    assert(free[0] == 630 && free[1] == 3000 && !local.synced);
+    local.extended = false;
+    auto normal = local.tick(sr, {}, 500, 0, {-.5f, .5f});
+    assert(normal[0] == 350 && normal[1] == 650);
+    std::cout << sr << " Hz independent tap, host cap, long host, free CV and restore PASS\n";
     DelayClock clock;
     clock.source = 2;
     clock.division = 5;
@@ -64,7 +88,7 @@ int main() {
       if (!stress) {
         if (n == 3 * sr || n == 6 * sr + 7)
           assert(x[0] > 0);
-        if (n < 3 * sr || n > 4 * sr && n < 6 * sr + 7)
+        if (n < 3 * sr || (n > 4 * sr && n < 6 * sr + 7))
           assert(std::abs(x[0]) < 1.e-6f);
       }
       for (auto y : x)

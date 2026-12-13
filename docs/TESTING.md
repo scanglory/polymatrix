@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.50.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.51.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -417,3 +417,13 @@ In CV set the source and amount on an attenuator or one of the three additional 
 Run qa-mac.sh on the plugin ZIP. The sanitizer test checks 168 source and destination combinations at both quality settings. test_mult_host.py compares a stereo split and a three-source sum with direct routing, checks silence and verifies socket recall across 127 and 512 sample buffers. The native check navigates both CV pages and exercises every menu choice.
 
 Run build/qa/venv/bin/python mult_beat.py with the extracted VST3 after rendering Atlanta stems. Prism and Glass direct share every parameter except the mult sockets. The script checks each mult changes the sound independently, disconnecting both restores the original samples and replaying the preset at another block size gives identical audio.
+
+## Independent delay tap
+
+In Flow, tap at least three quarter notes 200–2000 ms apart. Two successive intervals must agree within 20%. The estimate averages the first four intervals and then weights each new one by a quarter. A tempo change outside tolerance starts a new estimate. Tapping from Free selects a quarter note on the right. Tapping while synced keeps the current divisions. The source menu offers Delay tap, which restores the saved tempo. Selecting another source turns the independent override off. Free bypasses sync. The original source automation still spans Host, Arp / Tap and both external inputs.
+
+Long extends host-synced times to three seconds. Arp, independent tap and external clocks already have that limit. In free timing, including while waiting for a clock, positive Time CV in Long mode adds up to 2220 ms. Negative CV still subtracts up to 300 ms. With Long off, free CV keeps its original ±300 ms range and 780 ms ceiling. Long shows the modulated target times. The read heads glide toward these targets. The physical delay's clock, noise and compander are still uncalibrated.
+
+Run qa-mac.sh on the Mac ZIP. The native slow-delay test supplies 60 BPM and compares capped, extended and independent timing. test_delay_tap.py measures the wet channels at three sample rates, compares state reloads across 127 and 512 frames, and checks that the dry arpeggiator is unchanged. delay_test.cpp tests the clock and delay buffer under sanitizers.
+
+Run build/qa/venv/bin/python delay_tap_beat.py with the extracted VST3 path after rendering the Atlanta stems. Relay compares the same Steps patch with only Independent delay tap switched. Both blind trials use software recordings.

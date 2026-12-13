@@ -6,11 +6,17 @@
 struct DelayClock {
   static constexpr float beats[]{0, .25f, 1.f / 3, .5f, .75f, 1, 1.5f};
   int source = 0, division = 0, left = 0, cvMode = 0;
+  static constexpr int tapped = 4;
+  bool extended = false;
   float quarter = 0;
+  bool external() const noexcept { return source == 2 || source == 3; }
+  float maximum() const noexcept {
+    return extended || (synced && source != 0) ? 3000.f : 780.f;
+  }
   std::array<float, 2> base{};
   // External input is a normalized host signal. One pulse per quarter.
   void pulse(float rate, const std::array<float, 2> &in) {
-    int channel = division && source >= 2 ? source : 0;
+    int channel = division && external() ? source : 0;
     if (channel != previous) {
       high = armed = false;
       elapsed = 0;
@@ -42,10 +48,11 @@ struct DelayClock {
                             float ms, float spacing, std::array<float, 2> cv,
                             float arpQuarter = 0) {
     pulse(rate, in);
-    float beat = source >= 2 ? measured
+    float beat = external() ? measured
                  : source == 1 && arpQuarter > 0 ? arpQuarter : quarter;
     bool locked = division && beat > 0;
-    float limit = locked && source != 0 ? 3000.f : 780.f;
+    synced = locked;
+    float limit = maximum();
     auto clip = [&](float t) { return std::clamp(t, 35.f, limit); };
     float right = locked ? clip(beat * beats[division]) : ms;
     base = {locked && left ? clip(beat * beats[left]) : clip(right + spacing),
@@ -62,10 +69,10 @@ struct DelayClock {
       } else {
         // Preserve legacy order of spacing, modulation and limiting.
         result[i] = clip((!i && !(locked && left) ? right + spacing : base[i]) +
-                         300 * cv[i]);
+                         (extended && !locked && cv[i] > 0 ? 2220.f : 300.f) * cv[i]);
       }
     }
-    synced = locked;
+    if (extended) base = result; // Display modulated targets in long mode.
     return result;
   }
   bool synced = false;

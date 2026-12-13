@@ -43,7 +43,7 @@ clang++ -std=c++20 -O1 -fsanitize=address,undefined tuning_test.cpp -o "$scratch
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined pulse_clock_test.cpp -o "$scratch/pulse_clock_test"
 "$scratch/pulse_clock_test" | tee evidence/pulse-clock.txt
 cmake --build build --config Release --target PluginCheck -j 6 >"$scratch/clock-compile.log" 2>&1
-for mode in sequence-seeds tuning waves mixer-dc midi-clock panel-cc programs midi-out clock-out; do
+for mode in slow-delay sequence-seeds tuning waves mixer-dc midi-clock panel-cc programs midi-out clock-out; do
   build/PluginCheck_artefacts/Release/PluginCheck "$plugin" "$mode" | tee "$scratch/$mode.log"
 done
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" pulse-clock | tee "$scratch/pulse-clock.log"
@@ -67,6 +67,9 @@ cp "$scratch/releases.csv" evidence/release-windows.csv
 "$python" test_voice_cases.py "$scratch/voices" | tee evidence/voice-negative.txt
 "$python" test_overlap_host.py "$plugin" | tee evidence/overlap-host.txt
 "$python" test_performance_host.py "$plugin" | tee "$scratch/performance.log"
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined delay_test.cpp -o "$scratch/delay-test"
+"$scratch/delay-test" | tee "$scratch/delay-engine.log"
+"$python" test_delay_tap.py "$plugin" | tee "$scratch/delay-tap.log"
 "$python" test_delay_host.py "$plugin" | tee "$scratch/delay.log"
 cp "$scratch/delay.log" evidence/delay-host.txt
 "$python" test_signal_host.py "$plugin" | tee "$scratch/signals.log"

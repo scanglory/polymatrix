@@ -310,6 +310,12 @@ State::ParameterLayout parameters() {
   for (int i = 0; i < 8; ++i)
     result.add(std::make_unique<AudioParameterChoice>(
         ParameterID{multId(i), 41}, multName(i), multChoices(), 0));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"delayTapActive", 42}, "Independent delay tap", false));
+  result.add(std::make_unique<AudioParameterFloat>(
+      ParameterID{"delayBpm", 42}, "Delay tempo", NormalisableRange<float>(30, 300, .1f), 120));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"longDelay", 42}, "Long delay", false));
   return result;
 }
 #include "MidiSync.h"
@@ -319,6 +325,9 @@ class Instrument final : public AudioProcessor {
 public:
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
+  std::atomic<float> *delayTapActive = state.getRawParameterValue("delayTapActive");
+  std::atomic<float> *delayBpm = state.getRawParameterValue("delayBpm");
+  std::atomic<float> *longDelay = state.getRawParameterValue("longDelay");
   std::atomic<float> *releaseChord = state.getRawParameterValue("releaseChord");
   std::atomic<float> *mixerTaper = state.getRawParameterValue("mixerTaper");
   std::atomic<float> *mixerDC = state.getRawParameterValue("mixerDC");
@@ -805,10 +814,12 @@ public:
     e.delayCircuit = int(echo[0]->load());
     auto &clock = e.delayClock;
     clock.division = int(mode[4]->load());
-    clock.source = int(echo[1]->load());
+    clock.extended = longDelay->load() > .5f;
+    clock.source = delayTapActive->load() > .5f ? DelayClock::tapped : int(echo[1]->load());
     clock.left = int(echo[2]->load());
     clock.cvMode = int(echo[3]->load());
     clock.quarter =
+        clock.source == DelayClock::tapped ? 60000.f / delayBpm->load() :
         float(clock.source == 1 ? (div ? 60000. / tempo : 4000. / e.arp.stepHz)
                                 : hostQuarter);
     int path = int(mode[5]->load());
@@ -1036,7 +1047,7 @@ public:
     render(buffer.getNumSamples());
     if ((e.stepInput && e.clockPPQN) || e.followMidi)
       arpHz.store(float(e.pulseClock.hz));
-    clockMs.store(clock.synced ? int(std::round(clock.base[1])) : 0);
+    clockMs.store(clock.synced || (clock.extended && !clock.division) ? int(std::round(clock.base[1])) : 0);
     leftMs.store(int(std::round(clock.base[0])));
     midi.clear();
     midi.addEvents(output.events, 0, -1, 0);
