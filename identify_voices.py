@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
-from voice_probe import BASE, HOLDOUT, targets
+from voice_probe import BASE, HOLDOUT, NOTES, targets
 
 
 def spectra(x, rate, at):
@@ -41,6 +41,19 @@ def identify(mode, rate, data):
     anchor, offsets = (1.5,[0,0,1,1]) if mode=="Duo" else (2.5,[0,1,2,3])
     points = {at:spectra(x,rate,at) for at in times}
     ref = points[anchor]
+    shift = 0
+    if mode == "Rotation":
+        # A continuously rotating unit can start on any oscillator. Infer
+        # that phase from the first complete chord, before selecting a policy.
+        phases = [k for k in range(4)
+                  if np.max(abs(ref[:,0]-np.roll(offsets,k))) <= .30]
+        if len(phases) != 1:
+            raise ValueError("Unresolved starting oscillator")
+        shift = phases[0]
+        offsets = np.roll(offsets,shift)
+        for name,words in profiles.items():
+            if name.startswith("Rotate"):
+                profiles[name] = {t:w[-shift:]+w[:-shift] for t,w in words.items()}
     tuning = ref[:,0]-offsets
     quiet = np.std(x[round(.1*rate):round(.85*rate)])
     if (np.max(abs(tuning)) > .30 or np.min(ref[:,1]) < max(.0005,15*quiet)
@@ -75,7 +88,7 @@ def identify(mode, rate, data):
     fits = [name for name,errors in conflicts.items() if not errors]
     candidate = fits[0] if len(fits)==1 else None
     test = differences(candidate,True) if candidate else None
-    return {"mode":mode,"inferred":candidate,"holdout_starts_s":HOLDOUT[mode],
+    return {"mode":mode,"inferred":candidate,"initial_rotation":shift,"holdout_starts_s":HOLDOUT[mode],
             "confirmed_on_holdout":test == [],"holdout_conflicts":test,
             "training_conflicts":conflicts,"tuning_cents":np.round(tuning*100,2).tolist(),
             "ambiguous_windows":sum(r[2]=="?" for r in rows)},rows
@@ -83,7 +96,7 @@ def identify(mode, rate, data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode",choices=("Duo","Four"))
+    parser.add_argument("mode",choices=tuple(NOTES))
     parser.add_argument("wav",type=Path)
     parser.add_argument("output",type=Path,help="New directory for the report")
     args = parser.parse_args()

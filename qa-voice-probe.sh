@@ -11,3 +11,8 @@ for mode in Four Duo; do
   cp "$scratch/captures/$mode-48000/listen.html" "build/Probe-$mode.html"
 done
 cp "$scratch/test.log" evidence/voice-probe.txt
+"$python" test_rotation_probe.py "$plugin" "$scratch/rotation" | tee "$scratch/rotation.log"
+"$python" identify_voices.py Rotation "$scratch/rotation/rotation-48000.wav" "$scratch/Rotation"
+cp "$scratch/Rotation/windows.csv" evidence/probe-Rotation.csv
+cp "$scratch/rotation/48000/listen.html" build/Probe-Rotation.html
+cp "$scratch/rotation.log" evidence/rotation-probe.txt

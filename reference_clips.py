@@ -62,7 +62,7 @@ under sustain and releases on pedal up at 13 s.
 clip("Glide", [(60,960,2016),(72,1920,3936),(60,3840,5856),
                (66,5760,7776),(60,7680,9600)])
 clip("Rotation", [(48,960,1920),(55,1440,2880),(63,2400,3360),(70,3840,4320)])
-for mode in ("Duo","Four"):
+for mode in ("Duo","Four","Rotation"):
     clip("Probe-"+mode, midi_notes(mode))
 clip("Mixer-Taps", [(57,960,4800)])
 clip("Mixer", [(57,960+2880*i,2400+2880*i) for i in range(3)])
@@ -115,16 +115,19 @@ Play the matching Probe-Four.mid (17.5 seconds) or Probe-Duo.mid (12.5 seconds) 
 
 Select triangles on all oscillators. Set OSC 1 to 16 ft, OSC 2 to 8 ft, OSC 3 to 4 ft and OSC 4 to 2 ft. Tune to A440, no detune, no sync, modulation, patch cables, delay, glide or effects. Choose stereo low pass with both filters fully open, spacing centered, resonance and tracking down, no envelope depth. Set minimum attack, full sustain and short release near 20 ms. Keep noise down and use equal, low mixer levels to limit distortion. The default MIDI 65 should produce about 175 Hz on OSC 1 at 16 ft. Confirm tuning before recording.
 
-In global settings choose Round-Robin On with Reset for every take. Read the three switches from the checklist. Update is irrelevant with Unison off. Firmware, panel photos, warm-up time, instrument identifier and any deviations belong in the session log. Use anonymous filenames and keep the settings key separate until after analysis.
+For Probe-Four and Probe-Duo choose Round-Robin On with Reset. For the separate Probe-Rotation.mid test use four voices with unison off. Record the full 20.5 seconds. Try each Round-Robin option with Restore off and on. Keep the same tuning and level. No need to reset the starting oscillator for continuous rotation. Read the three switches from the checklist. Update is irrelevant with Unison off. Firmware, panel photos, warm-up time, instrument identifier and any deviations belong in the session log. Use anonymous filenames and keep the settings key separate until after analysis.
 
 A complete take includes two steals in the last phrase. Preserve discrepancies. The analyzer reports stable notes and cannot certify how quickly a voice responds. If it cannot resolve a take, keep that recording and use the separate solo tests to investigate.
 """)
-rows = ["file,mode,unison,update,restore,firmware,notes"]
+rows = ["file,mode,unison,update,restore,firmware,notes,probe,round_robin"]
 for mode in ("Four","Duo"):
     for i,name in enumerate(PROFILES):
         rows.append(",".join(["",mode,"on" if i>=2 else "off",
                               "n/a" if i<2 else "on" if i in (3,5) else "off",
-                              "on" if i in (1,4,5) else "off","",""]))
+                              "on" if i in (1,4,5) else "off","","",mode,"On with Reset"]))
+for rr in ("On with Reset","On","Off"):
+    for restore in ("off","on"):
+        rows.append(f",Four,off,n/a,{restore},,,Rotation,{rr}")
 (folder/"Voice checklist.csv").write_text("\n".join(rows)+"\n")
 (folder/"Delay test.txt").write_text("""Stereo delay reference | three-A3.mid | 120 BPM
 Capture two stereo main-output passes at 48 or 96 kHz PCM24, 10 seconds
@@ -139,6 +142,6 @@ Document mixer level, firmware and clock source. Keep repetitions and
 reserve an independent pair for listening after calibration.
 """)
 with ZipFile("build/Bentriarch-Reference.zip","w",ZIP_DEFLATED) as z:
-    for name in ("Delay test.txt","Chord-release.mid","Chord release.txt","Voice probe.txt","Voice checklist.csv","Probe-Duo.mid","Probe-Four.mid","three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Rotation.mid","Glide.mid","Mixer.mid","Mixer-Taps.mid",
+    for name in ("Delay test.txt","Chord-release.mid","Chord release.txt","Voice probe.txt","Voice checklist.csv","Probe-Duo.mid","Probe-Four.mid","Probe-Rotation.mid","three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Rotation.mid","Glide.mid","Mixer.mid","Mixer-Taps.mid",
                  "Mixer taps.txt","Mixer checklist.csv","Read me.txt"):
         z.write(folder/name,name)

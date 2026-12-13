@@ -27,7 +27,8 @@ plugin, folder = map(Path,sys.argv[1:])
 folder.mkdir(parents=True,exist_ok=False)
 rng = np.random.default_rng(31)
 print("Software controls only",hashlib.sha256((plugin/"Contents/MacOS/Bentriarch").read_bytes()).hexdigest())
-for mode,at in HOLDOUT.items():
+for mode in ("Duo","Four"):
+    at = HOLDOUT[mode]
     waves = []
     for i,profile in enumerate(PROFILES):
         x,_ = render(plugin,mode,profile,48000,block=127 if i%2 else 512)

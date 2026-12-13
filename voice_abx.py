@@ -16,7 +16,7 @@ from rack_compare import compare
 from voice_probe import FEET, HOLDOUT, NOTES, PROFILES, midi_notes
 
 
-def render(plugin,mode,profile,rate,block=127,variation=False):
+def render(plugin,mode,profile,rate,block=127,variation=False,rotation=0):
     events,t = [],0.
     for msg in mido.MidiFile(f"build/Reference/Probe-{mode}.mid"):
         t += msg.time
@@ -27,7 +27,7 @@ def render(plugin,mode,profile,rate,block=127,variation=False):
     if [(round(at,6),*msg) for msg,at in events]!=expected or t!=expected[-1][0]+1:
         raise ValueError("Probe MIDI differs from the documented stimulus")
     p = load_plugin(str(plugin.resolve()))
-    paired = PROFILES.index(profile)>=2
+    paired = profile in PROFILES[2:]
     settings = dict(voice_mode="Duo" if mode=="Duo" else "Four notes",
                     voice_allocation="Reset" if paired else profile,
                     paraphonic_unison=profile if paired else "Use Flow allocation",
@@ -46,7 +46,16 @@ def render(plugin,mode,profile,rate,block=127,variation=False):
         matches = actual == value if isinstance(value,str) else np.isclose(value,actual,atol=tolerance)
         if not matches:
             raise ValueError(f"Unexpected {name} setting {actual}")
-    return p(events,duration=t,sample_rate=rate,buffer_size=block)[0],settings
+    if rotation:
+        if mode != "Rotation" or not profile.startswith("Rotate") or rotation not in (1,2,3):
+            raise ValueError("Unexpected rotation")
+        # Advance the allocator in the same process call. The one-second
+        # lead-in after these isolated notes lets the VCA return to silence.
+        pre = [(bytes([status,60,vel]),i*.25+dt) for i in range(rotation)
+               for status,vel,dt in ((144,96,0.),(128,0,.10))]
+        events = pre + [(msg,at+1) for msg,at in events]
+    skip = int(bool(rotation))
+    return p(events,duration=t+skip,sample_rate=rate,buffer_size=block)[0,skip*rate:],settings
 
 
 def excerpt(x,rate,at):
@@ -71,7 +80,7 @@ def build(path,plugin,mode,origin,output):
     x = data.astype(float)
     if data.dtype.kind == 'i':
         x /= np.iinfo(data.dtype).max+1
-    y,settings = render(plugin,mode,result["inferred"],sr)
+    y,settings = render(plugin,mode,result["inferred"],sr,rotation=result["initial_rotation"])
     check,_ = identify(mode,sr,y)
     if not check["confirmed_on_holdout"] or check["inferred"] != result["inferred"]:
         raise ValueError("Plugin failed to reproduce the assignment")

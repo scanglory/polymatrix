@@ -134,9 +134,9 @@ The first two bars use 0.29. At 3.75 seconds 0.30 plays the same Wide Body 808 p
 
 The standalone listening kit adds result export to twelve software comparisons. Extract the ZIP and open a single HTML file in a desktop browser. Play each clip to the end and choose the match for X. Save results after the 12th trial.
 
-[Single-take voice assignment test](docs/VOICE-PROBE.md) · [Recording checklist](build/Reference/Voice%20checklist.csv) · [Two-note blind control](build/Probe-Duo.html) · [Four-note blind control](build/Probe-Four.html)
+[Single-take voice assignment test](docs/VOICE-PROBE.md) · [Recording checklist](build/Reference/Voice%20checklist.csv) · [Two-note blind control](build/Probe-Duo.html) · [Four-note blind control](build/Probe-Four.html) · [Rotation blind control](build/Probe-Rotation.html)
 
-The new Probe MIDI files separate the four oscillators by octave. One mono recording per setting lets the analyzer predict what should happen when two keys lose their voices and both become eligible to return. The blind controls use two software performances.
+[Probe-Rotation](docs/VOICE-PROBE.md#round-robin-and-restoration) tests which oscillator takes an open slot and which stolen pitches return. The Probe MIDI files separate the four oscillators by octave. One mono recording per setting lets the analyzer predict what should happen when two keys lose their voices and both become eligible to return. The blind controls use two software performances.
 
 [Mixer calibration protocol](docs/MIXER.md#predict-independent-mixer-recordings) · [Recording checklist](build/Reference/Mixer%20checklist.csv) · [Software validation](evidence/mixer-validation.txt)
 

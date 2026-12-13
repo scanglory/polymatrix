@@ -46,7 +46,7 @@ I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriar
 
 The [mixer measurement workflow](MIXER.md#predict-independent-mixer-recordings) now tests a single-input model against independent two-input recordings. The packaged plugin passed the software controls. No controlled Matriarch captures have been supplied for this test.
 
-The [single-take test](VOICE-PROBE.md) identifies candidate assignment behavior in two- and four-note modes. The packaged VST3 passed the [software challenges](../evidence/voice-probe.txt). Hardware recordings are still needed.
+The [single-take test](VOICE-PROBE.md) identifies candidate assignment behavior in two- and four-note modes. The packaged VST3 passed the [original software challenges](../evidence/voice-probe.txt) and the [four-voice rotation test](../evidence/rotation-probe.txt) with all three allocation orders and both restoration settings. Hardware recordings are still needed.
 
 ## What changed in 0.32
 

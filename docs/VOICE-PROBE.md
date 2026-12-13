@@ -4,7 +4,7 @@ A single mono recording can now test how four oscillators share keys. The test i
 
 ## Capture
 
-Extract the [reference kit](../build/Bentriarch-Reference.zip). Follow **Voice probe.txt** and keep **Voice checklist.csv** separately from the anonymous recordings. Start with Probe-Four.mid in four-note mode. Record a separate pass with Probe-Duo.mid in two-note mode. Use a separate take for every switch combination. A full sweep takes 12 recordings plus any repeats. The existing solo protocol remains useful for isolating unexpected results and measuring gate timing.
+Extract the [reference kit](../build/Bentriarch-Reference.zip). Follow **Voice probe.txt** and keep **Voice checklist.csv** separately from the anonymous recordings. Start with Probe-Four.mid in four-note mode. Record a separate pass with Probe-Duo.mid in two-note mode. Use a separate take for every switch combination. The two original probes take 12 recordings. The optional rotation test adds six. Keep repeats separately. The existing solo protocol remains useful for isolating unexpected results and measuring gate timing.
 
 The manual describes round-robin assignment, unison, update and restoration in settings 4.2 through 4.5 on pages 68 and 69. Keep Round-Robin set to On with Reset. The analyzer compares six candidate behaviors for each mode.
 
@@ -18,6 +18,21 @@ The manual describes round-robin assignment, unison, update and restoration in s
 | Update + recall | On | On | On |
 
 The candidate describes how the recording behaved on this phrase. It cannot establish the actual switch settings. After analysis, compare the result with the recorded settings, check repeat takes and investigate discrepancies before changing the engine.
+
+## Round-robin and restoration
+
+Play **Probe-Rotation.mid** at 120 BPM with four voices and Unison off. Keep all 20.5 seconds. Use the same triangle tuning, oscillator ranges and recording levels as Probe-Four. Select the six Rotation rows in the checklist. These cross all three Round-Robin choices with Restore off and on. The separate Rotation.mid file is for oscillator solos.
+
+The opening chord establishes the starting oscillator and the first steal checks restoration. The next phrase releases A while B continues, then brings in C. First free reuses the lowest open oscillator. The final D advances continuous rotation. At 13 seconds a fresh phrase repeats the open-slot challenge and displaces two keys. The analyzer commits to one prediction before evaluating that ending. At 17 seconds releasing D can bring back C. Releasing F half a second later can bring back B.
+
+```sh
+build/qa/venv/bin/python identify_voices.py Rotation take17.wav build/take17
+build/qa/venv/bin/python voice_abx.py Rotation take17.wav /path/to/Bentriarch.vst3 build/listen17 --origin hardware
+```
+
+The report records initial_rotation as a zero-based offset. For continuous rotation, the listening tool plays up to three isolated notes before the recording begins to put the software on the same starting oscillator. It discards the extra second and retains the original MIDI timing. Reset and First free always start on the first oscillator in this model. In Duo, a single open slot leaves no choice between those two policies, so this test uses Four.
+
+[Software results](../evidence/rotation-probe.txt) cover all six combinations, four starting positions for both continuous settings, noisy copies and 30 substituted endings. The [48 kHz windows](../evidence/probe-Rotation.csv) and [blind control](../build/Probe-Rotation.html) use software with continuous rotation, restoration and a two-slot offset. The blind pair varies oscillator tuning and drift while matching the assignment.
 
 ## Analyze
 
@@ -33,7 +48,7 @@ build/qa/venv/bin/python identify_voices.py Four take01.wav build/take01
 
 The oscillator octave switches separate the fundamentals into four bands. Each band spans the played notes with 65 cents of margin. The FFT uses a Hann window 170–460 ms after each event. The shared calibration chord occurs at 1.5 seconds in Duo and 2.5 seconds in Four. Each oscillator must be within 30 cents and have adequate signal above the lead-in noise. After calibration, peaks below 12% of reference amplitude count as quiet. Sounding notes must be within ±4 dB and 28 cents, with no competing peak above 30% outside a 7 Hz radius. These limits are software choices. Strong harmonics, bleed, mismatched tuning or gain changes can distort the result. The test cannot measure latency, short retriggers or the full release curve.
 
-## Listen to the second phrase
+## Listen to the final phrase
 
 For a controlled hardware recording, use the same WAV and mode. Choose another new output directory.
 

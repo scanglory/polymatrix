@@ -1,0 +1,18 @@
+Software rotation controls 472997360a5047bdc9cd58e6d49b4c55b27276fbfef5fd0d4a096f6c1e2d3107
+Reset 0 128 windows PASS
+Reset + recall 0 128 windows PASS
+Rotate 0 128 windows PASS
+Rotate 1 128 windows PASS
+Rotate 2 128 windows PASS
+Rotate 3 128 windows PASS
+Rotate + recall 0 128 windows PASS
+Rotate + recall 1 128 windows PASS
+Rotate + recall 2 128 windows PASS
+Rotate + recall 3 128 windows PASS
+First free 0 128 windows PASS
+First + recall 0 128 windows PASS
+12 anonymous noisy PCM16 renders PASS
+30 wrong endings rejected PASS
+44100 held-out ABX [(-20.0, -11.5), (-20.0, -11.52)] c2875d67d5a13db612bd8dab672df99c41852890d1ccb77a43bdaaab447e2c32
+48000 held-out ABX [(-20.0, -11.67), (-20.01, -11.72)] 5a4c652ac92b7648ce5d043e429506110ca77a234106ae26fa66918d37685da4
+96000 held-out ABX [(-20.01, -11.62), (-20.01, -11.58)] b567a37bfb97f35d91abbfd991eacd80313e079097362fe15d5835e93765ab30
