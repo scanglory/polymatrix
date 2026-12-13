@@ -1,0 +1,46 @@
+Bentriarch 0.69.0 Apple Silicon
+3000 curve changes, near-equal inputs and exact DC, max integration error 9.41509e-08 PASS
+44100 Hz drive and curve automation, bounded fade PASS
+48000 Hz drive and curve automation, bounded fade PASS
+96000 Hz drive and curve automation, bounded fade PASS
+HQ drive editor, default and automation PASS
+Found Bentriarch 0.69.0
+44100 Hz mixer tap 7040 Hz, both curves, HQ on/off, 127/512 state replay identical PASS
+48000 Hz mixer tap 7040 Hz, both curves, HQ on/off, 127/512 state replay identical PASS
+96000 Hz mixer tap 7040 Hz, both curves, HQ on/off, 127/512 state replay identical PASS
+7013 Hz sine drive 7 median reduction mixer/main dB [11.67  7.36] min [0.   0.05]
+Low pulse chord drive 7 median reduction mixer/main dB [11.2  11.04] min [9.63 9.07]
+High pulse chord drive 7 median reduction mixer/main dB [23.39 19.16] min [18.87  4.84]
+High saw chord drive 7 median reduction mixer/main dB [25.1 23.6] min [23.05 10.27]
+48 kHz median one-core % [5.02 5.18]
+44100 symmetric VST3 residual dB [-104.75 -104.75] fundamental change dB -0.035
+44100 asymmetric VST3 residual dB [-49.18 -75.68] fundamental change dB -0.023
+48000 symmetric VST3 residual dB [-103.53 -103.53] fundamental change dB -0.029
+48000 asymmetric VST3 residual dB [-45.63 -72.62] fundamental change dB -0.02
+96000 symmetric VST3 residual dB [-102.86 -102.87] fundamental change dB -0.007
+96000 asymmetric VST3 residual dB [-54.28 -79.9 ] fundamental change dB -0.005
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+SUCCESS
+0.68 to 0.69 preset comparisons
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.68.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.69.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -18,6 +18,8 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 [Trill](TRILL.md) tests the held-chord example from manual section 4.5. The [VST3 measurements](../evidence/trill.txt) track MIDI 54, 57 and 61 relative to their initial levels at six points in the phrase. After two voices are stolen and the upper notes lift, Reset retains only 61. Reset + recall restores all three. Hardware comparison remains open.
 
 ## Findings and fixes
+
+- **Mixer aliasing, 0.69.** Optional [HQ drive](MIXER.md#hq-drive) reduces measured off-grid energy on driven chords. Matching the Matriarch saturation curve remains open.
 
 - **MIDI voice changes, 0.68.** The VST3 can now receive 16 panel switches including Voice Mode and Multi Trig ([manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) pp. 51 and 74–75). [Turnaround](TESTING.md#voice-mode-switches) verifies the return of a held chord after changing capacity in Reset + recall. The software rebuilds the slots from held keys when capacity changes. Physical oscillator order during that transition still needs a matching capture. MIDI switch timing depends on the host.
 - **Oscillator mult destinations, 0.67.** Both four-socket mults can route audio and control signals into the four linear FM and four PWM jacks ([manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) pp. 17, 40–44). Each unique utility row contributes once per jack, even when both mults send it. A driven mult replaces the previous source until disconnected. The software sums and limits the signals. Passive loading, voltage calibration and cable impedance remain unverified. [Tests](TESTING.md#oscillator-mult-destinations) cover summing, switching and recall. The existing inventory already counts these endpoints.

@@ -1,6 +1,10 @@
-# Bentriarch Sound Lab · PM0.68 · 2026-12-13
+# Bentriarch Sound Lab · PM0.69 · 2026-12-13
 
-## Bentriarch 0.68 · Apple Silicon · Pre-beta
+## Bentriarch 0.69 · Apple Silicon · Pre-beta
+
+[Kiln beat](build/Kiln-Beat.wav) · [Isolated keys](build/Kiln-Keys.wav) · [Blind comparison](build/Kiln-Keys-ABX.html) · [Audio, MIDI and presets](build/Bentriarch-Kiln.zip)
+
+At 3.75 seconds the same phrase repeats with **Mix → HQ drive** enabled. Listen for changes in the high pulse chords between the hats. [Mixer measurements](docs/MIXER.md#hq-drive) · [Level matching](evidence/kiln.txt)
 
 [Turnaround beat](build/Turnaround-Beat.wav) · [Isolated keys](build/Turnaround-Keys.wav) · [Blind comparison](build/Turnaround-Keys-ABX.html) · [MIDI, presets and audio](build/Bentriarch-Turnaround.zip)
 
@@ -162,7 +166,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.68.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.69.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

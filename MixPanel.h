@@ -36,7 +36,8 @@ struct MixPanel final : Component {
   State::ButtonAttachment expandLink, offsetLink, noiseLink;
   ToggleButton chord{"Release chord"};
   ToggleButton coupling{"DC mix"};
-  State::ButtonAttachment chordLink, couplingLink;
+  ToggleButton hqDrive{"HQ drive"};
+  State::ButtonAttachment chordLink, couplingLink, driveLink;
   Slider gateHold, taper, negative, positive, kneePoint;
   ComboBox curveControl;
   MixerModel::Curve displayedCurve() const {
@@ -58,7 +59,11 @@ struct MixPanel final : Component {
         noiseLink(s, "filterNoiseOut", noiseOut),
         chordLink(s, "releaseChord", chord),
         couplingLink(s, "mixerDC", coupling),
+        driveLink(s, "hqDrive", hqDrive),
         drive(s.getRawParameterValue("drive")) {
+    addAndMakeVisible(hqDrive);
+    hqDrive.setTitle("HQ drive");
+    hqDrive.setTooltip("Reduce aliasing in both mixer curves. Most audible on bright chords at high Drive.");
     addAndMakeVisible(coupling);
     coupling.setTitle("Mixer DC coupling");
     coupling.setTooltip("Pass steady CV into Mixer 1-4 and Noise from utility rows. The stereo output removes DC.");
@@ -206,7 +211,8 @@ struct MixPanel final : Component {
     curveControl.setBounds(12, 214, 99, 27);
     for (auto *slider : {&taper, &negative, &positive, &kneePoint})
       slider->setBounds(112, 212, 141, 30);
-    offset.setBounds(24, 244, 220, 32);
+    offset.setBounds(8, 244, 155, 32);
+    hqDrive.setBounds(164,244,96,32);
     model.setBounds(12, 40, 137, 34);
     coupling.setBounds(156, 40, 104, 34);
     noiseOut.setBounds(675, 180, 256, 28);

@@ -348,6 +348,8 @@ State::ParameterLayout parameters() {
     result.add(std::make_unique<AudioParameterChoice>(
         ParameterID{multWaveId(i), 50}, "Mult " + String(i/4+1) + " jack " +
         String(i%4+1) + " oscillator", multWaveChoices, 0));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"hqDrive",51},"HQ drive",false));
   return result;
 }
 #include "MidiSync.h"
@@ -367,6 +369,7 @@ public:
   std::atomic<float> *mixPositive = state.getRawParameterValue("mixPositive");
   std::atomic<float> *mixKnee = state.getRawParameterValue("mixKnee");
   std::atomic<float> *mixerTaper = state.getRawParameterValue("mixerTaper");
+  std::atomic<float> *hqDrive = state.getRawParameterValue("hqDrive");
   std::atomic<float> *mixerDC = state.getRawParameterValue("mixerDC");
   std::atomic<float> *freeWaves = state.getRawParameterValue("freeWaves");
   std::array<std::atomic<float> *,8> waveRowsIn{};
@@ -762,6 +765,7 @@ public:
       connections[i] = wave ? ControlVoltage::waveBase + wave : int(sockets[i]->load());
     }
     e.cv.connectMults(connections);
+    e.hqDrive = hqDrive->load() > .5f;
     e.audioBus.mixerDC = mixerDC->load() > .5f;
     e.utilityOversampling = oversampling->load() > .5f;
     for (int i = 0; i < 6; ++i)

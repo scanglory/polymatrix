@@ -665,3 +665,19 @@ build/qa/venv/bin/python compare_switch_hosts.py "$plugin"
 [Render measurements](../evidence/turnaround.txt) check six windows in each pass. The upper notes avoid octave and third-harmonic collisions with the lower chord. The Duo setting doubles each pitch with detuned oscillators, so the Moving pass checks all six candidate fundamentals within each window. Present pitches must lie within 18 dB of the strongest and absent pitches more than 25 dB below it. After returning to four voices, the original three fundamentals must also return within 3 dB of their opening levels.
 
 The listening files use the JUCE host, which produced identical samples at 127 and 512 frames for all three rates. Pedalboard 0.9.26 changed audio before the first scheduled CC94 in this test. At 48 kHz the first difference fell at sample 14000 or 13851 depending on buffer size, versus 14093 for both JUCE runs. The scheduled event was at 14062.5. These figures measure the first differing output sample, including the synth response. Controller placement in FL Studio remains untested.
+
+## HQ drive
+
+Set `plugin` to the extracted VST3 next to Factory sounds. Build PluginCheck and generate the Atlanta stems first. Run from the project root.
+
+```sh
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined drive_test.cpp -o build/drive-test
+build/drive-test
+clang++ -std=c++20 -O3 -Wall -Wextra -Werror drive_probe.cpp -o build/drive-probe
+build/drive-probe >build/drive-probe.csv
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" drive-taps
+build/qa/venv/bin/python drive_probe.py
+build/qa/venv/bin/python drive_beat.py "$plugin"
+```
+
+The engine sweep measures the mixer and main output. The VST3 test isolates the mixer and compares state replay at two buffer sizes. Kiln checks that only HQ drive differs and verifies both blind players against their WAV files.

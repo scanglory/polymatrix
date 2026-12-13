@@ -68,6 +68,9 @@ struct Engine {
   std::array<float, 7> jackFade{}, lastJack{};
   std::array<float, 2> vcfTap{};
   float mixTap = 0;
+  bool hqDrive = false;
+  float driveBlend = 0;
+  MixerModel::Integral symmetricDrive, asymmetricDrive;
   float asymmetric = 0; // Share of the asymmetric mixer output, 0 to 1.
   MixerModel::Curve mixerCurve = MixerModel::original;
   MixerModel::Curve currentCurve = MixerModel::original;
@@ -626,6 +629,10 @@ struct Engine {
     float blend = smooth(modelMix, asymmetric);
     if (std::abs(blend - float(asymmetric)) < .00005f)
       blend = modelMix = float(asymmetric);
+    smooth(driveBlend,hqDrive ? 1.f : 0.f);
+    if(std::abs(driveBlend-float(hqDrive))<.00005f) driveBlend=float(hqDrive);
+    if(!driveBlend || blend==1) symmetricDrive.ready=false;
+    if(!driveBlend || blend==0) asymmetricDrive.ready=false;
     float noiseLevel = smooth(hiss, noise);
     float white = float(seed >> 8) / 8388608.f - 1;
     float pole = smooth(
@@ -754,6 +761,20 @@ struct Engine {
         value = audioBus.feed(UtilityAudio::mixer1 + i, value);
         sum += value * level[i];
         colored += value * taperedLevel[i];
+      }
+      if(driveBlend>0) {
+        float a=0, b=0;
+        if(blend<1) {
+          float x=sum*inputGain;
+          a=symmetricDrive.process(x);
+          if(driveBlend<1) a=std::lerp(std::tanh(x),a,driveBlend);
+        }
+        if(blend>0) {
+          float x=.8f*colored*(inputGain/.34f);
+          b=asymmetricDrive.process(x,currentCurve);
+          if(driveBlend<1) b=std::lerp(MixerModel::shape(x,currentCurve),b,driveBlend);
+        }
+        return std::lerp(a,b,blend);
       }
       if (blend == 0)
         return std::tanh(sum * inputGain);

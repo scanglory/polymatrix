@@ -1,0 +1,9 @@
+HQ drive only, preset reload, 127/512 exact PASS
+Standard Keys -20.01 LUFS -11.96 dBTP
+HQ Keys -20.01 LUFS -11.98 dBTP
+Blind test audio SHA-256 57900fe75691ed7221e452b1549404ec303f9b6a2c966f07b073f40484dc0659
+Keys matched blind player PASS [(-20.01, -11.96), (-20.01, -11.98)]
+Standard Beat -19.99 LUFS -7.36 dBTP
+HQ Beat -19.98 LUFS -7.34 dBTP
+Blind test audio SHA-256 7ff497f7806b729c98c26bdf8758755a43055936999b38b19aad758fa9efa8d2
+Beat matched blind player PASS [(-19.99, -7.36), (-19.98, -7.34)]

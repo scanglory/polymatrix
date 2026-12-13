@@ -151,6 +151,12 @@ void checkSequenceEditor() {
     ui.mixer.model.setSelectedId(1, sendNotificationSync);
     require(!ui.mixer.taper.isVisible());
     std::cout << "Asymmetric mixer taper visibility and host value PASS" << std::endl;
+    require(!m.hqDrive.getToggleState() && !m.hqDrive.getBounds().intersects(m.offset.getBounds()));
+    m.hqDrive.setToggleState(true,sendNotificationSync);
+    require(source.hqDrive->load()==1);
+    source.state.getParameter("hqDrive")->setValueNotifyingHost(0.f);
+    require(!m.hqDrive.getToggleState());
+    std::cout<<"HQ drive editor, default and automation PASS"<<std::endl;
     require(!ui.mixer.coupling.getToggleState());
     for (bool on : {true, false}) {
       ui.mixer.coupling.setToggleState(on, sendNotificationSync);

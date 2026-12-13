@@ -1,5 +1,13 @@
 # Bentriarch mixer and tuning
 
+## HQ drive
+
+Try **Mix → HQ drive** on bright chords at high drive. It defaults off to preserve earlier patches. Both mixer curves use the average of the clipping function along each linear input interval at four times the host rate. A 4 ms fade switches paths. Averaging can soften the top end and shifts the effective sampling point back by about one eighth of a host sample.
+
+At 48 kHz with a 7040 Hz sine and 7× asymmetric drive, the VST3 mixer residual fell from −45.63 to −72.62 dB. The fundamental changed by −0.02 dB. The symmetric curve already measured −103.53 dB in this test. In the engine sweep, driven high saw chords showed a median 25.1 dB reduction at the mixer and 23.6 dB at the main output.
+
+The residual compares power outside and inside ±3 Hz bands around the harmonic grid in a one-second Hann window, excluding DC. For chords the grid uses the common spacing. Leakage can contribute and aliases on the grid are missed. These tests compare software paths. Hardware calibration still requires paired recordings. [Results](../evidence/hq-drive.txt) · [Sweep](../evidence/drive-results.csv)
+
 ## Listening
 
 [Listen to the matched comparison](../build/Mixer-and-tuning.wav). The 808 repeats at 3.75 seconds with the asymmetric mixer. The chords begin at 7.5 seconds and repeat at 15 seconds with 12 cents of random pitch variance and 4 cents of drift. The FX rack stays off throughout. The chord comparison keeps the symmetric mixer in both takes. [Measurements](../evidence/mix-demo.txt) include integrated loudness and true peak. The [mixer](../build/Mixer-ABX.html) and [tuning](../build/Tuning-ABX.html) blind sessions use only software.

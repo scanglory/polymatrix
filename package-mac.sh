@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-name=Bentriarch-0.68.0-Apple-Silicon
+name=Bentriarch-0.69.0-Apple-Silicon
 stage=$(mktemp -d build/package.XXXXXX)
 folder="$stage/$name"
 mkdir "$folder"
@@ -15,7 +15,7 @@ for source in artwork/Dial.png artwork/Socket.png artwork/Plugs.png Controls.h U
 done
 ditto "$source_plugin" "$plugin"
 binary="$plugin/Contents/MacOS/Bentriarch"
-[[ $(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plugin/Contents/Info.plist") == 0.68.0 ]] || { echo "Rebuild the 0.68.0 plugin before packaging" >&2; exit 1; }
+[[ $(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plugin/Contents/Info.plist") == 0.69.0 ]] || { echo "Rebuild the 0.69.0 plugin before packaging" >&2; exit 1; }
 if [[ $(lipo -archs "$binary") != arm64 ]]; then
   lipo "$binary" -thin arm64 -output "$stage/thin"
   mv "$stage/thin" "$binary"

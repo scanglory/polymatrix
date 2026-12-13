@@ -95,3 +95,63 @@ inline void mixerTapCheck(AudioPluginFormatManager &manager,
     }
   }
 }
+
+// One coherent high sine. Use the mixer bus to isolate foldback upstream
+// of resonance and the second nonlinear stage in the ladder filter.
+inline void driveTapCheck(AudioPluginFormatManager &manager,const PluginDescription &desc) {
+  auto dest=File::getCurrentWorkingDirectory().getChildFile("build/drive-taps");
+  check(dest.createDirectory().wasOk(),"drive tap folder");
+  for(int rate : {44100,48000,96000}) {
+    for(int curve : {0,1}) for(int hq : {0,1}) {
+      MemoryBlock state;
+      std::vector<float> first;
+      for(int size : {127,512}) {
+        String err;
+        auto p=manager.createPluginInstance(desc,rate,size,err);
+        check(bool(p),"drive host");
+        auto layout=p->getBusesLayout();
+        for(int i=1;i<layout.outputBuses.size();++i)
+          layout.outputBuses.getReference(i)=i==5 ? AudioChannelSet::stereo() : AudioChannelSet::disabled();
+        check(p->setBusesLayout(layout) && p->getTotalNumOutputChannels()==4,"drive bus");
+        p->setRateAndBufferSizeDetails(rate,size);
+        p->prepareToPlay(rate,size);
+        if(size==127) {
+          auto set=[&](String name,float normalized) {
+            for(auto *param:p->getParameters())
+              if(param->getName(64)==name) {
+                param->setValueNotifyingHost(normalized);
+                return;
+              }
+            throw std::runtime_error(name.toStdString());
+          };
+          set("Voice mode",0);
+          set("Wave",.75f);
+          set("Detune",0);
+          set("Drive",(7.f-.1f)/7.9f);
+          set("Mixer curve",float(curve));
+          set("HQ drive",float(hq));
+          for(int i=2;i<=4;++i) set("Osc "+String(i)+" level",0);
+          p->getStateInformation(state);
+        } else p->setStateInformation(state.getData(),int(state.getSize()));
+        std::vector<float> samples;
+        int skip=rate/4;
+        for(int at=0;at<rate+skip;at+=size) {
+          AudioBuffer<float> block(4,std::min(size,rate+skip-at));
+          block.clear();
+          MidiBuffer midi;
+          if(!at) midi.addEvent(MidiMessage::noteOn(1,117,.8f),0);
+          p->processBlock(block,midi);
+          for(int i=std::max(0,skip-at);i<block.getNumSamples();++i) {
+            check(block.getSample(2,i)==block.getSample(3,i),"drive tap mono");
+            samples.push_back(block.getSample(2,i));
+          }
+        }
+        if(size==127) first=samples;
+        else check(samples==first,"drive state or block dependence");
+      }
+      auto file=dest.getChildFile(String(rate)+"-"+String(curve)+"-"+String(hq)+".f32");
+      check(file.replaceWithData(first.data(),first.size()*sizeof(float)),"drive capture");
+    }
+    std::cout<<rate<<" Hz mixer tap 7040 Hz, both curves, HQ on/off, 127/512 state replay identical PASS"<<std::endl;
+  }
+}
