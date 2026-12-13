@@ -16,13 +16,14 @@ void checkInstrumentPanel() {
   require(PatchPanel::plugPose(500)==7);
   std::cout<<"48 Blender plug tiles, transparent pose boundaries and lift range PASS"<<std::endl;
   require(f.isVisible() && f.ports.size()==18);
-  for(auto *child:f.getChildren()) {
+  auto layout=[&] { for(auto *child:f.getChildren()) {
     require(child->getBottom()<=690);
     if(child->getY()>=100 && child->getY()<532) require(child->getBottom()<=532);
     for(auto *other:f.getChildren())
-      if(child!=other && child->getBounds().intersects(other->getBounds()))
+      if(child!=other && child->isVisible() && other->isVisible() && child->getBounds().intersects(other->getBounds()))
         throw std::runtime_error("overlap "+child->getBounds().toString().toStdString()+" / "+other->getBounds().toString().toStdString());
-  }
+  }};
+  layout();
   f.patch(2);
   f.patch(12);
   require(synth.depth(30)==.25f);
@@ -61,6 +62,83 @@ void checkInstrumentPanel() {
   synth.processBlock(audio,midi);
   f.refresh();
   require(!f.tap->glow && (f.lastLights&47)==47);
+  layout();
+  auto block=[&] {
+    audio.clear();
+    midi.clear();
+    synth.processBlock(audio,midi);
+    f.refresh();
+  };
+  auto start=Time::getMillisecondCounterHiRes();
+  auto ms=f.raw("timeMs"), offset=f.raw("offsetMs");
+  f.delayTap->onClick();
+  require(!f.raw("division") && !f.delayTap->glow && f.freeTime->isVisible());
+  f.set("echoClock",0);
+  f.delayPress(start,100);
+  require(f.delayTap->glow && f.raw("echoClock")==1 && f.raw("division")==5);
+  require(f.syncTime->isVisible() && !f.freeSpacing->isVisible());
+  f.syncTime->setValue(3,sendNotificationSync);
+  f.syncSpacing->setValue(1,sendNotificationSync);
+  require(f.raw("division")==3 && f.raw("echoLeft")==4);
+  f.syncTime->setValue(4,sendNotificationSync);
+  require(f.raw("echoLeft")==5 && f.syncSpacing->getValue()==1);
+  f.syncTime->setValue(3,sendNotificationSync);
+  f.set("ember",1);
+  f.set("cross",0);
+  f.refresh();
+  require(f.ping->glow);
+  f.ping->onClick();
+  require(!f.ping->glow && f.raw("cross")==1);
+  f.ping->onClick();
+  require(f.ping->glow && f.raw("cross")==2);
+  f.delayPress(start,800);
+  require(f.armingTap && !f.tapped());
+  f.delayPress(start+10,30);
+  f.delayPress(start+410,30);
+  require(!f.tapped() && f.delayTap->getButtonText()=="TAP 2/3");
+  f.delayPress(start+810,30);
+  require(f.tapped() && !f.armingTap && f.raw("delayBpm")==150);
+  block();
+  require(synth.clockMs==200 && synth.leftMs==300 && (f.lastLights&48u)==0);
+  require(f.delayTap->glow && f.clockMenu->getSelectedId()==5);
+  require(f.delayReadout=="L 300   R 200 ms");
+  if(File::getCurrentWorkingDirectory().getChildFile("build").isDirectory()) {
+    auto stream=File::getCurrentWorkingDirectory().getChildFile("build/Delay-Panel.png").createOutputStream();
+    require(stream!=nullptr);
+    stream->setPosition(0);
+    stream->truncate();
+    require(PNGImageFormat().writeImageToStream(ui.createComponentSnapshot({1131,96,162,441},true,2),*stream));
+  }
+  int red=0,yellow=0;
+  for(int i=0;i<300;++i) {
+    auto prev=f.lastLights;
+    block();
+    auto rising=f.lastLights & ~prev;
+    red+=bool(rising&8u);
+    yellow+=bool(rising&64u);
+  }
+  require(red==4 && yellow==2);
+  f.delayPress(start+1700,850);
+  block();
+  require(!f.tapped() && !f.raw("division") && !f.raw("delayTapActive"));
+  require(f.freeTime->isVisible() && f.freeSpacing->isVisible() && !f.syncTime->isVisible());
+  require(f.raw("timeMs")==ms && f.raw("offsetMs")==offset);
+  f.set("longDelay",1);
+  block();
+  require(f.freeTime->isEnabled() && f.freeSpacing->isEnabled());
+  f.set(clockRowId(4),2);
+  f.delayPress(start+1800,10);
+  require(f.raw(clockRowId(4))==2 && f.raw("division")==3);
+  block();
+  require(f.delayReadout=="Waiting for clock" && f.clockMenu->getSelectedId()==7);
+  f.clockMenu->setSelectedId(2,sendNotificationSync);
+  block();
+  require(!f.raw(clockRowId(4)) && f.raw("echoClock")==1 && synth.clockMs>0);
+  f.syncSpacing->setValue(0,sendNotificationSync);
+  block();
+  require(synth.leftMs==synth.clockMs && f.raw("echoLeft")==3);
+  layout();
+  std::cout<<"Delay free, sync, independent tap, 150 BPM lights, left 300 / right 200 ms, Ping Pong and utility source PASS"<<std::endl;
   for(auto &c:f.controls)
     if(c.id=="cutoff") {
       c.dial->setValue(800,sendNotificationSync);

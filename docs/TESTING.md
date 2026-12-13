@@ -617,3 +617,11 @@ Run `bash qa-staircase.sh "$previous" "$plugin"` with the extracted 0.63 and 0.6
 Rebuild artwork from the repository root with `blender -b --factory-startup --python-exit-code 1 -P plug_art.py` (tested with Blender 5.3). Rebuild PluginCheck and the VST3. Run `build/PluginCheck_artefacts/Release/PluginCheck /path/to/Bentriarch.vst3 cable-frames` to exercise the native editor. The checker verifies the eight rows of six embedded plugs, checks for bleed at tile boundaries and captures front and detail gestures at 60 frames per second of simulated time. Frame capture speed does not measure live redraw performance.
 
 Run `build/qa/venv/bin/python test_panel_sound.py /path/to/0.64/Bentriarch.vst3 /path/to/0.65/Bentriarch.vst3` with the older bundle in its extracted package. This checks four preset renders for exact sample equality across versions.
+
+## Stereo delay panel
+
+The native editor checks in `CableCheck.h` exercise the Sync/Tap gesture handler, source selection, both clocked dials, Ping Pong with Follow Ember, layout in free and synced modes and restoration of the original millisecond controls. At 48 kHz the test counts four Time lamp rises and two independent tap lamp rises over 800 ms. It also verifies 300 ms left and 200 ms right targets and a missing utility clock. These are simulated gestures and clock snapshots.
+
+Run `build/qa/venv/bin/python test_delay_tap.py /path/to/Bentriarch.vst3` to measure wet onsets at three sample rates. [Results](../evidence/delay-panel.txt) include the sound of the test note starting up. Compare against the targets with a 3 ms tolerance.
+
+With the Atlanta stems and factory bank present, run `build/qa/venv/bin/python delay_tap_beat.py --ping /path/to/Bentriarch.vst3`. The [Switchback check](../evidence/switchback.txt) compares stereo and cross-channel feedback with everything else fixed. It verifies state recall, sample identity across 127 and 512 frame blocks, equality with feedback or mix at zero, loudness after WAV export and the audio embedded in the two offline ABX pages. Both sources are Bentriarch.

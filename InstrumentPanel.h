@@ -15,12 +15,12 @@ struct InstrumentPanel final : Component {
   std::vector<Caption> labels;
   struct LampKey final : TextButton {
     Colour lamp;
-    bool glow=false;
+    bool glow=false,showPress=true;
     LampKey(String name,Colour c) : TextButton(name),lamp(c) {}
     void light(bool on) { if (on!=glow) { glow=on; repaint(); } }
     void paintButton(Graphics &g,bool hover,bool down) override {
       auto r=getLocalBounds().toFloat().reduced(2);
-      bool lit=glow || getToggleState() || down;
+      bool lit=glow || getToggleState() || (showPress && down);
       g.setColour(Colours::black);
       g.fillRoundedRectangle(r.expanded(1.5f),4);
       auto c=lit ? lamp : lamp.darker(2.3f);
@@ -78,11 +78,105 @@ struct InstrumentPanel final : Component {
   std::vector<std::unique_ptr<State::SliderAttachment>> da;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> ca;
   std::vector<std::unique_ptr<State::ButtonAttachment>> ba;
-  LampKey *tap=nullptr,*delayTap=nullptr,*multi=nullptr;
+  LampKey *tap=nullptr,*delayTap=nullptr,*ping=nullptr,*multi=nullptr;
   int pending=-1, lastSlot=-1;
   unsigned lastLights=0;
   std::array<float,72> last{};
-  double tapStart=0;
+  double tapStart=0, delayStart=0;
+  bool armingTap=false;
+  int savedDivision=5;
+  ComboBox *freeMenu=nullptr, *clockMenu=nullptr;
+  String delayReadout;
+  PanelDial *freeTime=nullptr,*freeSpacing=nullptr,*syncTime=nullptr,*syncSpacing=nullptr;
+  static constexpr double holdMs=800;
+  static String rhythm(int index) {
+    static const char* names[]{"Free","1/16","1/8 T","1/8","1/8 D","1/4","1/4 D"};
+    return names[std::clamp(index,0,6)];
+  }
+  bool isPing() const {
+    return raw("cross")==2 || (!raw("cross") && raw("ember")>.5f);
+  }
+  bool tapped() const {
+    return raw("division") && raw("delayTapActive") && !raw(clockRowId(4));
+  }
+  void delayPress(double now,double held) {
+    int div=int(raw("division"));
+    if(div) savedDivision=div;
+    if(held>=holdMs) {
+      flow.lastHit=-1;
+      flow.intervals=0;
+      if(tapped()) {
+        set("division",0);
+        set("delayTapActive",0);
+        armingTap=false;
+      } else armingTap=!armingTap;
+    } else if(armingTap || tapped()) {
+      flow.tapAt(now);
+      if(tapped()) armingTap=false;
+    } else if(div) {
+      set("division",0);
+    } else {
+      if(raw("delayTapActive")) set("delayTapActive",0);
+      if(!raw(clockRowId(4)) && !raw("echoClock") && !s.hasHostTempo.load())
+        set("echoClock",1);
+      set("division",float(savedDivision));
+    }
+    refresh();
+  }
+  // Both knobs edit existing host choices. Spacing reads as a signed distance
+  // from Time. Zero in the stored left menu retains legacy millisecond offsets.
+  void turnClock(bool spacing,int v) {
+    int right=int(raw("division")), left=int(raw("echoLeft"));
+    if(!right) return;
+    if(!spacing) set("division",float(v));
+    if(spacing || left) {
+      int next=std::clamp(spacing ? right+v : v+left-right,1,6);
+      if(next!=left) set("echoLeft",float(next));
+    }
+    refresh();
+  }
+  void refreshDelay(double now) {
+    int div=int(raw("division")), left=int(raw("echoLeft"));
+    if(div) savedDivision=div;
+    freeMenu->setVisible(!div);
+    clockMenu->setVisible(div!=0);
+    freeTime->setVisible(!div);
+    freeSpacing->setVisible(!div);
+    syncTime->setVisible(div!=0);
+    syncSpacing->setVisible(div!=0);
+    if(div) {
+      syncTime->setValue(div,dontSendNotification);
+      int offset=roundToInt(raw("offsetMs"));
+      syncSpacing->setValue(left ? left-div : (offset>0)-(offset<0),dontSendNotification);
+      auto label=left ? rhythm(left) : String(offset>0 ? "+" : "")+String(offset)+" ms";
+      if(spacingLabel!=label) {
+        spacingLabel=label;
+        syncSpacing->updateText();
+      }
+    }
+    const int rightMs=s.clockMs.load();
+    String readout=div ? (rightMs ? "L "+String(s.leftMs.load())+"   R "+String(rightMs)+" ms"
+                                  : String("Waiting for clock")) : String();
+    if(readout!=delayReadout) {
+      delayReadout=readout;
+      repaint(1138,501,148,22);
+    }
+    const bool active=tapped();
+    if(active) armingTap=false;
+    bool held=delayTap->isDown() && delayStart>0 && now-delayStart>=holdMs;
+    bool entering=armingTap || active;
+    flow.refreshTap(now);
+    String text="SYNC/TAP";
+    if(held) text=entering ? "EXIT TAP" : "TAP";
+    else if(entering) {
+      if(flow.lastHit>=0 && flow.intervals<2) text="TAP "+String(flow.intervals+1)+"/3";
+      else text=active ? "TAP "+String(roundToInt(raw("delayBpm"))) : String("TAP 0/3");
+    }
+    if(text!=delayTap->getButtonText()) delayTap->setButtonText(text);
+    delayTap->light(held ? !entering : armingTap || (active ? (s.panelLights.load()&64u)!=0 : div!=0));
+    ping->light(isPing());
+  }
+  String spacingLabel;
   bool coloured=false;
   bool light(int m) const { return coloured && (m==0 || m==3 || m==5 || m==8); }
   void finish(bool value) {
@@ -104,7 +198,19 @@ struct InstrumentPanel final : Component {
     k->setTextBoxStyle(Slider::TextBoxBelow,true,width,15);
     k->setColour(Slider::rotarySliderFillColourId,ink);
     k->setBounds(x-width/2,y+15,width,h);
-    caption(m,title,x,y,width);
+    if(title.isNotEmpty()) caption(m,title,x,y,width);
+    if(id=="division" || id=="echoLeft") {
+      bool spacing=id=="echoLeft";
+      k->setRange(spacing ? -5 : 1,spacing ? 5 : 6,1);
+      k->setDoubleClickReturnValue(true,spacing ? 0 : 5);
+      k->onValueChange=[this,k,spacing] { turnClock(spacing,roundToInt(k->getValue())); };
+      k->textFromValueFunction=[this,spacing](double v) {
+        return spacing ? spacingLabel : rhythm(roundToInt(v));
+      };
+      k->setVisible(false);
+      controls.push_back({k,m,id});
+      return k;
+    }
     da.push_back(std::make_unique<State::SliderAttachment>(s.state,id,*k));
     k->textFromValueFunction=[this,id](double v) {
       if (id=="cutoff") return String(roundToInt(cutoffHz(v,s.wide->load()>.5f)))+" Hz";
@@ -250,13 +356,38 @@ struct InstrumentPanel final : Component {
         if(j==2) k->setSliderStyle(Slider::LinearVertical);
       }
     }
-    dial(8,"timeMs","TIME",1174,185,72,76);
-    dial(8,"offsetMs","SPACING",1249,185,72,76);
+    freeTime=dial(8,"timeMs","TIME",1174,185,72,76);
+    freeSpacing=dial(8,"offsetMs","SPACING",1249,185,72,76);
+    syncTime=dial(8,"division","",1174,185,72,76);
+    syncSpacing=dial(8,"echoLeft","",1249,185,72,76);
+    syncTime->setTitle("Clocked delay time");
+    syncSpacing->setTitle("Left delay division relative to right");
     dial(8,"feedback","FEEDBACK",1174,292,73,70);
     dial(8,"wet","MIX",1249,292,73,70);
     menu("division",1212,390,139);
-    delayTap=key({},"TAP",1212,435,94,Colour(0xffffca32));
-    delayTap->onClick=[this] { flow.tapAt(Time::getMillisecondCounterHiRes()); };
+    freeMenu=menus.getLast();
+    clockMenu=menus.add(new ComboBox);
+    clockMenu->setTitle("Delay clock source");
+    clockMenu->setBounds(freeMenu->getBounds());
+    clockMenu->addItemList(delayOptions[1].items,1);
+    addChildComponent(clockMenu);
+    inputs.push_back(std::make_unique<SourceMenu>(*clockMenu,s.state,"echoClock","delayTapActive",
+                     StringArray{"Off","Delay tap"},"Independent"));
+    inputs.back()->addClockRows(s.state,4);
+    delayTap=key({},"SYNC/TAP",1174,435,74,Colour(0xffffca32));
+    delayTap->showPress=false;
+    delayTap->setTitle("Delay sync and tap tempo");
+    delayTap->setTooltip("Click to toggle sync. Hold for 0.8 seconds and release, then tap three times. Hold again to exit.");
+    delayTap->onStateChange=[this] { if(delayTap->isDown()) delayStart=Time::getMillisecondCounterHiRes(); };
+    delayTap->onClick=[this] {
+      double now=Time::getMillisecondCounterHiRes();
+      double held=delayStart>0 ? now-delayStart : 0;
+      delayStart=0;
+      delayPress(now,held);
+    };
+    ping=key({},"PING PONG",1249,435,74,Colour(0xff62caff));
+    ping->setTitle("Ping pong delay feedback");
+    ping->onClick=[this] { set("cross",isPing()?1.f:2.f); refresh(); };
     dial(9,"master","VOLUME",1341,184,90,85);
     menu("vca",1341,286,86,{"Env","Split","Drone"});
     menu("voices",1341,319,86,{"1 voice","2 notes","4 notes"});
@@ -327,7 +458,7 @@ struct InstrumentPanel final : Component {
     arp.setFollowing(s.clockPatched());
     tap->setEnabled(!arp.following);
     tap->light(!arp.following && raw("tapBpm")>=30);
-    delayTap->light(raw("delayTapActive") && raw("division"));
+    refreshDelay(Time::getMillisecondCounterHiRes());
     multi->light(raw("trigger")>0);
     if (bay.swinging>=0 || moving) {
       moving=bay.swinging>=0;
@@ -345,8 +476,6 @@ struct InstrumentPanel final : Component {
       for(auto &d:controls) {
         if (d.id=="resB") d.dial->setEnabled(next[3]!=0);
         if (d.id=="arpRate") d.dial->setEnabled(!next[4]);
-        if (d.id=="timeMs") d.dial->setEnabled(!next[6]);
-        if (d.id=="offsetMs") d.dial->setEnabled(!next[6] || !next[7]);
         if (d.id.endsWith("Tune")) d.dial->setEnabled(sound.span(d.id.substring(3,4).getIntValue()-1)!=0);
         d.dial->updateText();
       }
@@ -377,6 +506,8 @@ struct InstrumentPanel final : Component {
       g.setColour(light(l.section)?printInk:ink);
       g.drawFittedText(l.text,l.box,Justification::centred,1);
     }
+    g.setColour(light(8)?printInk:ink);
+    g.drawFittedText(delayReadout,1138,501,148,22,Justification::centred,1);
     for(int j=0;j<4;j++) {
       float x=leds[j],y=313;
       auto c=j==3 && (lastLights&16) ? Colour(0xffffcf39) :

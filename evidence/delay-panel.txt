@@ -1,0 +1,55 @@
+Bentriarch 0.66.0 Apple Silicon VST3
+Delay free, sync, independent tap, 150 BPM lights, left 300 / right 200 ms, Ping Pong and utility source PASS
+Result: 47 tests passed, 0 tests failed
+pluginval
+Strictness level: 10
+Bentriarch: Bentriarch v0.66.0
+SUCCESS
+44100 Hz wet L/R times ms [301.18, 201.18] state and 127/512 replay PASS
+44100 Hz wet L/R times ms [400.66, 800.16] state and 127/512 replay PASS
+44100 Hz wet L/R times ms [201.18, 401.2] state and 127/512 replay PASS
+44100 Hz wet L/R times ms [400.66, 1199.61] state and 127/512 replay PASS
+44100 Hz wet L/R times ms [781.2, 3001.22] state and 127/512 replay PASS
+44100 Hz wet L/R times ms [781.2, 781.22] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [301.08, 201.1] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [400.56, 800.06] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [201.08, 401.1] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [400.56, 1199.52] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [781.1, 3001.12] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [781.1, 781.12] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [300.59, 200.6] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [400.07, 799.57] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [200.58, 400.61] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [400.07, 1199.04] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [780.62, 3000.64] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [780.62, 780.64] state and 127/512 replay PASS
+Arpeggiator audio unchanged with independent delay tap PASS
+44100 Hz tapped 90 BPM, wet L/R onset ms [384.54, 1051.25] state restore and 127 vs 512 frames identical
+48000 Hz tapped 90 BPM, wet L/R onset ms [384.46, 1051.17] state restore and 127 vs 512 frames identical
+96000 Hz tapped 90 BPM, wet L/R onset ms [383.96, 1050.69] state restore and 127 vs 512 frames identical
+0.65.0 to 0.66.0 preset comparisons
+After Hours 808 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+Dusk 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+Glass 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+Night Shift pluck 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

@@ -1,4 +1,9 @@
-Bentriarch 0.65.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.66.0 | Apple Silicon Mac | Pre-beta development test
+
+Stereo Delay in Panel
+Click SYNC/TAP to lock the delay to the host, arp or a patched clock. Click again to restore free timing. With sync on, use the menu to select the clock. Turn TIME to choose a note length and SPACING for the left echo. Centre SPACING for equal times. A value in ms means the patch still uses its saved offset. Turn SPACING to select a division. T means triplet and D means dotted.
+
+Hold SYNC/TAP for 0.8 seconds and release. Tap three steady quarter notes. Yellow flashes at the tapped tempo and red shows the delay division. Hold again to leave tap mode. Try PING PONG with Mix and Feedback above zero to hear repeats cross between channels.
 
 Staircase compares 50% and 66% swing on the same chords at 128 BPM. Open Staircase/Staircase-Beat.wav and listen for the shift at 3.75 seconds. For the synth alone use Staircase-Keys.wav. Load Straight or Swing in a fresh instance and play Staircase.mid. Steps in the Modulation menu is the Staircase waveform. Unlike previous builds, Staircase follows actual step timing including swing and waits for an external pulse when patched. The front-panel Pitch To menu selects all oscillators, 1 and 3, or 2 and 4. External clock selection disables arp tap tempo.
 

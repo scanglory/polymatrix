@@ -28,6 +28,10 @@ for rate in (44100,48000,96000):
     p = load_plugin(plugin)
     assert not p.long_delay and not p.independent_delay_tap
     p.delay_circuit,p.delay,p.delay_motion,p.feedback="Bright",1.,0.,0.
+    p.tapped_tempo,p.delay_tempo=128.,150.
+    p.clock,p.left_division="1/8","Dotted 1/8"
+    p.independent_delay_tap=True
+    check(p,rate,(.3,.2))
     p.tapped_tempo,p.delay_tempo=150.,75.
     p.clock,p.left_division="1/4","1/8"
     p.delay_source="Arp / Tap"

@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.65.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.66.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -19,6 +19,7 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 
 ## Findings and fixes
 
+- **Front delay controls, 0.66.** The [manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) describes the Time, Spacing, Sync/Tap and Ping Pong controls on pp. 32–33. The panel now switches to note divisions, supports a separate tapped clock and shows both flash rates. A stored millisecond offset remains in use until Spacing moves. Turning Time on the panel carries the left division along until a limit is reached. Direct host automation keeps independent absolute choices. The six divisions and 800 ms hold are software choices. The front end uses existing delay circuits. This does not establish calibrated hardware timing, feedback or BBD tone.
 - **Plug animation, 0.65.** The two patch views share eight withdrawal angles per colour. This visual change adds no routing destinations or functional coverage.
 - **Staircase, 0.64.** The modulation triangle now samples on the step clock, including swing, keyed restart and external divisions. The rate indicator uses that same event. [Timing checks](TESTING.md#staircase-timing) measure software behavior. Waiting for the first external pulse at the bottom of the triangle and continuing an internal clock without notes are implementation choices awaiting hardware confirmation. Older Staircase patches can sound different.
 - **Internal clock and utility connections, 0.63.** All six utility rows accept Clock Out and all six row outputs at both the signal and gain inputs. Clock Out follows its own PPQN and play settings. The separate Step clock follows the pattern. Links from a utility use its previous sample, bounded to ±1. This includes audio signals, so a long chain can alter phase or clip a summed source. [Ripple](TESTING.md#utility-links-and-ripple) exercises the new path. This expands routing within an existing playing task.
@@ -126,7 +127,7 @@ Internal CV uses normalized audio. Step pitch and velocity hold the last soundin
 
 The manual describes delay crossfading, self-oscillation, external timing, filter brightness and CV bend on pp. 32–35, 56 and in global settings 0.9–0.10. Bright and Dark add a wet-only endpoint, higher loop gain, AC coupling and separate brightness settings. [Impulse tests](../evidence/delay.txt) exercise sustained feedback and rejection of dry audio. The [host test](../evidence/package-check.txt) sends clock pulses through one input and an impulse through the other. [Tapped timing](../evidence/delay-host.txt) includes state recall at three sample rates.
 
-The clock input uses normalized DAW audio. The delay shares the Arp tap control. Six divisions, three-second maximum, threshold, tone curves, feedback onset and slew are software choices. These earlier circuits use a filtered fractional delay. Bucket-brigade clock artifacts, noise and hardware calibration remain open. [Glass](../build/Glass-Delay.wav) compares two software settings. See [measured levels](../evidence/echo-demo.txt).
+The clock input uses normalized DAW audio. The delay can follow Arp tap or run on a separate tapped clock. Six divisions, three-second maximum, threshold, tone curves, feedback onset and slew are software choices. These earlier circuits use a filtered fractional delay. Bucket-brigade clock artifacts, noise and hardware calibration remain open. [Glass](../build/Glass-Delay.wav) compares two software settings. See [measured levels](../evidence/echo-demo.txt).
 
 ## What changed in 0.19
 

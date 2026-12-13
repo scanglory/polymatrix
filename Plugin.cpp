@@ -369,7 +369,9 @@ public:
   std::array<std::atomic<float> *,2> triggerRoutesIn{};
   std::atomic<float> *resonanceBoost = state.getRawParameterValue("resonanceBoost");
   MidiSync syncPorts{state};
-  double echoFlash = 0;
+  double echoFlash = 0, tapFlash = 0;
+  float lastDelayTempo = 0;
+  std::atomic<bool> hasHostTempo{false};
   double clockRate = 48000;
   bool localRun = false;
   PanelCC panelCC{state};
@@ -592,7 +594,9 @@ public:
     engine->factor = 4;
     engine->arp.bank = &sequences;
     clockRate = rate;
-    echoFlash = 0;
+    echoFlash = tapFlash = 0;
+    lastDelayTempo = 0;
+    hasHostTempo.store(false);
     panelLights.store(0);
     syncPorts.transport = -1;
     listening = int(inputChannel->load());
@@ -837,6 +841,7 @@ public:
           tempo = std::clamp(*bpm, 1., 999.);
           hostQuarter = 60000. / tempo;
         }
+    hasHostTempo.store(hostQuarter > 0);
     if (ar[9]->load() >= 30)
       tempo = ar[9]->load();
     e.arp.repeatEnds = ar[7]->load() > .5f;
@@ -1142,10 +1147,17 @@ public:
     const double dt = buffer.getNumSamples() / clockRate;
     const double echoHz = 1000. / std::max(35.f, clock.base[1]);
     echoFlash = std::fmod(echoFlash + dt * echoHz, 1.);
+    // The yellow button follows tapped quarters even when Time is subdivided.
+    const float tappedTempo = clock.synced && clock.source == DelayClock::tapped
+                                ? 60000.f / clock.quarter : 0.f;
+    if (tappedTempo != lastDelayTempo) tapFlash = 0;
+    lastDelayTempo = tappedTempo;
+    tapFlash = std::fmod(tapFlash + dt * tappedTempo / 60., 1.);
     // One coherent snapshot per block. Keep fast clocks steadily lit.
     panelLights.store((e.arp.rateLight() ? 1u : 0u)
                       | (e.mod.mainLight() ? 2u : 0u)
                       | (e.mod.auxLight() ? 4u : 0u)
+                      | (tappedTempo > 0 && tapFlash < .28 ? 64u : 0u)
                       | (echoFlash < .28 || echoHz > 10 ? 8u : 0u)
                       | (clock.synced ? (clock.external() ? 16u : clock.source == DelayClock::tapped ? 0u : 32u) : 0u));
     midi.clear();

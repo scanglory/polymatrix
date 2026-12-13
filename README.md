@@ -1,6 +1,12 @@
-# Bentriarch Sound Lab · PM0.65 · 2026-12-13
+# Bentriarch Sound Lab · PM0.66 · 2026-12-13
 
-## Bentriarch 0.65 · Apple Silicon · Pre-beta
+## Bentriarch 0.66 · Apple Silicon · Pre-beta
+
+[Switchback beat](build/Switchback-Beat.wav) · [Isolated arpeggio](build/Switchback-Arp.wav) · [Blind comparison](build/Switchback-Beat-ABX.html) · [Presets, audio and MIDI](build/Bentriarch-Switchback.zip)
+
+The 128 BPM arpeggio stays fixed. At 3.75 seconds the echoes start crossing between channels. Both halves use a 150 BPM delay with a dotted eighth on the left and an eighth on the right.
+
+In **Stereo Delay**, press **Sync/Tap** to follow a clock. Turn **Time** for the right division and **Spacing** for the left. Hold **Sync/Tap** for 0.8 seconds, release and tap three steady beats for an independent tempo. Hold again to exit. **Ping Pong** sends feedback across the stereo field. [Panel](build/Delay-Panel.png) · [Timing checks](evidence/delay-panel.txt)
 
 [Watch the plug move](build/Bentriarch-Plugs.mp4) · [Editable Blender scene](build/Bentriarch-Plugs.blend) · [Artwork](artwork/Plugs.png) · [Checks](evidence/blender-plugs.txt)
 
@@ -148,7 +154,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.65.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.66.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

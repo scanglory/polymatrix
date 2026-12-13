@@ -1,0 +1,9 @@
+Dry notes and zero-feedback repeats identical. First feedback difference in seconds 0.40110416666666665
+Stereo Arp -20.0 LUFS -9.33 dBTP
+Ping Pong Arp -20.0 LUFS -9.56 dBTP
+Blind test audio SHA-256 762a342f29994a095903b29623176e33b1e63b0098917bbfb96bc0b64044fae7
+Arp blind player and loudness PASS [(-20.0, -9.33), (-20.0, -9.56)]
+Stereo Beat -20.0 LUFS -7.4 dBTP
+Ping Pong Beat -20.01 LUFS -7.6 dBTP
+Blind test audio SHA-256 cc51bfd80a30103a9360241c93552d66c62f7bf9486359f0780d00fb0f022470
+Beat blind player and loudness PASS [(-20.0, -7.4), (-20.01, -7.6)]
