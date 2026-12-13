@@ -38,6 +38,10 @@ Supported waveforms are Saw, Square, Triangle and Pulse. The plugin Pulse uses 1
 - Each source contributes three 1.5-second excerpts with 50 ms of pre-attack. The first 5% crossing aligns the stereo pair without shifting channels independently. The two edges have 5 ms fades. Native measurements precede conversion to 48 kHz for the player. The browser may convert again to the output device rate. No pitch correction, time stretching or denoising is applied.
 - Each side uses one fixed gain across all three notes. The intake rejects any playable note pair differing by more than 0.2 LU or exceeding −1 dBTP. It keeps plugin.wav and the original measurements separate from the listening gain. Give the listener only listen.html. The three notes rotate four times each. They are repeated exposures within a recording, not independent performances.
 
+## Double-steal listening test
+
+The [voice probe](VOICE-PROBE.md) compares the final phrase of an octave-separated performance after verifying the note assignments. It requires a separate mono capture. The two software listening controls are available separately from the 12-session kit.
+
 ## Software verification
 
 The control reference uses the project's native C++ preview renderer. The other side uses the released VST3. No hardware comparison is implied. Generate the preview WAVs with the capture steps in run.sh, then run the following against the extracted 0.31 package.

@@ -1,0 +1,23 @@
+Software controls only 35a8f2f89e7218c7ba01dcd15c3c4bba596369ab8620057c0d90c2886fd202b7
+Duo Paired + recall 64 windows, float and noisy PCM16 PASS
+Duo Paired 64 windows, float and noisy PCM16 PASS
+Duo Reset + recall 64 windows, float and noisy PCM16 PASS
+Duo Update + recall 64 windows, float and noisy PCM16 PASS
+Duo Paired + update 64 windows, float and noisy PCM16 PASS
+Duo Reset 64 windows, float and noisy PCM16 PASS
+Duo 30 swapped endings and eight invalid or conflicting controls rejected PASS
+Duo ABX rejected wrong ending, identical audio and 40 ms offset PASS
+Duo 44100 held-out ABX PCM16 [(-20.0, -12.84), (-20.0, -13.01)] 6a50e95f35e9dc5b2b747b489206e3ef45385c41cb04bfe3de048b35746ae823
+Duo 48000 held-out ABX PCM16 [(-20.0, -12.84), (-20.0, -13.01)] 7edc9984c70a6e195b464b7b7d5025246a5ec299c36158a3fa1378823abd9dbd
+Duo 96000 held-out ABX PCM16 [(-20.0, -12.95), (-20.0, -12.93)] 88f0c61a62e8ca830cc37da2bbe9110ac606ad627a67ec0e0bb1cddab4dda03a
+Four Reset + recall 104 windows, float and noisy PCM16 PASS
+Four Update + recall 104 windows, float and noisy PCM16 PASS
+Four Paired + update 104 windows, float and noisy PCM16 PASS
+Four Reset 104 windows, float and noisy PCM16 PASS
+Four Paired + recall 104 windows, float and noisy PCM16 PASS
+Four Paired 104 windows, float and noisy PCM16 PASS
+Four 30 swapped endings and eight invalid or conflicting controls rejected PASS
+Four ABX rejected wrong ending, identical audio and 40 ms offset PASS
+Four 44100 held-out ABX PCM16 [(-19.98, -13.12), (-19.99, -13.0)] 097c87f95e2fbf3ad5bfa8c2d947a0de6387805a5d54bde981f6596ef5d27222
+Four 48000 held-out ABX PCM16 [(-19.99, -13.02), (-19.99, -13.01)] a6062da80ca74014b56c9b26b5484e0ec4b76ecc334519687a129391862b495d
+Four 96000 held-out ABX PCM16 [(-19.99, -13.09), (-19.99, -13.05)] b286b76147efd75f46b206da1e0bc1d2e13d4fc1c7d4fff486e83352e982080d

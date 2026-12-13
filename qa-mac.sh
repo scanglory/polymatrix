@@ -44,6 +44,7 @@ cmake --build build --config Release --target PluginCheck -j 6 >"$scratch/clock-
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" pulse-clock | tee "$scratch/pulse-clock.log"
 grep -E '^(Clock menu|Found Bentriarch|[0-9]+ Hz 24 PPQN)' "$scratch/pulse-clock.log" >evidence/pulse-clock-host.txt
 python3 reference_clips.py
+bash qa-voice-probe.sh "$plugin"
 "$python" voice_capture.py --extended "$scratch/voices" --plugin "$plugin" --out "$scratch/voices.csv" | tee "$scratch/voices.log"
 "$python" test_release_windows.py
 "$python" release_windows.py --extended "$scratch/voices" "$scratch/releases.csv" --check | tee "$scratch/releases.log"

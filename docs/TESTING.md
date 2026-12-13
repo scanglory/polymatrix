@@ -37,6 +37,8 @@ The [37.5-second reel](../build/Factory-Reel.wav) uses the extracted plugin and 
 
 ## Compare a Matriarch
 
+For a first pass at note stealing and restoration, use the [single-take protocol](VOICE-PROBE.md). It reserves the final phrase for an independent prediction. The separate solo tests below cover more routing options and measure gate closures.
+
 Run `python3 reference_clips.py` and follow the optional mono recording instructions in [the MIDI kit](../build/Bentriarch-Reference.zip). The original bank uses 32 aligned mono WAVs. Add `--extended` for all 60, or use `--case Rotate` for just Rotate-1.wav through Rotate-4.wav. Both analyzers accept the same flags. Keep a consistent recording level. For continuous rotation, verify the first assigned oscillator before comparing the four solos. Noise, bleed, excessive release or clipping can invalidate the comparison. Check discrepancies by ear and inspect the waveform before changing allocation rules.
 
 ```sh

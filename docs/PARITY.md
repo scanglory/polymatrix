@@ -6,6 +6,8 @@ I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriar
 
 The [mixer measurement workflow](MIXER.md#predict-independent-mixer-recordings) now tests a single-input model against independent two-input recordings. The packaged plugin passed the software controls. No controlled Matriarch captures have been supplied for this test.
 
+The [single-take test](VOICE-PROBE.md) identifies candidate assignment behavior in two- and four-note modes. The packaged VST3 passed the [software challenges](../evidence/voice-probe.txt). Hardware recordings are still needed.
+
 ## What changed in 0.31
 
 External clock now supports step advance and tempo following with all 14 input resolutions in manual settings 2.1 and 3.1. [Pulse tests](TESTING.md#external-clock-input) cover steady timing and tempo changes. Bentriarch defaults to One step for compatibility. The hardware defaults to Clock with 4 PPQN. The internal clock output still follows steps and lacks a separate PPQN selector. This improves the existing division task without closing either hardware comparison.

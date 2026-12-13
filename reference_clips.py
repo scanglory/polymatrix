@@ -3,6 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import struct
 from a3_midi import stimulus
+from voice_probe import PROFILES, midi_notes
 
 folder = Path("build/Reference")
 folder.mkdir(exist_ok=True)
@@ -41,11 +42,15 @@ clip("Pairs", [(48,960,6240),(55,1440,3840),(60,1920,5280),(64,2400,4800),
 clip("Glide", [(60,960,2016),(72,1920,3936),(60,3840,5856),
                (66,5760,7776),(60,7680,9600)])
 clip("Rotation", [(48,960,1920),(55,1440,2880),(63,2400,3360),(70,3840,4320)])
+for mode in ("Duo","Four"):
+    clip("Probe-"+mode, midi_notes(mode))
 clip("Mixer-Taps", [(57,960,4800)])
 clip("Mixer", [(57,960+2880*i,2400+2880*i) for i in range(3)])
 (folder/"Read me.txt").write_text("""Bentriarch comparison clips | 120 BPM | no quantization or effects
 Keep leading and trailing silence. Capture stereo line outputs with a fixed gain and no normalization.
 Use 48 or 96 kHz WAV. Record device, firmware, settings and a panel photo with each take.
+
+Start with Probe-Four.mid and Probe-Duo.mid for the single-take voice assignment test. Follow Voice probe.txt and Voice checklist.csv. These require different oscillator ranges from the optional solo recordings below.
 
 three-A3.mid is a separate dry oscillator test. Record each waveform separately at the main stereo line outputs, PCM24. Use one oscillator at 8 ft, all others down, one fixed gain, stereo LP filters fully open, minimum resonance, zero tracking, centered spacing and envelope depth. Set minimum attack and release, full sustain, no modulation, delay, effects or processing. Note all levels, waveform, firmware, settings and instrument warm-up. The three one-second gates start at 1, 4 and 7 seconds. Export the whole 10 seconds. Leave 12 dB of recording headroom. Keep three separate passes for repeatability.
 
@@ -82,7 +87,26 @@ for group in ("Fit","Check","Between","Pair","Cross"):
         b = a if group=="Pair" else marks[-1-i] if group=="Cross" else "off"
         rows.append(f"{group}-{a}.wav,{a},{b},{2 if b=='off' else 3},,")
 (folder/"Mixer checklist.csv").write_text("\n".join(rows)+"\n")
+(folder/"Voice probe.txt").write_text("""Bentriarch | One-take oscillator assignment probe
+
+One mono recording per setting. Start with Four mode, Round-Robin On with Reset, Paraphonic Unison off and Restore Stolen Voices off. For a second pass change only Restore to on. If time permits, repeat in Duo mode and work through the checklist. Record independent repeats when possible.
+
+Play the matching Probe-Four.mid (17.5 seconds) or Probe-Duo.mid (12.5 seconds) from the start at 120 BPM. Keep the entire clip with the first and last second of silence. Do not transpose or quantize. Record a single main line output to mono WAV at 48 or 96 kHz, preferably 24-bit PCM. Use the same gain for every pass. Leave at least 12 dB of peak headroom. Keep a copy of the raw recording.
+
+Select triangles on all oscillators. Set OSC 1 to 16 ft, OSC 2 to 8 ft, OSC 3 to 4 ft and OSC 4 to 2 ft. Tune to A440, no detune, no sync, modulation, patch cables, delay, glide or effects. Choose stereo low pass with both filters fully open, spacing centered, resonance and tracking down, no envelope depth. Set minimum attack, full sustain and short release near 20 ms. Keep noise down and use equal, low mixer levels to limit distortion. The default MIDI 65 should produce about 175 Hz on OSC 1 at 16 ft. Confirm tuning before recording.
+
+In global settings choose Round-Robin On with Reset for every take. Read the three switches from the checklist. Update is irrelevant with Unison off. Firmware, panel photos, warm-up time, instrument identifier and any deviations belong in the session log. Use anonymous filenames and keep the settings key separate until after analysis.
+
+A complete take includes two steals in the last phrase. Preserve discrepancies. The analyzer reports stable notes and cannot certify how quickly a voice responds. If it cannot resolve a take, keep that recording and use the separate solo tests to investigate.
+""")
+rows = ["file,mode,unison,update,restore,firmware,notes"]
+for mode in ("Four","Duo"):
+    for i,name in enumerate(PROFILES):
+        rows.append(",".join(["",mode,"on" if i>=2 else "off",
+                              "n/a" if i<2 else "on" if i in (3,5) else "off",
+                              "on" if i in (1,4,5) else "off","",""]))
+(folder/"Voice checklist.csv").write_text("\n".join(rows)+"\n")
 with ZipFile("build/Bentriarch-Reference.zip","w",ZIP_DEFLATED) as z:
-    for name in ("three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Rotation.mid","Glide.mid","Mixer.mid","Mixer-Taps.mid",
+    for name in ("Voice probe.txt","Voice checklist.csv","Probe-Duo.mid","Probe-Four.mid","three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Rotation.mid","Glide.mid","Mixer.mid","Mixer-Taps.mid",
                  "Mixer taps.txt","Mixer checklist.csv","Read me.txt"):
         z.write(folder/name,name)
