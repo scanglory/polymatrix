@@ -9,7 +9,9 @@ struct DelayClock {
   static constexpr int tapped = 4;
   bool extended = false;
   float quarter = 0;
-  bool external() const noexcept { return source == 2 || source == 3; }
+  static constexpr int firstRow = 5;
+  float rowSignal = 0;
+  bool external() const noexcept { return source == 2 || source == 3 || source >= firstRow; }
   float maximum() const noexcept {
     return extended || (synced && source != 0) ? 3000.f : 780.f;
   }
@@ -26,7 +28,7 @@ struct DelayClock {
     if (!channel)
       return;
     ++elapsed;
-    float v = in[channel - 2];
+    float v = channel >= firstRow ? rowSignal : in[channel - 2];
     if (v < .18f)
       high = false;
     if (!high && v > .36f) {

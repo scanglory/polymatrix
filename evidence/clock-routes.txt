@@ -1,0 +1,71 @@
+44aaab8cb0754a64eda82db879ecee3d518f97bca4262ffd41fa634f71d01f6d  build/Bentriarch-0.55.0-Apple-Silicon.zip
+fdedc57af7ff1465d9d33c0af50f89c13c584658c2040d38d97613522731333e  build/Bentriarch-Lilt.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.55.0
+SUCCESS
+Utility clock menus, 30 routes, direct restore and tap priority PASS
+44100 Hz all 30 clock routes, rising edges, reset, run hysteresis, delay, disconnect, MIDI isolation and PPQN PASS
+48000 Hz all 30 clock routes, rising edges, reset, run hysteresis, delay, disconnect, MIDI isolation and PPQN PASS
+96000 Hz all 30 clock routes, rising edges, reset, run hysteresis, delay, disconnect, MIDI isolation and PPQN PASS
+44100 Hz arpeggio [220, 330, 440] reset, run, 127/512 recall, utility delay ms [124.99 250.  ] tap restore ms [200. 400.] and audible LFO reset PASS
+48000 Hz arpeggio [220, 330, 440] reset, run, 127/512 recall, utility delay ms [125. 250.] tap restore ms [200. 400.] and audible LFO reset PASS
+96000 Hz arpeggio [220, 330, 440] reset, run, 127/512 recall, utility delay ms [125.   250.01] tap restore ms [200. 400.] and audible LFO reset PASS
+44100 Hz notes and modulation identical at 127/512. CC11 response offsets in samples [-62, -69] RMS deltas (pedal, sync) [0.02241 0.02012]
+48000 Hz notes and modulation identical at 127/512. CC11 response offsets in samples [-29, -409] RMS deltas (pedal, sync) [0.0224  0.02139]
+96000 Hz notes and modulation identical at 127/512. CC11 response offsets in samples [-63, -310] RMS deltas (pedal, sync) [0.02242 0.01948]
+44100 Hz wet L/R times ms [400.66, 800.16] state and 127/512 replay PASS
+44100 Hz wet L/R times ms [201.18, 401.2] state and 127/512 replay PASS
+44100 Hz wet L/R times ms [400.66, 1199.61] state and 127/512 replay PASS
+44100 Hz wet L/R times ms [781.2, 3001.22] state and 127/512 replay PASS
+44100 Hz wet L/R times ms [781.2, 781.22] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [400.56, 800.06] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [201.08, 401.1] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [400.56, 1199.52] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [781.1, 3001.12] state and 127/512 replay PASS
+48000 Hz wet L/R times ms [781.1, 781.12] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [400.07, 799.57] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [200.58, 400.61] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [400.07, 1199.04] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [780.62, 3000.64] state and 127/512 replay PASS
+96000 Hz wet L/R times ms [780.62, 780.64] state and 127/512 replay PASS
+Arpeggiator audio unchanged with independent delay tap PASS
+6.4 Hz utility to arp and delay, different dry rhythms, 127/512 replay PASS
+Straight Arp -19.98 LUFS -7.92 dBTP
+Triplets Arp -20.01 LUFS -8.43 dBTP
+Blind test audio SHA-256 ff34b8df64eadccc8b76e8b87fc5a409142e88cd947224b85d2d33399e2abec3
+Arp blind player and loudness PASS [(-19.98, -7.92), (-20.01, -8.43)]
+Straight Beat -20.0 LUFS -7.25 dBTP
+Triplets Beat -19.99 LUFS -7.37 dBTP
+Blind test audio SHA-256 f859a7d8f7ae2199d5f77a2e368a5ce2783e94d652fad603dc2f62781fd88092
+Beat blind player and loudness PASS [(-20.0, -7.25), (-19.99, -7.37)]
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored
+44100 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+48000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+96000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+44100 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+48000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+96000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+Starts 2 ticks 40 stops 2
+CoreMIDI remaining ports 0
+Virtual MIDI input and output, transport restart, clock only, internal 24 PPQN, offline and port cleanup PASS

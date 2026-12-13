@@ -1,1 +1,1 @@
-e8fd7e19ce20a1eaa23c05d552c464f297cf906671cbac3b1467799da4753a32  build/Bentriarch-0.54.0-Apple-Silicon.zip
+44aaab8cb0754a64eda82db879ecee3d518f97bca4262ffd41fa634f71d01f6d  build/Bentriarch-0.55.0-Apple-Silicon.zip

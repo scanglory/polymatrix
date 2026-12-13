@@ -29,6 +29,9 @@ StringArray cvOptions(int i) {
     opts.set(0, "Off");
   return opts;
 }
+const StringArray waveRows{"Direct",  "Atten 1", "Atten 2", "Atten 3",
+                           "Route 1", "Route 2", "Route 3"};
+String clockRowId(int i) { return "clockRow" + String(i); }
 String signalId(int i) { return "signal" + String(i); }
 String signalName(int i) {
   const char *names[]{"LFO sync", "Step clock", "Step reset", "Run gate"};
@@ -81,8 +84,19 @@ struct SourceMenu {
   ComboBox &box;
   int size, input = 0, tap = 0;
   ParameterAttachment direct, feedback;
+  std::unique_ptr<ParameterAttachment> clockPatch;
+  int row = 0, rowBase = 0;
+  void addClockRows(State &s, int index) {
+    rowBase = box.getNumItems();
+    box.addSectionHeading("Utilities");
+    for (int i = 1; i < waveRows.size(); ++i)
+      box.addItem(waveRows[i], rowBase + i);
+    clockPatch = std::make_unique<ParameterAttachment>(*s.getParameter(clockRowId(index)),
+        [this](float v) { row = int(v); refresh(); });
+    clockPatch->sendInitialUpdate();
+  }
   void refresh() {
-    box.setSelectedId(tap ? size + tap : input + 1, dontSendNotification);
+    box.setSelectedId(row ? rowBase + row : tap ? size + tap : input + 1, dontSendNotification);
   }
   SourceMenu(ComboBox &menu, State &state, const String &id, const String &extra,
              const StringArray &options, String heading)
@@ -102,12 +116,18 @@ struct SourceMenu {
     feedback.sendInitialUpdate();
     box.onChange = [this] {
       const int choice = box.getSelectedId();
+      if (clockPatch && choice > rowBase) {
+        clockPatch->setValueAsCompleteGesture(float(choice - rowBase));
+        return;
+      }
       if (choice > size)
         feedback.setValueAsCompleteGesture(float(choice - size));
       else if (choice > 0) {
         direct.setValueAsCompleteGesture(float(choice - 1));
         feedback.setValueAsCompleteGesture(0.f);
       }
+      if (clockPatch && choice > 0)
+        clockPatch->setValueAsCompleteGesture(0.f);
     };
   }
   ~SourceMenu() { box.onChange = nullptr; }
@@ -270,7 +290,9 @@ struct CVPanel final : Component {
         m.addItemList(more ? signalOptions(i) : cvOptions(i), 1);
         addAndMakeVisible(m);
         int field = i - (more ? 4 : 2);
-        if (field >= 0 && field % 4 < 2) {
+        if (more && i < 4) {
+          sources.push_back(std::make_unique<SourceMenu>(m, s, id, clockRowId(i), waveRows, "Utilities"));
+        } else if (field >= 0 && field % 4 < 2) {
           int index = (more ? 6 : 0) + 2 * (field / 4) + field % 4;
           sources.push_back(std::make_unique<SourceMenu>(m, s, id, returnId(index), returnChoices, "Returns"));
         } else {

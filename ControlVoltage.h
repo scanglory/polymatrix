@@ -118,9 +118,9 @@ struct ControlVoltage {
   unsigned audioMask(int i) const noexcept {
     return mult.audio[i] | (audio[i] ? 1u << audio[i] : 0u);
   }
-  bool firstToOsc = false;
+  bool firstToOsc = false, firstToClock = false;
   bool firstUsed() const noexcept {
-    return mult.tapped || firstToOsc || audio[0] != 0 || atten[0].target != open || trigger[0] == utility1 ||
+    return mult.tapped || firstToOsc || firstToClock || audio[0] != 0 || atten[0].target != open || trigger[0] == utility1 ||
            trigger[1] == utility1;
   }
   std::array<float, 6> output{};

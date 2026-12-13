@@ -328,6 +328,10 @@ State::ParameterLayout parameters() {
   result.add(std::make_unique<AudioParameterFloat>(
       ParameterID{"mixKnee", 44}, "Mixer knee",
       NormalisableRange<float>(.25f, .95f, .001f), MixerModel::original.knee));
+  for (int i = 0; i < 5; ++i)
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{clockRowId(i), 45}, (i == 4 ? String("Delay sync") : signalName(i)) + " utility",
+        waveRows, 0));
   return result;
 }
 #include "MidiSync.h"
@@ -349,6 +353,7 @@ public:
   std::atomic<float> *mixerDC = state.getRawParameterValue("mixerDC");
   std::atomic<float> *freeWaves = state.getRawParameterValue("freeWaves");
   std::array<std::atomic<float> *,8> waveRowsIn{};
+  std::array<std::atomic<float> *,5> clockRows{};
   std::atomic<float> *resonanceBoost = state.getRawParameterValue("resonanceBoost");
   MidiSync syncPorts{state};
   double clockRate = 48000;
@@ -454,6 +459,8 @@ public:
       utilityAudio[i] = state.getRawParameterValue(utilityAudioId(i));
     for (int j = 0; j < 8; ++j)
       waveRowsIn[j] = state.getRawParameterValue(waveRowId(j));
+    for (int i = 0; i < 5; ++i)
+      clockRows[i] = state.getRawParameterValue(clockRowId(i));
     pulseOptions[0] = state.getRawParameterValue("offsetPulses");
     for (int i = 0; i < 4; i++)
       pulseOptions[1 + i] = state.getRawParameterValue(osc(i) + "PWMSource");
@@ -735,15 +742,19 @@ public:
     e.clockOut.ppqn = PulseClock::resolutions[1 + int(outputPPQN->load())];
     e.clockOut.continuous = clockAlways->load() > .5f;
     e.arp.lockGrid = keyGrid->load() > .5f;
-    e.modSync = int(signals[0]->load());
+    auto clockSource = [&](int i, int direct, int base) {
+      int row = int(clockRows[i]->load());
+      return row ? base + row - 1 : direct;
+    };
+    e.modSync = clockSource(0, int(signals[0]->load()), Engine::firstSyncRow);
     e.bendRange = bendRange->load();
     e.mod.unipolarSquare = positiveSquare->load() > .5f;
     e.mod.extendAux = extendAux->load() > .5f;
     e.filterNoiseOut = filterNoiseOut->load() > .5f;
     e.cv.linkCutoff = linkCutoff->load() > .5f;
     e.clockPPQN = PulseClock::resolutions[int(clockPPQN->load())];
-    e.stepInput = int(signals[1]->load());
-    e.resetInput = int(signals[2]->load());
+    e.stepInput = clockSource(1, int(signals[1]->load()), Engine::firstClockRow);
+    e.resetInput = clockSource(2, int(signals[2]->load()), Engine::firstClockRow);
     for (int i = 0; i < 3; i++) {
       int j = 4 + 4 * i;
       e.cv.atten[3 + i] = {int(signals[j]->load()), int(signals[j + 1]->load()),
@@ -832,7 +843,8 @@ public:
     auto &clock = e.delayClock;
     clock.division = int(mode[4]->load());
     clock.extended = longDelay->load() > .5f;
-    clock.source = delayTapActive->load() > .5f ? DelayClock::tapped : int(echo[1]->load());
+    clock.source = clockSource(4, delayTapActive->load() > .5f ? DelayClock::tapped : int(echo[1]->load()),
+                               DelayClock::firstRow);
     clock.left = int(echo[2]->load());
     clock.cvMode = int(echo[3]->load());
     clock.quarter =
@@ -912,7 +924,7 @@ public:
     int pairedMode = int(unison->load());
     e.setAllocation(pairedMode ? 6 + pairedMode : int(allocation->load()));
     bool recording = sequences.recording.load() >= 0, run = ar[3]->load() > .5f;
-    int gateInput = recording ? 0 : int(signals[3]->load());
+    int gateInput = recording ? 0 : clockSource(3, int(signals[3]->load()), Engine::firstClockRow);
     if (gateInput != e.runInput)
       e.runHigh = false;
     e.runInput = gateInput;
@@ -1251,6 +1263,8 @@ struct Editor final : AudioProcessorEditor,
     if (cvPanel.isVisible()) {
       bool patched = std::any_of(synth.waveRowsIn.begin(), synth.waveRowsIn.end(),
                                  [](auto *v){ return v->load() == 1; });
+      patched |= std::any_of(synth.clockRows.begin(), synth.clockRows.end(),
+                             [](auto *v){ return v->load() == 1; });
       if (cvPanel.firstToOsc != patched) {
         cvPanel.firstToOsc = patched;
         cvPanel.repaint();
@@ -1264,7 +1278,7 @@ struct Editor final : AudioProcessorEditor,
       routing.update(synth.clockMs.load(), synth.unison->load() > 0,
                      synth.leftMs.load());
     if (arpPanel.isVisible()) {
-      bool following = synth.signals[1]->load() > 0 ? synth.clockPPQN->load() > 0
+      bool following = (synth.signals[1]->load() > 0 || synth.clockRows[1]->load() > 0) ? synth.clockPPQN->load() > 0
                                                   : jackPanel.clockIn.getSelectedId() > 1;
       if (arpPanel.following != following) {
         arpPanel.following = following;

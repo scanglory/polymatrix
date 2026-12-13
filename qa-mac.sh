@@ -48,6 +48,9 @@ for mode in slow-delay sequence-seeds tuning waves mixer-dc midi-clock panel-cc 
 done
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" pulse-clock | tee "$scratch/pulse-clock.log"
 grep -E '^(Clock menu|Found Bentriarch|[0-9]+ Hz 24 PPQN)' "$scratch/pulse-clock.log" >evidence/pulse-clock-host.txt
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined clock_route_test.cpp -o "$scratch/clock-route"
+"$scratch/clock-route" | tee "$scratch/clock-route-engine.log"
+"$python" test_clock_routes.py "$plugin" | tee "$scratch/clock-route-host.log"
 "$python" test_clock_state.py "$plugin" | tee "$scratch/clock-state.log"
 "$python" test_panel_receive.py "$plugin" | tee "$scratch/panel-receive.log"
 python3 reference_clips.py

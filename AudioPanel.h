@@ -13,8 +13,6 @@ const char *const audioLabels[]{" input",     " mod source",  " gain source",
 const StringArray pwmChoices{"Follow FM", "Off",    "Osc 1",      "Osc 2",
                              "Osc 3",     "Osc 4",  "External L", "External R",
                              "Main LFO",  "Aux LFO"};
-const StringArray waveRows{"Direct",  "Atten 1", "Atten 2", "Atten 3",
-                           "Route 1", "Route 2", "Route 3"};
 String waveRowId(int jack) {
   return osc(jack / 2) + (jack % 2 ? "PWMRow" : "FMRow");
 }

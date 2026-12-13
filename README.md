@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.54 · 2026-12-12
+# Bentriarch Sound Lab · PM0.55 · 2026-12-12
 
-## Bentriarch 0.54 · Apple Silicon · Pre-beta
+## Bentriarch 0.55 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[Lilt beat](build/Lilt-Beat.wav) · [Isolated arpeggio](build/Lilt-Arp.wav) · [Blind test](build/Lilt-Arp-ABX.html) · [MIDI, presets and audio](build/Bentriarch-Lilt.zip)
+
+**Lilt** switches from straight sixteenths to triplets at 3.75 seconds. Route 1 sends an auxiliary square wave to both Step clock and Delay sync. [Patch instructions](docs/TESTING.md#utility-clocks-and-gates) · [Results](evidence/clock-routes.txt)
 
 [Kiln beat](build/Kiln-Beat.wav) · [Solo 808](build/Kiln-Bass.wav) · [Blind test](build/Kiln-Bass-ABX.html) · [MIDI, presets and audio](build/Bentriarch-Kiln.zip)
 
@@ -92,7 +96,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.54.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.55.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

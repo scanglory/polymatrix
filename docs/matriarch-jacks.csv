@@ -1,4 +1,4 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.54,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.55,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
 Oscillator 1,Lin FM,In,AC,Frequency modulation,Independent FM source and depth or six utilities,16-17
 Oscillator 1,PWM,In,CV,Square and pulse duty,PWM source with six utilities or Follow FM,16-17
@@ -53,7 +53,7 @@ Amp EG,Trigger,In,Gate,Replaces keyboard gate,Independent gate selector and self
 Delay,FB CV,In,CV,Both channels unless rear FB 2 patched,Shared unless Feedback 2 assigned,34-35
 Delay,Mix,In,CV,Wet balance,Matrix wet,34-35
 Modulation,Rate,In,CV,Modulation frequency,Rate destination via CV,38-39
-Modulation,Sync,In,Trigger,Resets phase,LFO sync via More routes,38-39
+Modulation,Sync,In,Trigger,Resets phase,LFO sync via More routes including six utility rows,38-39
 Modulation,Noise,Out,Audio/CV,Noise source,Mixer and utility input with selectable shared HP,38-39
 Modulation,S/H,Out,CV,Held random values,Independent Sample & hold route,38-39
 Modulation,Wave,Out,CV,Selected shape,Main LFO source,38-39
@@ -77,7 +77,7 @@ Rear audio,Euro L,Out,Audio,Pre-volume left,Pre-volume stereo bus and Euro utili
 Rear audio,Euro R,Out,Audio,Pre-volume right,Pre-volume stereo bus and Euro utility return,55
 Rear delay,Delay L,Out,Audio,Wet left,Delay bus and wet utility return,56
 Rear delay,Delay R,Out,Audio,Wet right,Delay bus and wet utility return,56
-Rear delay,Sync,In,Clock,External timing,Input L or R rising edges at one pulse per quarter,56
+Rear delay,Sync,In,Clock,External timing,Input L or R or six utilities at one pulse per quarter,56
 Rear delay,FB 2 CV,In,CV,Breaks shared feedback modulation,Feedback 2 destination breaks link,56
 Rear keyboard,Exp CV,Out,CV,Expression pedal,MIDI CC11 Expression route,57-58
 Rear keyboard,KB Vel,Out,CV,Key velocity,Velocity with optional step mirror,57-58
@@ -85,7 +85,7 @@ Rear keyboard,KB AT,Out,CV,Aftertouch,Pressure routing,57-58
 Rear keyboard,Mod Whl,Out,CV,Wheel position,Matrix wheel,57-58
 Rear keyboard,KB CV,Out,CV,Key pitch,Key pitch with optional step mirror,57-58
 Rear keyboard,KB Gate,Out,Gate,Key held,Key gate with optional step mirror,57-58
-Rear arp/seq,Clock,In,Clock,External timing,External L or R one step per pulse or 14 PPQN settings,58-59 and 64-66
-Rear arp/seq,On / Off,In,Gate,Run enable,Run gate via external input,58-59
-Rear arp/seq,Reset,In,Trigger,Return to start,Step reset via external input,58-59
+Rear arp/seq,Clock,In,Clock,External timing,External L or R or six utilities with one step per pulse or 14 PPQN settings,58-59 and 64-66
+Rear arp/seq,On / Off,In,Gate,Run enable,Run gate via external input or six utilities,58-59
+Rear arp/seq,Reset,In,Trigger,Return to start,Step reset via external input or six utilities,58-59
 Rear arp/seq,Clock,Out,Clock,Timing pulses,Optional Clock Out bus with 14 PPQN choices and play or always. Separate Step clock source,58-59

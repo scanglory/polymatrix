@@ -9,6 +9,23 @@ void checkSequenceEditor() {
     source.prepareToPlay(48000,128);
     Editor ui(source);
     auto &delay = ui.routing;
+    for (int jack = 0; jack < 5; ++jack) {
+      auto &box = jack == 4 ? delay.echo[1] : ui.cvPanel.signal[jack];
+      int base = jack == 4 ? 5 : signalOptions(jack).size();
+      require(source.clockRows[jack]->load() == 0 && box.getNumItems() == base+6);
+      for (int row = 1; row <= 6; ++row) {
+        box.setSelectedId(base+row, sendNotificationSync);
+        require(source.clockRows[jack]->load() == row && box.getText() == waveRows[row]);
+      }
+      box.setSelectedId(2, sendNotificationSync);
+      require(source.clockRows[jack]->load() == 0 && box.getSelectedId() == 2);
+      box.setSelectedId(1, sendNotificationSync);
+    }
+    delay.echo[1].setSelectedId(6,sendNotificationSync);
+    delay.echo[1].setSelectedId(5,sendNotificationSync);
+    require(source.clockRows[4]->load() == 0 && source.delayTapActive->load() == 1);
+    delay.echo[1].setSelectedId(1,sendNotificationSync);
+    std::cout << "Utility clock menus, 30 routes, direct restore and tap priority PASS" << std::endl;
     require(source.bucketLine->load() == 0);
     for (int id : {4, 5, 2, 4, 3, 5, 1}) {
       delay.echo[0].setSelectedId(id, sendNotificationSync);

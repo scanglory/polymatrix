@@ -72,7 +72,15 @@ for preset in presets:
         b.bucket_delay = "BBD dark"
     if "mixer_knee" in b.parameters:
         b.mixer_negative_limit, b.mixer_positive_limit, b.mixer_knee = .29,.61,.58
+    clock_jacks = ("step_clock_utility","step_reset_utility","run_gate_utility",
+                   "lfo_sync_utility","delay_sync_utility")
+    for key in clock_jacks:
+        if key in b.parameters:
+            setattr(b,key,"Route 3")
     b.load_preset(str(preset))
+    for key in clock_jacks:
+        if key in b.parameters:
+            assert getattr(b,key)==getattr(a,key,"Direct")
     if "mixer_knee" in b.parameters:
         for key,default in (("mixer_negative_limit",.4),("mixer_positive_limit",.9),("mixer_knee",.72)):
             assert abs(getattr(b,key)-getattr(a,key,default)) < .0001

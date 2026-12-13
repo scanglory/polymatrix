@@ -341,9 +341,20 @@ struct Engine {
     }
   }
 
+  // Channels 1/2 are host audio, 3 is reserved for MIDI clock. Read
+  // utility outputs before updating them so feedback is causal.
+  static constexpr int firstClockRow = 4, firstSyncRow = 8;
+  float logicInput(int input) const noexcept {
+    return input >= firstClockRow ? cv.output[input-firstClockRow] : external[input-1];
+  }
   std::array<float, 2> tick() noexcept {
+    cv.firstToClock = modSync == firstSyncRow || stepInput == firstClockRow ||
+                      resetInput == firstClockRow || runInput == firstClockRow ||
+                      delayClock.source == DelayClock::firstRow;
+    if (delayClock.source >= DelayClock::firstRow)
+      delayClock.rowSignal = cv.output[delayClock.source - DelayClock::firstRow];
     if (runInput) {
-      float gate = external[runInput - 1];
+      float gate = logicInput(runInput);
       if (gate > .36f)
         runHigh = true;
       if (gate < .1f)
@@ -359,14 +370,14 @@ struct Engine {
     bool edge = clockSource == 3 && midiEdge;
     midiEdge = false;
     if (stepInput) {
-      float pulse = external[stepInput - 1];
+      float pulse = logicInput(stepInput);
       if (pulse < .18f)
         clockHigh = false;
       if (pulse > .36f && !clockHigh)
         edge = clockHigh = true;
     } else
       clockHigh = false;
-    bool reset = resetInput && external[resetInput - 1] > .25f;
+    bool reset = resetInput && logicInput(resetInput) > .25f;
     bool incomingEdge = edge;
     double hz = arpSpeed();
     if (pulseClock.ppqn) {
@@ -397,6 +408,7 @@ struct Engine {
                 : modSync == 3 ? arp.keyGate()
                 : modSync == 4 ? contour.stage == ADSR::idle
                 : modSync == 5 ? amp.stage == ADSR::idle
+                : modSync >= firstSyncRow ? cv.output[modSync-firstSyncRow] > .25f
                                : modSync >= 6 && external[modSync - 6] > .25f;
     float noiseCV = float(seed >> 8) / 8388608.f - 1;
     // The CV tap uses the previous frame. Its matching low-pass state

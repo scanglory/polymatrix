@@ -161,10 +161,11 @@ struct FlowPanel final : Component {
         circuitMenu = std::make_unique<SourceMenu>(m, state, spec.id, "bucketLine",
                         StringArray{"Off", "BBD bright", "BBD dark"}, "Clocked delay");
         m.setTooltip("BBD modes compress and expand a clocked signal. Longer echoes lose more treble. Lower feedback before switching.");
-      } else if (i == 1)
+      } else if (i == 1) {
         delaySource = std::make_unique<SourceMenu>(m, state, spec.id, "delayTapActive",
                                                  StringArray{"Off", "Delay tap"}, "Independent");
-      else
+        delaySource->addClockRows(state, 4);
+      } else
         combos.push_back(
             std::make_unique<State::ComboBoxAttachment>(state, spec.id, m));
     }

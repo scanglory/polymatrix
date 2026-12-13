@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.54.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.55.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -475,3 +475,25 @@ The host test compares the held chord against a pass with recall off. It compare
 ```sh
 build/qa/venv/bin/python compare_assignment.py /path/to/0.52/Bentriarch.vst3 /path/to/0.53/Bentriarch.vst3
 ```
+
+## Utility clocks and gates
+
+[Lilt](../build/Lilt-Beat.wav) compares straight sixteenths and triplets on a 128 BPM beat. The second pass starts at 3.75 seconds. Use a fresh instance when loading the [presets](../build/Bentriarch-Lilt.zip) because they include sequence data.
+
+1. In Mod set Aux rate to 6.4 Hz. This gives three pulses per beat at 128 BPM. The oscillator runs freely and stays at this rate if host tempo changes.
+2. In CV → More routes, set Route 1 input to Aux square and Amount to 100%. Leave the destination unpatched. Select Route 1 in Step clock and choose One step. Enable the arpeggiator and hold a chord.
+3. In Flow set the right division to Dotted 1/4, left to 1/4 and Clock source to Route 1. The delay measures a quarter note from two rising edges, so the left echo waits about 156 ms and the right about 234 ms.
+4. Change the clock source back to Arp / Tap and Step clock to Internal to disconnect. A patched row with zero amount still occupies its jack.
+
+LFO sync, Step clock, Step reset and Run gate are in CV → More routes. Select any attenuator or route in their source menus. The same six choices appear in the Flow clock menu when a delay division is selected. A row can drive multiple inputs and retain its own CV and audio destinations. Taking Atten 1 to a clock input disconnects its normal feed to Atten 2. The utility connections read the preceding sample. A high reset repeats the first step. The run gate switches on above 0.36 and off below 0.10. Step clock overrides MIDI timing while patched. One step advances on a rising edge, while PPQN modes derive a tempo.
+
+For host automation the five utility selectors override the existing parameters. Choose Direct to hear the original parameter again. Selecting a direct source in the editor clears the override. Three steady taps also switch the delay back to its own clock. Turning off delay sync leaves the source selection saved.
+
+```sh
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined clock_route_test.cpp -o build/clock-route
+build/clock-route
+build/qa/venv/bin/python test_clock_routes.py /path/to/Bentriarch.vst3
+build/qa/venv/bin/python delay_tap_beat.py /path/to/Bentriarch.vst3 --pulse
+```
+
+The last command uses the extracted factory sounds beside the plug-in and the existing Atlanta stems in build/atlanta. [Results](../evidence/clock-routes.txt) are software checks only.
