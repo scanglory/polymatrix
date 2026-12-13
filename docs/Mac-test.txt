@@ -1,4 +1,6 @@
-Bentriarch 0.44.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.45.0 | Apple Silicon Mac | Pre-beta development test
+
+For mixer bias, load Asymmetric 808. In CV, set Attenuator 1 to DC, Amount +25% and Audio Out to Noise. Raise Noise to full. Toggle DC mix on the Mix page. This passes steady voltages from all six utility rows into Mixer 1-4 and Noise. The stereo main output filters DC at 7 Hz when enabled. Keep raw auxiliary buses off your monitors. The Mixer tap intentionally preserves the offset. Start monitoring at low volume.
 
 In Mix, Release chord keeps the sounding notes together through the shared envelope when you lift all keys at the same instant. Try a four-note chord in Flow > Reset + recall. Keep it held, add a fifth note, then release everything together. The fifth note should ring out with the three surviving notes. Lift the fifth earlier to hear the stolen note return. Older saved patches retain the earlier release behavior until you switch this on.
 

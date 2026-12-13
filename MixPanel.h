@@ -35,7 +35,8 @@ struct MixPanel final : Component {
   std::unique_ptr<State::ComboBoxAttachment> unisonLink;
   State::ButtonAttachment expandLink, offsetLink, noiseLink;
   ToggleButton chord{"Release chord"};
-  State::ButtonAttachment chordLink;
+  ToggleButton coupling{"DC mix"};
+  State::ButtonAttachment chordLink, couplingLink;
   Slider gateHold;
   std::array<Slider, 5> dials;
   std::vector<std::unique_ptr<State::SliderAttachment>> links;
@@ -52,7 +53,11 @@ struct MixPanel final : Component {
         offsetLink(s, "offsetPulses", offset),
         noiseLink(s, "filterNoiseOut", noiseOut),
         chordLink(s, "releaseChord", chord),
+        couplingLink(s, "mixerDC", coupling),
         drive(s.getRawParameterValue("drive")) {
+    addAndMakeVisible(coupling);
+    coupling.setTitle("Mixer DC coupling");
+    coupling.setTooltip("Pass steady CV into Mixer 1-4 and Noise from utility rows. The stereo output removes DC.");
     addAndMakeVisible(chord);
     chord.setTooltip("Keep the sounding chord through the shared release when all keys lift together.");
     addAndMakeVisible(scale);
@@ -164,7 +169,8 @@ struct MixPanel final : Component {
     importScale.setBounds(472, 35, 102, 30);
     clearScale.setBounds(580, 35, 66, 30);
     offset.setBounds(24, 244, 220, 32);
-    model.setBounds(27, 40, 210, 34);
+    model.setBounds(12, 40, 137, 34);
+    coupling.setBounds(156, 40, 104, 34);
     noiseOut.setBounds(675, 180, 256, 28);
     chord.setBounds(675, 211, 254, 28);
     gateHold.setBounds(750, 241, 174, 31);

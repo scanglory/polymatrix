@@ -1,0 +1,84 @@
+96e8112f7cd63b41241105e01971c637ef336e2e8b9276b88344f30eeb3408b2  build/Bentriarch-0.45.0-Apple-Silicon.zip
+33b3a8542394fa4ccefcd47dfff539970c84f8092992fbaabdffd0781184e4e2  build/Bentriarch-Bias.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.45.0
+SUCCESS
+44100 Hz 1x destinations, cancellation, clamp, normal, gate and noise PASS
+44100 Hz 4x destinations, cancellation, clamp, normal, gate and noise PASS
+48000 Hz 1x destinations, cancellation, clamp, normal, gate and noise PASS
+48000 Hz 4x destinations, cancellation, clamp, normal, gate and noise PASS
+96000 Hz 1x destinations, cancellation, clamp, normal, gate and noise PASS
+96000 Hz 4x destinations, cancellation, clamp, normal, gate and noise PASS
+Native editor expansion and 72 zero-depth defaults PASS
+21 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+Native MIDI PC 1-12, offset 67, channel, out-of-range, recording lock and panel send PASS
+Panel UI, split 14-bit pairs by channel, reverse order, input disable PASS
+CV mirroring, all channels and MIDI 1 to 16 PASS
+Clock menu, 14 PPQN choices, external rate and return to internal PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.45.0
+44100 Hz / 127 raw tap AC 1.01531e-05 DC 0.249613 -0.249611 asymmetric -0.399151 off -2.38895e-05 master peak after settling 2.61292e-06 startup step 0.177117 max live step 0.00274725
+44100 Hz / 512 raw tap AC 1.01531e-05 DC 0.249613 -0.249611 asymmetric -0.399151 off -2.38895e-05 master peak after settling 2.61292e-06 startup step 0.177117 max live step 0.00293154
+48000 Hz / 127 raw tap AC 1.10447e-05 DC 0.249613 -0.249611 asymmetric -0.399151 off -2.59876e-05 master peak after settling 2.8424e-06 startup step 0.177132 max live step 0.00252573
+48000 Hz / 512 raw tap AC 1.10447e-05 DC 0.249613 -0.249611 asymmetric -0.399151 off -2.59876e-05 master peak after settling 2.8424e-06 startup step 0.177132 max live step 0.00269449
+96000 Hz / 127 raw tap AC 2.21097e-05 DC 0.249613 -0.249609 asymmetric -0.399151 off -5.20229e-05 master peak after settling 5.69001e-06 startup step 0.177217 max live step 0.00126742
+96000 Hz / 512 raw tap AC 2.21097e-05 DC 0.249613 -0.249609 asymmetric -0.399151 off -5.20229e-05 master peak after settling 5.69001e-06 startup step 0.177217 max live step 0.00135049
+Raw bias, polarity, saturation, stereo DC rejection and live coupling switches PASS
+44100 Hz second harmonic dBc at -25%, 0%, +25%, +25% blocked [-12.93 -27.49 -24.55 -27.49]
+Stereo master left mean and mixer bias harmonic contrast PASS
+48000 Hz second harmonic dBc at -25%, 0%, +25%, +25% blocked [-12.93 -27.49 -24.55 -27.49]
+Stereo master left mean and mixer bias harmonic contrast PASS
+96000 Hz second harmonic dBc at -25%, 0%, +25%, +25% blocked [-12.93 -27.49 -24.55 -27.49]
+Stereo master left mean and mixer bias harmonic contrast PASS
+Mixer return to pitch False 0.25 220.0 Hz
+Mixer return to pitch True 0.25 440.0 Hz
+Mixer return to pitch True -0.25 110.0 Hz
+Mixer CV return polarity and VCA isolation PASS
+DC mix False state and 127/512 replay PASS
+DC mix True state and 127/512 replay PASS
+AC Bass -20.02 LUFS -11.22 dBTP
+DC Bass -20.0 LUFS -11.5 dBTP
+Blind test audio SHA-256 f91d75e2adbd002bb82fac3b253b1600ea38e12f81273c98a2573e1ef3daf65e
+Bass blind file and matched PCM16 PASS [(-20.02, -11.22), (-20.0, -11.5)]
+AC Beat -20.0 LUFS -7.86 dBTP
+DC Beat -19.98 LUFS -7.86 dBTP
+Blind test audio SHA-256 f1748013829ff02b773005d5c0aefc4b738f00400c457c41820e992ea9f8efe8
+Beat blind file and matched PCM16 PASS [(-20.0, -7.86), (-19.98, -7.86)]
+Mixer 1 attenuator_1 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+Mixer 2 attenuator_2 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+Mixer 3 attenuator_3 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+Mixer 4 route_1 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+Noise route_2 L/R RMS [0.037245 0.037245] zero, isolation and recall PASS
+VCF 1 route_3 L/R RMS [0.131867 0.      ] zero, isolation and recall PASS
+VCF 2 attenuator_1 L/R RMS [0.       0.131867] zero, isolation and recall PASS
+VCA 1 attenuator_2 L/R RMS [0.148349 0.      ] zero, isolation and recall PASS
+VCA 2 attenuator_3 L/R RMS [0.       0.148349] zero, isolation and recall PASS
+Delay 1 route_1 L/R RMS [0.136582 0.      ] zero, isolation and recall PASS
+Delay 2 route_2 L/R RMS [0.       0.136426] zero, isolation and recall PASS
+44100 Hz polarity, cascade, tap break, summing null and 220/660 Hz sidebands PASS
+48000 Hz polarity, cascade, tap break, summing null and 220/660 Hz sidebands PASS
+96000 Hz polarity, cascade, tap break, summing null and 220/660 Hz sidebands PASS
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

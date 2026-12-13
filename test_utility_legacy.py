@@ -51,7 +51,11 @@ for preset in presets:
         b.midi_clock_output = "MIDI out - Clock + Run"
     if "release_chord" in b.parameters:
         b.release_chord = True
+    if "mixer_dc_coupling" in b.parameters:
+        b.mixer_dc_coupling = True
     b.load_preset(str(preset))
+    if "mixer_dc_coupling" in b.parameters:
+        assert b.mixer_dc_coupling == getattr(a, "mixer_dc_coupling", False)
     if "release_chord" in b.parameters:
         assert b.release_chord == getattr(a, "release_chord", False)
     if "midi_clock_input" in b.parameters:

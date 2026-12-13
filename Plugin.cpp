@@ -294,6 +294,8 @@ State::ParameterLayout parameters() {
       ParameterID{"midiClockOut", 35}, "MIDI clock output", midiClockOutModes, 0));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"releaseChord", 36}, "Release chord", true));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"mixerDC", 37}, "Mixer DC coupling", false));
   return result;
 }
 #include "MidiSync.h"
@@ -304,6 +306,7 @@ public:
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
   std::atomic<float> *releaseChord = state.getRawParameterValue("releaseChord");
+  std::atomic<float> *mixerDC = state.getRawParameterValue("mixerDC");
   MidiSync syncPorts{state};
   double clockRate = 48000;
   bool localRun = false;
@@ -570,7 +573,7 @@ public:
                           "sendChannel", "sendKeys", "sendPattern", "velocityCurve",
                           "sendWheels", "sendProgram", "tuningTable",
                           "sendPanel", "readPanel", "midiClockIn", "midiClockOut",
-                          "releaseChord"}) {
+                          "releaseChord", "mixerDC"}) {
           if (!tree.getChildWithProperty("id", id).isValid())
             tree.appendChild(ValueTree("PARAM", {{"id", id}, {"value", 0.f}}),
                              nullptr);
@@ -654,6 +657,7 @@ public:
     const unsigned panelInput = panelCC.ingest(
         midi, int(inputChannel->load()), stateGeneration.load());
     tunings.sync(e, selectedTable());
+    e.audioBus.mixerDC = mixerDC->load() > .5f;
     e.utilityOversampling = oversampling->load() > .5f;
     for (int i = 0; i < 6; ++i)
       e.cv.audio[i] = int(utilityAudio[i]->load());

@@ -1,4 +1,4 @@
-Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.44,Manual pages
+Module,Jack,Direction,Signal,Hardware role,Bentriarch 0.45,Manual pages
 Oscillator 1,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitch cascade plus independent matrix pitch,16-17
 Oscillator 1,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
 Oscillator 1,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
@@ -15,12 +15,12 @@ Oscillator 4,Pitch,In,CV,Adds to key pitch and cascades until next patch,CV pitc
 Oscillator 4,Lin FM,In,AC,Frequency modulation,Independent FM source and depth,16-17
 Oscillator 4,PWM,In,CV,Square and pulse duty,PWM source and depth or Follow FM,16-17
 Oscillator 4,Wave,Out,Audio/CV,Oscillator waveform,Audio source and paired host tap,16-17
-Mixer,Noise,In,Audio,Replaces noise,I/O or utility through Noise level,19-20
-Mixer,Osc 1,In,Audio,Replaces oscillator 1,Audio input selector or utility override,19-20
-Mixer,Osc 2,In,Audio,Replaces oscillator 2,Audio input selector or utility override,19-20
-Mixer,Osc 3,In,Audio,Replaces oscillator 3,Audio input selector or utility override,19-20
-Mixer,Osc 4,In,Audio,Replaces oscillator 4,Audio input selector or utility override,19-20
-Mixer,Output,Out,Audio,Feeds filter section,Mixer bus and internal source including utility return,19-20
+Mixer,Noise,In,Audio/CV,Replaces noise,I/O or utility through Noise level,19-20
+Mixer,Osc 1,In,Audio/CV,Replaces oscillator 1,Audio input selector or utility override,19-20
+Mixer,Osc 2,In,Audio/CV,Replaces oscillator 2,Audio input selector or utility override,19-20
+Mixer,Osc 3,In,Audio/CV,Replaces oscillator 3,Audio input selector or utility override,19-20
+Mixer,Osc 4,In,Audio/CV,Replaces oscillator 4,Audio input selector or utility override,19-20
+Mixer,Output,Out,Audio/CV,Feeds filter section,Mixer bus and internal source including utility return,19-20
 Filter,VCF 1,In,Audio,Replaces mixer,I/O or utility override,23-24
 Filter,VCF 1,Out,Audio,Filtered signal,Paired VCF bus and individual utility return,23-24
 Filter,Cutoff 1,In,CV,Adds to filter frequency,Linked to Cutoff 2 when empty or independent,23-24

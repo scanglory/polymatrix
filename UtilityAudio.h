@@ -26,6 +26,10 @@ struct UtilityAudio {
   std::array<Frame, 4> raw{};
   ControlVoltage::Inputs previous{};
   bool oversample = true;
+  // Track the DC estimate in both modes so a live switch can fade smoothly.
+  // Only the four oscillator replacements and Noise enter the mixer.
+  bool mixerDC = false;
+  float coupling = 0;
   float quality = 0;
   struct Port {
     UtilityDownsample::History history;
@@ -74,6 +78,10 @@ struct UtilityAudio {
   void process(const ControlVoltage &cv, const ControlVoltage::Inputs &in,
                float alpha, float dcStep, bool first) noexcept {
     using CV = ControlVoltage;
+    const float targetDC = mixerDC ? 1.f : 0.f;
+    coupling += (first ? 1.f : alpha) * (targetDC - coupling);
+    if (std::abs(coupling - targetDC) < .00005f)
+      coupling = targetDC;
     bool connected = false;
     for (int dest : cv.audio)
       connected |= dest != off;
@@ -155,7 +163,7 @@ struct UtilityAudio {
         x = std::lerp(x, p.history.down(high[i], filter.kernel), quality);
       }
       p.dc += dcStep * (x - p.dc);
-      x -= p.dc;
+      x -= i <= noise ? (1.f - coupling) * p.dc : p.dc;
       if (mask[i] != p.mask) {
         p.offset = p.mix > 0 ? p.last - x : 0;
         p.mask = mask[i];

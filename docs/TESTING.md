@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.44.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.45.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -353,3 +353,17 @@ build/qa/venv/bin/python release_beat.py "$plugin"
 ```
 
 For a physical comparison, follow Chord release.txt in the [reference kit](../build/Bentriarch-Reference.zip). Keep the four time-aligned solo takes separate and run `build/qa/venv/bin/python chord_probe.py /path/to/takes`. The six columns measure the fifth-key steal, simultaneous release tail, second steal, early fifth-key lift, second tail and pedal tail. A dash indicates a quiet window and a question mark indicates uncertain pitch. The decoder uses the left channel of stereo captures. Record MIDI transport, firmware and oscillator settings. Serial MIDI delivery can separate nominally simultaneous events. These tests identify sounding pitches and do not estimate sound similarity.
+
+## Mixer DC coupling
+
+Use the extracted plugin and the Apple Silicon host. The comparison also needs the packaged preset and MIDI and the Atlanta stems built by package-mac.sh.
+
+```sh
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" mixer-dc
+build/qa/venv/bin/python test_bias_host.py "$plugin"
+build/qa/venv/bin/python bias_beat.py "$plugin"
+```
+
+[Results](../evidence/mixer-dc.txt) include both mixer tap channels and both stereo outputs at 44.1, 48 and 96 kHz. The host drives the first mixer input with ±0.75 through a utility and switches the coupling and transfer curve. Tap measurements invert the VST3 bus scaling of 0.25. The largest step on initial connection is reported separately from subsequent switches. Each half-second interval uses its last 50 ms to check DC rejection. The 127-frame host uses 4x utility processing and the 512-frame host uses 1x. Engine tests cover each rate at both quality settings.
+
+The harmonic check measures a 220 Hz sine through the asymmetric curve with a constant voltage patched to Noise. A separate routing test feeds the mixer back to Pitch 1 and measures Osc 1 through VCA 1. The Bias comparison uses bars three and four of Asymmetric 808 with half a second of pre-roll removed. It verifies identical 127- and 512-frame renders across state recall before matching loudness. The measurements validate software behavior. They do not determine the physical taper, voltage scale or clipping thresholds.

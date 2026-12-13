@@ -808,11 +808,14 @@ struct Engine {
     for (auto &v : oscTap)
       v *= amplitude;
     float gainOut = smooth(master, volume);
+    // Preserve bias through saturation and the raw taps. Block it on the
+    // listening path even with the symmetric mixer selected.
+    const float rejectDC = std::max(blend, audioBus.coupling);
     for (int ch = 0; ch < 2; ch++) {
       // Keep the raw DC-coupled Mixer tap available for measurements.
       outputDC[ch] += tau * 7 * dt * (out[ch] - outputDC[ch]);
-      if (blend != 0)
-        out[ch] -= blend * outputDC[ch];
+      if (rejectDC != 0)
+        out[ch] -= rejectDC * outputDC[ch];
       preVolume[ch] = out[ch];
       out[ch] *= gainOut;
     }

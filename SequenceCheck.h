@@ -8,6 +8,11 @@ void checkSequenceEditor() {
     Instrument source;
     source.prepareToPlay(48000,128);
     Editor ui(source);
+    require(!ui.mixer.coupling.getToggleState());
+    for (bool on : {true, false}) {
+      ui.mixer.coupling.setToggleState(on, sendNotificationSync);
+      require(source.mixerDC->load() == float(on));
+    }
     require(!ui.jackPanel.wheels.getToggleState());
     ui.jackPanel.wheels.setToggleState(true, sendNotificationSync);
     require(source.sendWheels->load() == 1);
