@@ -44,6 +44,7 @@ python3 reference_clips.py
 "$python" release_windows.py --extended "$scratch/voices" "$scratch/releases.csv" --check | tee "$scratch/releases.log"
 cp "$scratch/releases.csv" evidence/release-windows.csv
 "$python" test_voice_cases.py "$scratch/voices" | tee evidence/voice-negative.txt
+"$python" test_overlap_host.py "$plugin" | tee evidence/overlap-host.txt
 "$python" test_performance_host.py "$plugin" | tee "$scratch/performance.log"
 "$python" test_delay_host.py "$plugin" | tee "$scratch/delay.log"
 cp "$scratch/delay.log" evidence/delay-host.txt

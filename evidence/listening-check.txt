@@ -1,0 +1,12 @@
+01-Weight.html verified pairs 1 maximum loudness difference 0.01 LU
+02-Tone.html verified pairs 1 maximum loudness difference 0.0 LU
+03-Beat.html verified pairs 1 maximum loudness difference 0.0 LU
+04-Ring.html verified pairs 1 maximum loudness difference 0.01 LU
+05-Anchor.html verified pairs 1 maximum loudness difference 0.01 LU
+06-Anchor-Beat.html verified pairs 1 maximum loudness difference 0.01 LU
+07-Glide.html verified pairs 1 maximum loudness difference 0.0 LU
+08-Return.html verified pairs 1 maximum loudness difference 0.0 LU
+09-Return-Beat.html verified pairs 1 maximum loudness difference 0.01 LU
+10-Mixer.html verified pairs 3 maximum loudness difference 0.09 LU
+11-Voicing-Beat.html verified pairs 1 maximum loudness difference 0.0 LU
+12-Voicing-Solo.html verified pairs 1 maximum loudness difference 0.01 LU

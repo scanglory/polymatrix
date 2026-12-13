@@ -1,0 +1,15 @@
+44100 Mono 18 overlap, pedal and release renders PASS
+44100 Duo 18 overlap, pedal and release renders PASS
+44100 Four notes 18 overlap, pedal and release renders PASS
+44100 Arp 18 overlap, pedal and release renders PASS
+44100 Hz fifth-note steal, duplicate-key recall and final release PASS
+48000 Mono 18 overlap, pedal and release renders PASS
+48000 Duo 18 overlap, pedal and release renders PASS
+48000 Four notes 18 overlap, pedal and release renders PASS
+48000 Arp 18 overlap, pedal and release renders PASS
+48000 Hz fifth-note steal, duplicate-key recall and final release PASS
+96000 Mono 18 overlap, pedal and release renders PASS
+96000 Duo 18 overlap, pedal and release renders PASS
+96000 Four notes 18 overlap, pedal and release renders PASS
+96000 Arp 18 overlap, pedal and release renders PASS
+96000 Hz fifth-note steal, duplicate-key recall and final release PASS

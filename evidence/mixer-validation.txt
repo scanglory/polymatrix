@@ -1,11 +1,11 @@
 Bentriarch VST3 software control only
-ab66efaf35d9fdfc61d0e561fe939d0409407358f98c43e7437fe9af97a8bc1d
+8ecc5677af2739f871a504e99b7ba1502a91ab1273b286c3f6c9fd5feb028ed4
 Native editor expansion and 72 zero-depth defaults PASS
 21 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.29.0
+Found Bentriarch 0.30.0
 48000 Hz Fit 5 VST3 captures
 48000 Hz Check 5 VST3 captures
 48000 Hz Pair 5 VST3 captures

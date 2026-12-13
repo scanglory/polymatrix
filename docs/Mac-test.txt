@@ -1,4 +1,6 @@
-Bentriarch 0.29.0 | Apple Silicon Mac | Private development test
+Bentriarch 0.30.0 | Apple Silicon Mac | Private development test
+
+Try overlapping two notes of the same pitch in the piano roll. The note should continue until the last key release. Each Note On needs a matching Note Off on the same MIDI channel. Sustain is per channel. All Notes Off resets the whole instrument.
 
 Choose a factory sound directly above the main knobs. For the trap demo, try Weight 808, Glass dark echo or Steps in motion. Play a chord for Steps. The 808 MIDI starts with two bars of silence in the After Hours versions.
 

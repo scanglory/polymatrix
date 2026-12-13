@@ -1,0 +1,6 @@
+Beat Reset -20.0 LUFS -7.37 dBTP
+Beat Paired + update -20.0 LUFS -7.79 dBTP
+Blind test audio SHA-256 9605ad91ca059f345b6edd1f07d4e7ad42a72e17429562ba428311932b8e71ae
+Solo Reset -19.99 LUFS -11.46 dBTP
+Solo Paired + update -20.0 LUFS -14.49 dBTP
+Blind test audio SHA-256 b899228e09e10133f25e52f738712e137768ce42f0c03a67e12df79ffde6f3cc

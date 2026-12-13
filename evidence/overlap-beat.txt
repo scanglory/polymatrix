@@ -1,0 +1,4 @@
+Bass RMS 750–1000 ms 0.000772 0.088107
+Previous -20.0 LUFS -8.0 dBTP
+Current -19.98 LUFS -8.31 dBTP
+Blind test audio SHA-256 407ffb0850c8fbf6e3282bbaa5b4fe6914abd953c1407c9fd53eff45dc32fbd4

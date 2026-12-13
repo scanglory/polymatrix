@@ -12,6 +12,26 @@ static bool testQueue() {
   auto push = [&](const M &message) {
     bridge.handleIncomingMidiMessage(nullptr, message);
   };
+  // Hold can release a chord while a pedal on another channel stays down.
+  bridge.setHold(engine, true);
+  push(M::controllerEvent(16, 64, 127));
+  push(M::noteOn(1, 48, 1.f));
+  push(M::noteOff(1, 48));
+  bridge.drain(engine);
+  bridge.setHold(engine, false);
+  if (engine.arp.keyGate())
+    return false;
+  push(M::noteOn(16, 48, 1.f));
+  push(M::noteOff(16, 48));
+  push(M::noteOn(1, 48, 1.f));
+  push(M::noteOff(1, 48));
+  bridge.drain(engine);
+  if (!engine.arp.keyGate())
+    return false;
+  push(M::controllerEvent(16, 64, 0));
+  bridge.drain(engine);
+  if (engine.arp.keyGate())
+    return false;
   push(M::controllerEvent(1, 80, 64));
   push(M::controllerEvent(1, 64, 127));
   push(M::noteOn(1, 48, 1.f));
@@ -71,7 +91,11 @@ static bool testQueue() {
   bridge.drain(engine);
   for (int i = 0; i < 1000; ++i)
     engine.tick();
-  return engine.amp.value > .5f;
+  if (engine.amp.value <= .5f)
+    return false;
+  push(M::noteOff(1, 60));
+  bridge.drain(engine);
+  return !engine.arp.keyGate();
 }
 
 int main(int argc, char **argv) {
@@ -136,7 +160,7 @@ int main(int argc, char **argv) {
       return 1;
     }
     std::cout
-        << "PASS controller mapping, forced overflow release and retrigger\n";
+        << "PASS channel sustain, Hold, controller mapping, forced overflow release and retrigger\n";
   }
   auto inputs = juce::MidiInput::getAvailableDevices();
   if (mode == "--inputs") {

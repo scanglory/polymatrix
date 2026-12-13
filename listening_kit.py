@@ -7,7 +7,7 @@ from blind_test import player, load
 from rack_compare import compare
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--plugin",type=Path,help="Include a fresh two-oscillator mixer test using the QA Python environment")
+parser.add_argument("--plugin",type=Path,help="Render the mixer and paired unison tests with the QA Python environment")
 args = parser.parse_args()
 folder = Path("build/listening")
 folder.mkdir(exist_ok=True)
@@ -30,7 +30,9 @@ All clips are software. Use one uninterrupted session per comparison. The result
 To recheck a saved score, run python3 score_abx.py 01-Weight.html Bentriarch-XXXXXXXXXXXX.json with your actual filenames.
 """
 if args.plugin:
-    readme = readme.replace("\n\nAll clips", "\n10  Two triangle oscillators through symmetric and asymmetric mixers\n\nAll clips")
+    from voicing_beat import render
+    voicing = render(args.plugin.resolve(), verbose=False)
+    readme = readme.replace("\n\nAll clips", "\n10  Two triangle oscillators through symmetric and asymmetric mixers\n11  Dusk detuned rolling chords with Reset and Paired + update in a trap beat\n12  The same two chords in isolation\n\nAll clips")
     from mixer_abx import build
     with TemporaryDirectory() as tmp:
         output = Path(tmp)/"control"
@@ -63,3 +65,8 @@ with ZipFile("build/Bentriarch-Listening.zip","w",ZIP_DEFLATED) as z:
         path.write_text(mixer_page)
         z.write(path,path.name)
         print(path.stem,report["audioID"],"LUFS and dBTP",report["playback_lufs_dbtp"])
+        for index,(tag,key,metrics) in enumerate(voicing,11):
+            path = folder/f"{index:02}-Voicing-{tag}.html"
+            path.write_bytes(Path(f"build/Voicing-{tag}-ABX.html").read_bytes())
+            z.write(path,path.name)
+            print(path.stem,key,"LUFS and dBTP",metrics)

@@ -31,29 +31,36 @@ struct MidiBridge final : juce::MidiInputCallback {
     if (h - tail.load() >= ring.size())
       ++drops;
     else {
-      ring[h % ring.size()] = {status, data[1], status == 208 ? 0 : data[2]};
+      ring[h % ring.size()] = {data[0], data[1], status == 208 ? 0 : data[2]};
       head.store(h + 1);
     }
     writing.clear();
   }
-  std::array<bool, 128> pressed{}, sustained{};
-  bool pedal = false, hold = false;
+  // The arp has one entry per pitch. Multiple MIDI events can own that
+  // entry, including overlapping notes from the same piano-roll lane.
+  std::array<std::array<uint16_t, 128>, 16> depth{};
+  std::array<uint16_t, 128> pressed{}, sustained{};
+  uint16_t pedals = 0;
+  bool hold = false;
   void clearSustained(Engine &engine) noexcept {
-    for (int i = 0; i < 128; i++)
-      if (sustained[i]) {
+    for (int i = 0; i < 128; i++) {
+      if (!sustained[i])
+        continue;
+      sustained[i] &= pedals;
+      if (!sustained[i] && !pressed[i])
         engine.arp.lift(engine, i);
-        sustained[i] = false;
-      }
+    }
   }
   void setHold(Engine &engine, bool enabled, bool changing = false) noexcept {
-    if (hold && (changing || !enabled) && !pedal)
+    if (hold && (changing || !enabled))
       clearSustained(engine);
     hold = enabled;
   }
   void release(Engine &engine) noexcept {
+    depth = {};
     pressed = {};
     sustained = {};
-    pedal = false;
+    pedals = 0;
     engine.expressionPedal = engine.pressure = engine.velocity = 0;
     for (int n = 0; n < 128; n++)
       engine.arp.lift(engine, n);
@@ -67,29 +74,40 @@ struct MidiBridge final : juce::MidiInputCallback {
       return;
     }
     while (t != end) {
-      auto [status, key, value] = ring[t++ % ring.size()];
+      auto [raw, key, value] = ring[t++ % ring.size()];
+      const int status = raw & 240, channel = raw & 15;
+      const uint16_t bit = 1u << channel;
       if (key > 127 || value > 127)
         continue;
       if (status == 144 && value) {
-        if (hold && engine.arp.active && !pedal &&
+        if (hold && engine.arp.active && !pedals &&
             std::none_of(pressed.begin(), pressed.end(),
-                         [](bool b) { return b; }))
+                         [](uint16_t mask) { return mask != 0; }))
           clearSustained(engine);
-        pressed[key] = true;
-        sustained[key] = false;
+        if (depth[channel][key] == UINT16_MAX) {
+          release(engine);
+          continue;
+        }
+        ++depth[channel][key];
+        pressed[key] |= bit;
+        sustained[key] &= ~bit;
         engine.arp.press(engine, key, value / 127.f);
       } else if (status == 128 || status == 144) {
-        if (pressed[key]) {
-          pressed[key] = false;
-          if (pedal || hold)
-            sustained[key] = true;
-          else
+        if (depth[channel][key] && --depth[channel][key] == 0) {
+          pressed[key] &= ~bit;
+          if ((pedals & bit) || hold)
+            sustained[key] |= bit;
+          if (!pressed[key] && !sustained[key])
             engine.arp.lift(engine, key);
         }
       } else if (status == 176 && key == 64) {
-        pedal = value >= 64;
-        if (!pedal && !hold)
-          clearSustained(engine);
+        if (value >= 64)
+          pedals |= bit;
+        else {
+          pedals &= ~bit;
+          if (!hold)
+            clearSustained(engine);
+        }
       } else if (status == 176 && key == 80) {
         engine.setVoices(value < 43 ? 1 : value < 85 ? 2 : 4);
       } else if (status == 176 && key == 81) {

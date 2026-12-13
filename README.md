@@ -1,14 +1,22 @@
-# Bentriarch Sound Lab · PM0.29 · 2026-12-12
+# Bentriarch Sound Lab · PM0.30 · 2026-12-12
 
-## Bentriarch 0.29 · Apple Silicon
+## Bentriarch 0.30 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.29.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.30.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 
+[Hear a chord grow in a beat](build/Voicing-Beat.wav) · [Solo](build/Voicing-Solo.wav) · [Rolling chord MIDI](build/voicing/Voicing.mid) · [Blind test](build/listening/11-Voicing-Beat.html)
+
+Load **Dusk detuned** in Four notes mode. The first pass uses Reset with one oscillator per key. At 3.75 seconds Paired + update starts with all four oscillators on the low F♯, then divides them as you add notes. Listen to the low note as you lift the upper keys. The same four oscillators regroup on it. Both versions run through the same shared filters.
+
+[Overlapping 808s](build/Overlap-Beat.wav) · [Blind test](build/Overlap-ABX.html) · [Piano roll MIDI](build/overlap/Overlap.mid) · [Host checks](evidence/overlap-host.txt)
+
+The first two bars use 0.29. At 3.75 seconds 0.30 plays the same Wide Body 808 part. Listen for the low F♯ after the first retrigger. Overlapping copies now ring until the last matching key release. Sustain follows the MIDI channel. All Notes Off still resets the entire instrument.
+
 [Offline blind listening kit](build/Bentriarch-Listening.zip) · [Start the beat test](build/listening/03-Beat.html) · [Hardware capture MIDI](build/Bentriarch-Reference.zip) · [Comparison protocol](docs/ABX.md)
 
-The standalone listening kit adds result export to ten software comparisons. Extract the ZIP and open a single HTML file in a desktop browser. Play each clip to the end and choose the match for X. Save results after the 12th trial.
+The standalone listening kit adds result export to twelve software comparisons. Extract the ZIP and open a single HTML file in a desktop browser. Play each clip to the end and choose the match for X. Save results after the 12th trial.
 
 [Mixer calibration protocol](docs/MIXER.md#predict-independent-mixer-recordings) · [Recording checklist](build/Reference/Mixer%20checklist.csv) · [Software validation](evidence/mixer-validation.txt)
 

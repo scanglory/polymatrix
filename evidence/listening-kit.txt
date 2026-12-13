@@ -8,3 +8,5 @@
 08-Return 18a3dd1eb5a62ff56eb9eba58f922b71e7c4fe47fae1879f08570af6aa1b324c LUFS and dBTP [(-20.0, -8.51), (-20.0, -8.45)]
 09-Return-Beat e879978dc5075947c54f92b6007e508c62f4113e711fb769f92a46802505187d LUFS and dBTP [(-20.0, -6.33), (-20.01, -6.41)]
 10-Mixer a27d87e978487e826dc2fecc6bc346ab94053fea6d96e31dbc7feec82e86d943 LUFS and dBTP [[(-19.89, -18.02), (-19.9, -18.02), (-20.04, -18.02)], [(-19.98, -15.83), (-19.98, -15.83), (-19.98, -15.83)]]
+11-Voicing-Beat 9605ad91ca059f345b6edd1f07d4e7ad42a72e17429562ba428311932b8e71ae LUFS and dBTP [(-20.0, -7.37), (-20.0, -7.79)]
+12-Voicing-Solo b899228e09e10133f25e52f738712e137768ce42f0c03a67e12df79ffde6f3cc LUFS and dBTP [(-19.99, -11.46), (-20.0, -14.49)]

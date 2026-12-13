@@ -4,12 +4,18 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.29.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.30.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
 
 [Pedalboard](https://github.com/spotify/pedalboard) hosts the VST3 and renders 60 oscillator solos with `--extended`. The [CSV](../evidence/voice-windows.csv) compares measured MIDI pitches and silence with hand-written software expectations. The analyzer removes DC and checks a 240 ms window starting 210 ms after each event. RMS below 0.0001 counts as silence. A dominant spectral peak determines the nearest note. This checks stable assignments. It cannot establish transition timing, tuning accuracy or timbral similarity.
+
+[Overlap tests](../evidence/overlap-host.txt) cover nine MIDI sequences at two buffer sizes, three rates and four playing modes. All 216 renders must have signal between 520 and 790 ms and fall below 0.0001 peak from 1 s onward after release at 800 ms. Six more renders isolate oscillator 1 during a fifth-note steal. With recall on, releasing the fifth note restores the remaining low key. With recall off, that slot stays silent. The [0.29 bank regression](../evidence/overlap-legacy.txt) compares each original six-second MIDI example with 0.30.
+
+Each positive-velocity Note On requires a corresponding Note Off or zero-velocity Note On on its own channel. A lost release can leave a pitch held. CC120 and CC123 clear all channels. Channel-specific sustain shares the same instrument, velocity and pitch bend. The standalone [MIDI test](../evidence/midi.txt) checks Hold with separate channel pedals and recovery after queue overflow.
+
+To regenerate the separate [808 comparison](../evidence/overlap-beat.txt), run `build/qa/venv/bin/python overlap_beat.py /path/to/0.29/Bentriarch.vst3 /path/to/0.30/Bentriarch.vst3` after the Atlanta stems are built. Keep the previous package's Factory sounds directory beside its plugin. The script checks identical bass before the first release, then measures raw bass during the overlap tail and matches loudness across the two full mixes.
 
 A separate test measures oscillator 2 over a held bass, using the first 8 ms rolling RMS drop below half the pre-release reference. Each result subtracts the zero-hold baseline at that sample rate, with 2 ms tolerance. It also checks arpeggiator sustain pedal release and replacement of a latched pitch. A [community firmware report](https://github.com/benjamindehli/matriarch-firmware-fixes) motivated the 5, 50 and 125 ms probes. Those settings are experimental. We have no measurements from a physical unit.
 

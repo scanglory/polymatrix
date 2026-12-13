@@ -1,6 +1,10 @@
 # Blind listening and dry oscillator references
 
-**No physical Matriarch pass has been verified.** The [listening kit](../build/Bentriarch-Listening.zip) contains ten comparisons between software sounds. It is separate from the plugin archive. Rebuild it after the package renders with `.venv/bin/python anchor_beat.py`, `build/qa/venv/bin/python glide_beat.py /path/to/extracted/Bentriarch.vst3` and `build/qa/venv/bin/python listening_kit.py --plugin /path/to/extracted/Bentriarch.vst3` after running the mixer sweep in QA. Without the plugin argument the kit omits the last comparison. The [levels and audio IDs](../evidence/listening-kit.txt) identify each comparison.
+**No physical Matriarch pass has been verified.** The [listening kit](../build/Bentriarch-Listening.zip) contains twelve comparisons between software sounds. It is separate from the plugin archive. Rebuild it after the package renders with `.venv/bin/python anchor_beat.py`, `build/qa/venv/bin/python glide_beat.py /path/to/extracted/Bentriarch.vst3` and `build/qa/venv/bin/python listening_kit.py --plugin /path/to/extracted/Bentriarch.vst3` after running the mixer sweep in QA. Without the plugin argument the kit omits the last three comparisons. The [levels and audio IDs](../evidence/listening-kit.txt) identify each comparison.
+
+Tests 11 and 12 use Dusk detuned with the same rolling chord MIDI and two ways of assigning oscillators. Reset assigns a separate oscillator to each new pitch. Paired + update redistributes the four oscillators with each change in chord size. Test 11 includes the After Hours backing stems. Test 12 isolates the instrument. [Render measurements](../evidence/voicing-beat.txt) cover both versions.
+
+Run `build/qa/venv/bin/python test_listening_kit.py` after saving the full kit generator output to `evidence/listening-kit.txt`. The [archive check](../evidence/listening-check.txt) verifies the embedded WAVs against the expected audio IDs and measures loudness again after PCM conversion. It requires a difference below 0.1 LU per pair.
 
 ## Listening
 
@@ -36,7 +40,7 @@ Supported waveforms are Saw, Square, Triangle and Pulse. The plugin Pulse uses 1
 
 ## Software verification
 
-The control reference uses the project's native C++ preview renderer. The other side uses the released VST3. No hardware comparison is implied. Generate the preview WAVs with the capture steps in run.sh, then run the following against the extracted 0.29 package.
+The control reference uses the project's native C++ preview renderer. The other side uses the released VST3. No hardware comparison is implied. Generate the preview WAVs with the capture steps in run.sh, then run the following against the extracted 0.30 package.
 
 ```sh
 build/qa/venv/bin/python test_reference_abx.py /path/to/Bentriarch.vst3
