@@ -1,0 +1,58 @@
+4bb89e4a9f50e1faad1cc52e120c4ee2bdd037cd7cbec60019859e685b58912e  build/Bentriarch-0.59.0-Apple-Silicon.zip
+3e8f4ca9fdb81c18699f0b0e014cfabc036011e6fcbaf2c2104fb906c29fc3e4  build/Bentriarch-Cinder.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.59.0
+SUCCESS
+Mixer circuit blend and asymmetric profile midpoint PASS
+Endpoint peak error 1.04308e-07
+Endpoint peak error 5.96046e-08
+Endpoint peak error 0
+Endpoint peak error 0
+Endpoint peak error 8.9407e-08
+VST3 808 endpoints, repeat sweep and project restore PASS
+Static 808 -20.0 LUFS -11.9 dBTP
+Sweep 808 -20.0 LUFS -10.67 dBTP
+Blind test audio SHA-256 b633c6cf672ca8c5e3a588eb83216c3fae371f9e7c5cf55c8db2c4581553e90e
+808 offline player, measured PCM loudness and true peaks PASS [(-20.0, -11.9), (-20.0, -10.67)]
+Static Beat -20.0 LUFS -7.8 dBTP
+Sweep Beat -20.01 LUFS -7.61 dBTP
+Blind test audio SHA-256 45576913820f665e4cd1c134ae7b6ddd8be3dad5975dbca16c9bbba9d623fc7c
+Beat offline player, measured PCM loudness and true peaks PASS [(-20.0, -7.8), (-20.01, -7.61)]
+44100 Hz opposite endpoint with morph disabled 7.4505806e-08
+44100 Hz five mixer positions, direction, restore, bypass and profile midpoint error 9.685755e-08 PASS
+44100 Hz held 808 reversals, maximum sample change at automation events 0.002355325 PASS
+48000 Hz opposite endpoint with morph disabled 8.940697e-08
+48000 Hz five mixer positions, direction, restore, bypass and profile midpoint error 8.195639e-08 PASS
+48000 Hz held 808 reversals, maximum sample change at automation events 0.0021467377 PASS
+96000 Hz opposite endpoint with morph disabled 7.4505806e-08
+96000 Hz five mixer positions, direction, restore, bypass and profile midpoint error 1.0430813e-07 PASS
+96000 Hz held 808 reversals, maximum sample change at automation events 0.00094949454 PASS
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored
+44100 Hz held bass, slow sweep and endpoint jumps across 127/512 PASS
+48000 Hz held bass, slow sweep and endpoint jumps across 127/512 PASS
+96000 Hz held bass, slow sweep and endpoint jumps across 127/512 PASS
+weight audible change and state recall PASS
+bite audible change and state recall PASS
+motion_fx audible change and state recall PASS
+bloom audible change and state recall PASS

@@ -39,7 +39,8 @@ struct SoundStrip final : Component {
   explicit SoundStrip(Instrument &s, PatchPanel &panel) : synth(s), bay(panel) {
     for (auto *p : s.getParameters())
       if (auto *v = dynamic_cast<RangedAudioParameter *>(p);
-          v && v->paramID != "toneAB" && v->paramID != "deepTone")
+          v && v->paramID != "toneAB" && v->paramID != "deepTone" &&
+          v->paramID != "morphMixer")
         params.push_back(v);
     String group;
     for (size_t i = 0; i < bank.size(); i++) {

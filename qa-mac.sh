@@ -43,7 +43,7 @@ clang++ -std=c++20 -O1 -fsanitize=address,undefined tuning_test.cpp -o "$scratch
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined pulse_clock_test.cpp -o "$scratch/pulse_clock_test"
 "$scratch/pulse_clock_test" | tee evidence/pulse-clock.txt
 cmake --build build --config Release --target PluginCheck -j 6 >"$scratch/clock-compile.log" 2>&1
-for mode in deep-tone slow-delay sequence-seeds tuning waves mixer-dc midi-clock panel-cc programs midi-out clock-out; do
+for mode in deep-tone mix-tone slow-delay sequence-seeds tuning waves mixer-dc midi-clock panel-cc programs midi-out clock-out; do
   build/PluginCheck_artefacts/Release/PluginCheck "$plugin" "$mode" | tee "$scratch/$mode.log"
 done
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined tie_test.cpp -o "$scratch/tie-test"
@@ -62,6 +62,8 @@ clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined clock_
 "$python" test_clock_routes.py "$plugin" | tee "$scratch/clock-route-host.log"
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined deep_tone_test.cpp -o "$scratch/deep-tone-test"
 "$scratch/deep-tone-test" | tee "$scratch/deep-engine.log"
+"$python" test_mixer_morph.py "$plugin" | tee "$scratch/morph-host.log"
+"$python" deep_tone_beat.py --mixer | tee "$scratch/morph-audio.log"
 "$python" test_deep_tone.py "$plugin" | tee "$scratch/deep-host.log"
 "$python" test_clock_state.py "$plugin" | tee "$scratch/clock-state.log"
 "$python" test_panel_receive.py "$plugin" | tee "$scratch/panel-receive.log"

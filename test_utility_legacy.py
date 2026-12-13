@@ -79,7 +79,11 @@ for preset in presets:
             setattr(b,key,"Route 3")
     if "deep_tone" in b.parameters:
         b.deep_tone = True
+    if "morph_mixer" in b.parameters:
+        b.morph_mixer = True
     b.load_preset(str(preset))
+    if "morph_mixer" in b.parameters:
+        assert b.morph_mixer == getattr(a,"morph_mixer",False)
     if "deep_tone" in b.parameters:
         assert b.deep_tone == getattr(a,"deep_tone",False)
     for key in clock_jacks:

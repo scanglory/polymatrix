@@ -9,6 +9,7 @@ struct TonePair {
   std::array<std::atomic<float>, 8> core{};
   std::array<std::atomic<float>, 16> rack{};
   std::atomic<float> power{0};
+  std::atomic<float> mixerModel{0}, taper{3}, negative{.4f}, positive{.9f}, knee{.72f};
   std::array<std::atomic<float>, std::size(details)> contour{};
   std::array<std::atomic<float>, 4> levels{};
   std::atomic<float> resonance2{0}, tracking{0};
@@ -34,6 +35,11 @@ struct TonePair {
     for (size_t i = 0; i < rack.size(); ++i)
       rack[i].store(raw(fxDials[i].id));
     power.store(raw("fxOn"));
+    mixerModel.store(raw("mixerCurve"));
+    taper.store(raw("mixerTaper"));
+    negative.store(raw("mixNegative"));
+    positive.store(raw("mixPositive"));
+    knee.store(raw("mixKnee"));
     for (size_t i = 0; i < contour.size(); ++i)
       contour[i].store(raw(details[i].id));
     for (int i = 0; i < 4; ++i)

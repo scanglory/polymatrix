@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.58.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.59.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -9,7 +9,7 @@
 | [Patch points](matriarch-jacks.csv) | 49 inputs, 33 outputs and eight mult sockets inventoried | Two four-socket mults combine and distribute the six utility rows. Physical voltage ranges are outside the plugin. |
 | Layout | Eight primary knobs, keyboard, ten pages in the expanded editor | The hardware presents modules and local sockets together. Recreating a cable path spans several pages here. |
 | Sound | Software controls and [three-pass blind tests](TESTING.md#repeat-listening-test) | No matched physical reference. No sonic percentage. |
-| Host | [Mac validation](../evidence/gate-routes.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
+| Host | [Mac validation](../evidence/mixer-morph.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
 
 Run python3 audit_inventory.py to verify row counts and identifiers. Classifications are a manual review. Avoid adding overlapping tables together. For a broader percentage, map each distinct behavior once and verify range, default, disconnect and recall cases. Keep sound and usability evidence separate.
 
@@ -41,6 +41,7 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 - **Deep Tone, 0.56.** [Optional A/B transitions](TESTING.md#deep-tone) can run two different filter configurations at once and blend their output. This production feature earns no additional Matriarch coverage.
 - **Ties, 0.57, manual p. 48.** The earlier sequencer extended a step but released the gate between different pitches. [Recording and playback checks](TESTING.md#sequencer-ties) now cover overlapping mono input, tied copies and legato MIDI output. This improves an existing task. The inventory count stays the same.
 - **Envelope triggers, 0.58, manual pp. 27–28.** Both envelope inputs accept three extra routing rows alongside the original three attenuators. [Tests](TESTING.md#envelope-trigger-routes) cover separate accents, silent patches, end pulses and keyboard restoration. The jack and task counts stay unchanged.
+- **Mixer performance control, 0.59.** [Morph mixer](TESTING.md#morph-mixer) adds a continuous transition between two software mixer circuits or two sets of asymmetric controls. It adds no hardware coverage. Physical taper, saturation and headroom still need calibration.
 - **DSP.** The plugin selects model 1 at 4× in Plugin.cpp. Filter.h solves resonance with saturation at the summing node. Interstage compression is an experimental alternative. StereoDelay.h offers filtered fractional delay and optional clocked lines. Bucket-brigade clock and compander behavior remain unverified.
 
 I used the [January 2023 Moog manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Manual_012023.pdf) with the [verified reference hash](REFERENCE.md), and inspected the VST3 parameters, editor, MIDI path and DSP. Page numbers refer to printed pages. Available means a player can perform the stated task. Partial means limited range, coupled controls, a workaround, or unresolved behavior. Missing includes engine-only controls, even when the command-line instrument supports them. FL Studio features earn no credit. This first inventory groups related actions and excludes physical connectors as hardware, servicing and global setup. It does not certify the complete instrument or measure how closely it sounds like a Matriarch.

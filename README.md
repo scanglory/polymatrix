@@ -1,8 +1,14 @@
-# Bentriarch Sound Lab · PM0.58 · 2026-12-12
+# Bentriarch Sound Lab · PM0.59 · 2026-12-12
 
-## Bentriarch 0.58 · Apple Silicon · Pre-beta
+## Bentriarch 0.59 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[First FL Studio and Juno session](docs/FL-STUDIO-CHECK.md) · [Installation and detailed test guide](docs/Mac-test.txt)
+
+[Cinder beat](build/Cinder-Beat.wav) · [Isolated bass](build/Cinder-808.wav) · [Blind comparison](build/Cinder-808-ABX.html) · [Presets, MIDI and audio](build/Bentriarch-Cinder.zip)
+
+**Cinder** uses the same 808 on both sides. The second pass at 3.75 seconds moves from the symmetric mixer to an asymmetric curve over one bar. Enable Morph mixer in FX to control the transition with Tone A to B. [Guide](docs/TESTING.md#morph-mixer) · [Checks](evidence/mixer-morph.txt)
 
 [Flare beat](build/Flare-Beat.wav) · [Isolated chords](build/Flare-Chords.wav) · [Blind test](build/Flare-Beat-ABX.html) · [Presets, MIDI and audio](build/Bentriarch-Flare.zip)
 
@@ -112,7 +118,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.58.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.59.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

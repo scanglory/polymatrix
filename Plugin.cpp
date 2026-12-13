@@ -338,6 +338,8 @@ State::ParameterLayout parameters() {
   for (int i = 0; i < 2; ++i)
     result.add(std::make_unique<AudioParameterChoice>(
         ParameterID{triggerRouteId(i), 47}, cvName(i) + " route", triggerRoutes, 0));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"morphMixer", 48}, "Morph mixer", false));
   return result;
 }
 #include "MidiSync.h"
@@ -386,6 +388,7 @@ public:
   std::atomic<float> *clockPPQN = state.getRawParameterValue("clockPPQN");
   std::atomic<float> *oversampling =
       state.getRawParameterValue("utilityOversampling");
+  std::atomic<float> *morphMixer = state.getRawParameterValue("morphMixer");
   std::atomic<float> *deepTone = state.getRawParameterValue("deepTone");
   std::atomic<float> *tone = state.getRawParameterValue("toneAB");
   std::array<std::atomic<float> *, 11> p{};
@@ -888,16 +891,25 @@ public:
     e.drift += mix[1]->load();
     e.noiseHighPass = mix[3]->load();
     e.instrumentLevel = mix[4]->load();
-    e.mixerTaper = mixerTaper->load();
+    const bool blendMix = morphMixer->load() > .5f && pair.valid.load();
+    const float mixT = blendMix ? t : 0.f;
+    const float localModel = mix[5]->load(), otherModel = pair.mixerModel.load();
+    e.asymmetric = TonePair::interpolate(localModel,otherModel,mixT);
+    // When only one end uses the asymmetric circuit, keep its profile
+    // intact throughout the crossfade. Ignore the inactive side's knobs.
+    const float shapeT = !blendMix || !otherModel ? 0.f : localModel ? mixT : 1.f;
+    auto profile = [shapeT](float local, const std::atomic<float> &other) {
+      return TonePair::interpolate(local,other.load(),shapeT);
+    };
+    e.mixerTaper = profile(mixerTaper->load(),pair.taper);
     // Snap exact defaults after host normalization to preserve old renders.
     auto exact = [](float v, float original) {
       return std::abs(v-original) < .0001f ? original : v;
     };
     constexpr auto curveDefaults = MixerModel::original;
-    e.mixerCurve = {exact(mixNegative->load(), curveDefaults.negative),
-                    exact(mixPositive->load(), curveDefaults.positive),
-                    exact(mixKnee->load(), curveDefaults.knee)};
-    e.asymmetric = mix[5]->load() > .5f;
+    e.mixerCurve = {exact(profile(mixNegative->load(),pair.negative), curveDefaults.negative),
+                    exact(profile(mixPositive->load(),pair.positive), curveDefaults.positive),
+                    exact(profile(mixKnee->load(),pair.knee), curveDefaults.knee)};
     for (int i = 0; i < 4; ++i) {
       auto &route = audioRoute[i];
       e.mixerSource[i] = int(route[0]->load());

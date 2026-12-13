@@ -7,13 +7,16 @@ StringArray anchorOptions() {
 }
 struct RackPanel final : Component {
   std::array<Slider, 16> knobs;
-  ToggleButton power{"Rack on"}, deep{"Deep Tone"};
-  State::ButtonAttachment deepLink;
+  ToggleButton power{"Rack on"}, deep{"Deep Tone"}, mixer{"Morph mixer"};
+  State::ButtonAttachment deepLink, mixerLink;
   State::ButtonAttachment on;
   ComboBox anchor;
   std::unique_ptr<State::ComboBoxAttachment> anchorLink;
   std::vector<std::unique_ptr<State::SliderAttachment>> links;
-  RackPanel(State &s) : deepLink(s,"deepTone",deep), on(s, "fxOn", power) {
+  RackPanel(State &s) : deepLink(s,"deepTone",deep),
+      mixerLink(s,"morphMixer",mixer), on(s, "fxOn", power) {
+    addAndMakeVisible(mixer);
+    mixer.setTooltip("Tone A to B blends mixer circuits. Two asymmetric sounds also blend taper, limits and knee. Works with the rack off.");
     addAndMakeVisible(deep);
     deep.setTooltip("Extend Tone A to B to the filter modes, both envelopes, tracking, oscillator levels and noise. Works with the rack off.");
     addAndMakeVisible(power);
@@ -53,6 +56,7 @@ struct RackPanel final : Component {
   }
   void resized() override {
     deep.setBounds(322, 3, 134, 30);
+    mixer.setBounds(493, 3, 169, 30);
     power.setBounds(9, 3, 106, 30);
     anchor.setBounds(806, 3, 121, 29);
     for (int i = 0; i < 16; i++)
@@ -63,8 +67,6 @@ struct RackPanel final : Component {
     g.setFont(FontOptions(14, Font::bold));
     g.setColour(gold);
     g.drawText("PERFORMANCE", 122, 3, 208, 30, Justification::centred);
-    g.setColour(coral);
-    g.drawText("TONE & DYNAMICS", 470, 3, 190, 30, Justification::centred);
     g.setColour(mint);
     g.drawText("BASS ANCHOR", 674, 3, 124, 30, Justification::centred);
     g.setColour(base);

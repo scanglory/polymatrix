@@ -1,13 +1,17 @@
 """Package the VST3 Deep Tone sweep and a level-matched Atlanta beat."""
 from zipfile import ZipFile, ZIP_DEFLATED
 import mido
+import sys
 from anchor_beat import mix_bass
 from blind_test import player
 from phrase_compare import export
 from rack_compare import compare, measure, np, rate, root, wavfile
 
+if sys.argv[1:] not in ([],["--mixer"]):
+    raise SystemExit("Usage: deep_tone_beat.py [--mixer]")
+title_base = "Cinder" if sys.argv[1:] else "Fathom"
 folder=root/"deep"
-score=folder/"Fathom.mid"
+score=folder/f"{title_base}.mid"
 midi=mido.MidiFile(ticks_per_beat=480)
 track=midi.add_track()
 track.append(mido.MetaMessage("set_tempo",tempo=mido.bpm2tempo(128)))
@@ -24,17 +28,17 @@ track.append(mido.MetaMessage("end_of_track",time=3840-last))
 midi.save(score)
 parts=[]
 for key in ("A","Sweep"):
-    x=np.fromfile(root/f"Fathom-{key}.f32",dtype="<f4").reshape(-1,2).astype(float)
+    x=np.fromfile(root/f"{title_base}-{key}.f32",dtype="<f4").reshape(-1,2).astype(float)
     assert x.shape==(180000,2) and np.isfinite(x).all() and .001<abs(x).max()<1
     x[:240]*=np.linspace(0,1,240)[:,None]
     x[-240:]*=np.linspace(1,0,240)[:,None]
     parts.append(x)
 assert np.std(parts[0]-parts[1])>.001
-with ZipFile(root/"Bentriarch-Fathom.zip","w",ZIP_DEFLATED) as z:
-    for name in ("Fathom A.vstpreset","Fathom B.vstpreset",score.name):
+with ZipFile(root/f"Bentriarch-{title_base}.zip","w",ZIP_DEFLATED) as z:
+    for name in (f"{title_base} A.vstpreset",f"{title_base} B.vstpreset",score.name):
         z.write(folder/name,name)
     for tag,mix in (("808",compare),("Beat",mix_bass)):
-        title="Fathom-"+tag
+        title=title_base+"-"+tag
         export(folder,title,("Static "+tag,"Sweep "+tag),*mix(parts))
         audio=root/(title+".wav")
         page=root/(title+"-ABX.html")
@@ -47,10 +51,12 @@ with ZipFile(root/"Bentriarch-Fathom.zip","w",ZIP_DEFLATED) as z:
         print(tag,"offline player, measured PCM loudness and true peaks PASS",values)
         for asset in (audio,page):
             z.write(asset,asset.name)
-    z.writestr("Play.txt","""Fathom | Bentriarch 0.56 | 128 BPM
+    feature = "Morph mixer" if title_base=="Cinder" else "Deep Tone"
+    version = "0.59" if title_base=="Cinder" else "0.56"
+    z.writestr("Play.txt",f"""{title_base} | Bentriarch {version} | 128 BPM
 Use a fresh instance. Preset loading replaces the sequence bank.
-Both presets include the two sounds. A starts on the dry side and B on the processed side.
-Load Fathom A, keep FX > Deep Tone enabled and play the two bars in Fathom.mid.
+Both presets include the two sounds. A starts at 0% and B at 100%.
+Load {title_base} A, keep FX > {feature} enabled and play the two bars in {title_base}.mid.
 For the second pass, automate Tone A to B from 0% to 100% over bar one.
 Hold 100% through bar two. The recording uses 128-frame automation steps.
 The MIDI contains notes only. The beat adds drums, bells and chords.

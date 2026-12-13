@@ -68,7 +68,7 @@ struct Engine {
   std::array<float, 7> jackFade{}, lastJack{};
   std::array<float, 2> vcfTap{};
   float mixTap = 0;
-  bool asymmetric = false;
+  float asymmetric = 0; // Share of the asymmetric mixer output, 0 to 1.
   MixerModel::Curve mixerCurve = MixerModel::original;
   MixerModel::Curve currentCurve = MixerModel::original;
   float mixerTaper = 3.f, noisePower = 3.f;
@@ -620,7 +620,7 @@ struct Engine {
     moveLimit(currentCurve.negative, mixerCurve.negative);
     moveLimit(currentCurve.positive, mixerCurve.positive);
     moveLimit(currentCurve.knee, mixerCurve.knee);
-    float blend = smooth(modelMix, asymmetric ? 1.f : 0.f);
+    float blend = smooth(modelMix, asymmetric);
     if (std::abs(blend - float(asymmetric)) < .00005f)
       blend = modelMix = float(asymmetric);
     float noiseLevel = smooth(hiss, noise);

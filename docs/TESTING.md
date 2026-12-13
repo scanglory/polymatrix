@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, FFmpeg,
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.58.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.59.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -540,6 +540,18 @@ Rebuild the software example with the QA Python environment and a fresh output d
 ```sh
 "$python" test_repeat_abx.py "$plugin" --out build/new-repeat-example
 ```
+
+## Morph mixer
+
+In FX, enable Morph mixer. The switch starts off and applies to both sides. It works independently of Deep Tone and Rack on. Tone A to B already changes Drive. This switch adds the mixer circuit, taper, negative and positive limits and knee. The Mix graph shows the side you are editing.
+
+- Between Symmetric and Asymmetric, the control blends both outputs before the filters. Only the asymmetric side supplies the saturation limits, taper and knee. The hidden settings on the symmetric side have no effect.
+- Between two Asymmetric sounds, the control interpolates the four parameters before shaping the signal. Between two Symmetric sounds, the extra controls have no effect.
+- Tone position is read once per host block. The engine smooths the circuit blend and curve changes. An abrupt automation jump can still create a fast change in level or colour.
+
+[Cinder](../build/Bentriarch-Cinder.zip) pairs the same After Hours 808 with two mixer settings. Load A in a fresh instance, play Cinder.mid at 128 BPM and automate Tone A to B from zero to full over the first bar. Hold it there for the second. Each preset replaces the sequence bank. The [comparison](../build/Cinder-Beat.wav) plays the static A version first. At 3.75 seconds the two bars repeat with the sweep. This is a software comparison.
+
+[Verification](../evidence/mixer-morph.txt) checks two-way scene recall, profile midpoint values and held bass during direction changes. The direct midpoint test compares against a fixed asymmetric profile using 2.06 taper, 0.345 and 0.755 limits and a 0.65 knee.
 
 ## Deep Tone
 

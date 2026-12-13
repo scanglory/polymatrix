@@ -1,4 +1,4 @@
-Bentriarch 0.58.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.59.0 | Apple Silicon Mac | Pre-beta development test
 
 In CV, use More routes to set Route 1 to Step gate and Amount to +100%. Return to the envelope gates and choose Route 1 for Amp trigger. Run an independent sequence in CV only and hold a chord. Its rhythm follows the sequence. Select Keyboard to play normally again. With no steps running, the Step gate patch keeps the amp closed.
 
@@ -69,6 +69,10 @@ To follow an external pulse train, route audio to the instrument input. Open CV,
 Try overlapping two notes of the same pitch in the piano roll. The note should continue until the last key release. Each Note On needs a matching Note Off on the same MIDI channel. Sustain is per channel. All Notes Off resets the whole instrument.
 
 Choose a factory sound directly above the main knobs. For the trap demo, try Weight 808, Glass dark echo or Steps in motion. Play a chord for Steps. The 808 MIDI starts with two bars of silence in the After Hours versions.
+
+The Cinder folder contains the two mixer presets and MIDI. Use a fresh instance because a preset replaces the sequence bank. Listen to Cinder-Beat.wav. The second pass at 3.75 seconds moves from A to B over one bar.
+
+In FX, Morph mixer lets Tone A to B blend the Symmetric and Asymmetric mixer circuits. Try After Hours 808 on A, copy it to B, select B and choose Asymmetric in Mix. Lower Taper to 1.12. Turn on Morph mixer and move Tone A to B. Two asymmetric sounds also blend both limits, taper and knee. The Mix graph shows the selected side. Rack power can stay off.
 
 Use Copy A to B before altering B. Switch between A and B to compare the two sets of controls. The asterisk means the current controls differ from a factory sound. Both sides and the Tone position are saved in the project. Switching sounds stops sequence recording and keeps the recorded notes. Use the selector on the instrument for this workflow.
 

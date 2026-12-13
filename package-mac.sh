@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-name=Bentriarch-0.58.0-Apple-Silicon
+name=Bentriarch-0.59.0-Apple-Silicon
 stage=$(mktemp -d build/package.XXXXXX)
 folder="$stage/$name"
 mkdir "$folder"
@@ -15,7 +15,7 @@ for source in Arpeggiator.h ArpPanel.h Sequence.h MidiNoteOut.h TonePair.h RackP
 done
 ditto "$source_plugin" "$plugin"
 binary="$plugin/Contents/MacOS/Bentriarch"
-[[ $(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plugin/Contents/Info.plist") == 0.58.0 ]] || { echo "Rebuild the 0.58.0 plugin before packaging" >&2; exit 1; }
+[[ $(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plugin/Contents/Info.plist") == 0.59.0 ]] || { echo "Rebuild the 0.59.0 plugin before packaging" >&2; exit 1; }
 if [[ $(lipo -archs "$binary") != arm64 ]]; then
   lipo "$binary" -thin arm64 -output "$stage/thin"
   mv "$stage/thin" "$binary"
@@ -92,6 +92,9 @@ build/PluginCheck_artefacts/Release/PluginCheck "$plugin" tone > "$stage/tone.lo
 .venv/bin/python blind_test.py build/Tone-A.wav build/Tone-Sweep.wav build/Tone-ABX.html >> "$stage/tone.log"
 cp "$stage/tone.log" evidence/tone.txt
 cp build/Tone-808.wav build/Tone-ABX.html "$folder/"
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" mix-tone > "$stage/morph.log"
+build/qa/venv/bin/python deep_tone_beat.py --mixer >> "$stage/morph.log"
+unzip -q build/Bentriarch-Cinder.zip -d "$folder/Cinder"
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" anchor > "$stage/anchor.log"
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" returns > "$stage/returns.log"
 .venv/bin/python return_compare.py >> "$stage/returns.log"
