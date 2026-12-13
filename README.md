@@ -6,6 +6,10 @@
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 
+[Offline blind listening kit](build/Bentriarch-Listening.zip) · [Start the beat test](build/listening/03-Beat.html) · [Hardware capture MIDI](build/Bentriarch-Reference.zip) · [Comparison protocol](docs/ABX.md)
+
+The standalone listening kit adds result export to four software comparisons. Extract the ZIP and open a single HTML file in a desktop browser. Play each clip to the end and choose the match for X. Save results after the 12th trial. The VST3 ZIP remains the original 0.26 build and contains the earlier player.
+
 [Hear the 1× and 4× bells](build/Ring-Bells.wav) · [Blind comparison](build/Ring-ABX.html) · [High-note tests](evidence/ring-host.txt) · [CV panel](build/Routes.png)
 
 **4x audio** is on by default for new patches. The switch is on both pages of CV. It processes the six Audio Out branches at four times the session rate, which reduces the extra tones that can appear when two high oscillators multiply. The first 3.75 seconds use 1×, followed by the same MIDI with 4×. This is a bright saw and square variation on Glass Alloy.

@@ -2,9 +2,13 @@
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import struct
+from a3_midi import stimulus
 
 folder = Path("build/Reference")
 folder.mkdir(exist_ok=True)
+
+
+(folder/"three-A3.mid").write_bytes(stimulus())
 
 
 def vlq(value):
@@ -39,6 +43,8 @@ clip("Mixer", [(57,960+2880*i,2400+2880*i) for i in range(3)])
 Keep leading and trailing silence. Capture stereo line outputs with a fixed gain and no normalization.
 Use 48 or 96 kHz WAV. Record device, firmware, settings and a panel photo with each take.
 
+three-A3.mid is a separate dry oscillator test. Record each waveform separately at the main stereo line outputs, PCM24. Use one oscillator at 8 ft, all others down, one fixed gain, stereo LP filters fully open, minimum resonance, zero tracking, centered spacing and envelope depth. Set minimum attack and release, full sustain, no modulation, delay, effects or processing. Note all levels, waveform, firmware, settings and instrument warm-up. The three one-second gates start at 1, 4 and 7 seconds. Export the whole 10 seconds. Leave 12 dB of recording headroom. Keep three separate passes for repeatability.
+
 Duo and Four: use the matching voice mode, low resonance, open filters, no delay, no glide, no modulation, sustain up. Make each oscillator distinguishable by choosing triangle, saw, square and narrow pulse in order, at 8 ft. Use round-robin reset and disable paraphonic unison. Record with stolen-note restoration off, then on. The last isolated note checks rotation reset.
 
 Pairs uses staggered entries to identify the assignment of each oscillator. Enable four voices and paraphonic unison. Keep the same oscillator waveforms as Four. Capture all four combinations of Update Unison on Note-Off and Restore Stolen Voices. The first two held keys start at 1 and 1.5 seconds. At 2 seconds check which oscillator keeps the second pitch after adding the third key. The fifth note enters at 3 seconds. An inner key releases at 4 seconds. The second phrase isolates a two-to-one note release. Repeat with two voices.
@@ -48,5 +54,5 @@ Optional analyzer takes are separate from the stereo passes. Use 8 ft triangles 
 Mixer: mono, triangle oscillator 1 at 8 ft, other mixer inputs down, open filters, low resonance, no tracking or effects. Capture one pass per mixer level at 9, 11, 1, 3 and 5 o'clock. Repeat with a second triangle at 8 ft tuned up seven semitones and matched mixer level. Name mono-oscillator stereo recordings Mixer-1-09.wav, Mixer-1-11.wav, Mixer-1-13.wav, Mixer-1-15.wav and Mixer-1-17.wav respectively. For two oscillators use Mixer-2-09.wav through Mixer-2-17.wav. Keep both stereo channels. Preserve absolute gain. Compare relative RMS gain, harmonics and intermodulation across levels before fitting the transfer function.
 """)
 with ZipFile("build/Bentriarch-Reference.zip","w",ZIP_DEFLATED) as z:
-    for name in ("Duo.mid","Four.mid","Pairs.mid","Mixer.mid","Read me.txt"):
+    for name in ("three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Mixer.mid","Read me.txt"):
         z.write(folder/name,name)

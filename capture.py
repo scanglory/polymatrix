@@ -5,6 +5,7 @@ import sys
 import wave
 from pathlib import Path
 import numpy as np
+from a3_midi import stimulus
 from compare import align, load, measure, db
 
 folder=Path("build/capture")
@@ -13,14 +14,7 @@ waves={0:"saw",1:"square",2:"triangle",4:"pulse",5:"narrow"}
 
 def generate():
     folder.mkdir(exist_ok=True)
-    # Type 0, 480 ticks per quarter, 120 BPM. 960 ticks per second.
-    track=bytes.fromhex("00 ff 51 03 07 a1 20")
-    for i in range(3):
-        track+=bytes.fromhex("87 40" if i==0 else "8f 00")
-        track+=bytes.fromhex("90 39 64 87 40 80 39 00")
-    track+=bytes.fromhex("8f 00 ff 2f 00")
-    midi=bytes.fromhex("4d546864 00000006 0000 0001 01e0 4d54726b")
-    (folder/"three-A3.mid").write_bytes(midi+len(track).to_bytes(4,"big")+track)
+    (folder/"three-A3.mid").write_bytes(stimulus())
     for rate in (44100,48000,96000):
         for key,shape in waves.items():
             x=np.fromfile(f"build/a3_{rate}_{key}.f32","<f4")

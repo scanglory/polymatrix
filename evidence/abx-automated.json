@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "audioID": "553aeffae5ecec77915cc5600ff6fdcd8dbc2fce5326be7e800e5cabc578a434",
+  "trials": [
+    {
+      "take": 1,
+      "aIndex": 0,
+      "xIndex": 1,
+      "answer": 0,
+      "plays": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "take": 2,
+      "aIndex": 0,
+      "xIndex": 0,
+      "answer": 0,
+      "plays": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "take": 3,
+      "aIndex": 0,
+      "xIndex": 0,
+      "answer": 0,
+      "plays": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "take": 1,
+      "aIndex": 0,
+      "xIndex": 1,
+      "answer": 0,
+      "plays": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "take": 2,
+      "aIndex": 0,
+      "xIndex": 0,
+      "answer": 0,
+      "plays": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "take": 3,
+      "aIndex": 1,
+      "xIndex": 1,
+      "answer": 0,
+      "plays": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "take": 1,
+      "aIndex": 1,
+      "xIndex": 0,
+      "answer": 0,
+      "plays": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "take": 2,
+      "aIndex": 1,
+      "xIndex": 1,
+      "answer": 0,
+      "plays": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "take": 3,
+      "aIndex": 1,
+      "xIndex": 0,
+      "answer": 0,
+      "plays": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "take": 1,
+      "aIndex": 1,
+      "xIndex": 1,
+      "answer": 0,
+      "plays": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "take": 2,
+      "aIndex": 0,
+      "xIndex": 0,
+      "answer": 0,
+      "plays": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "take": 3,
+      "aIndex": 1,
+      "xIndex": 0,
+      "answer": 0,
+      "plays": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

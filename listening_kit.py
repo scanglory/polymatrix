@@ -1,0 +1,37 @@
+"""Collect standalone blind sessions from the currently rendered software examples."""
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+from blind_test import player, load
+from rack_compare import compare
+
+folder = Path("build/listening")
+folder.mkdir(exist_ok=True)
+readme = """Bentriarch | Offline listening kit
+
+Open a single HTML file locally in a desktop browser. Set a comfortable monitoring level. Play A, B and X all the way through, then choose the letter matching X. The order can change on every trial. There are 12 trials. Use Save results at the end to keep the anonymous JSON record. Nothing is uploaded.
+
+01  After Hours 808 with the production rack bypassed and active
+02  After Hours 808 with fixed tone and an automated one-bar sweep
+03  Glass and Glass Alloy bells in the same trap beat
+04  Bright Glass Alloy variation with 1x and 4x audio processing
+
+All clips are software. Use one uninterrupted session per comparison. The result estimates how well you can distinguish this pair, not which version you prefer. Keep each result, including scores near chance. Repeated attempts increase the chance of a high score. The audio ID links the result to the matching HTML. The included score_abx.py is optional and runs with Python 3.9 or newer.
+
+To recheck a saved score, run python3 score_abx.py 01-Weight.html Bentriarch-XXXXXXXXXXXX.json with your actual filenames.
+"""
+clips = [
+    ("01-Weight","rack/808-Bypass","rack/808-Rack"),
+    ("02-Tone","Tone-A","Tone-Sweep"),
+    ("03-Beat","Glass-beat","Glass-Alloy-beat"),
+    ("04-Ring","Ring-1x","Ring-4x"),
+]
+with ZipFile("build/Bentriarch-Listening.zip","w",ZIP_DEFLATED) as z:
+    z.writestr("Read me.txt",readme)
+    z.write("score_abx.py")
+    for title,a,b in clips:
+        pair,levels=compare([load(Path("build")/(name+".wav")) for name in (a,b)])
+        page,key=player([pair])
+        path=folder/(title+".html")
+        path.write_text(page)
+        z.write(path,path.name)
+        print(title,key,"LUFS and dBTP",levels)

@@ -2,6 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
 <title>Bentriarch · Blind listening</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121619;color:#fcf7ef;font:16px/1.5 system-ui;display:grid;min-height:100svh;place-items:center}
@@ -24,46 +25,85 @@ progress{accent-color:#83dec5;width:100%;height:7px;margin-top:20px}
 <section id="listen" aria-label="Listen"><button aria-label="Play A">A</button><button aria-label="Play B">B</button><button aria-label="Play X">X</button></section>
 <section id="vote" aria-label="Answer"><button disabled>X matches A</button><button disabled>X matches B</button></section>
 <small role="status">Listen to all three clips before answering. Answers stay on this device.</small>
-<button id="restart" hidden>New session</button>
+<section id="finish" hidden><button id="save">Save results</button><button id="restart">New session</button></section>
 </main>
 <script>
 const find=s=>document.querySelector(s);
-const clips=['FIRST_WAV','SECOND_WAV'].map(s=>new Audio('data:audio/wav;base64,'+s));
+const encoded=CLIP_PAIRS;
+const audioID="PAIR_HASH";
 const play=[...find('#listen').children], vote=[...find('#vote').children];
 const bit=()=>crypto.getRandomValues(new Uint8Array(1))[0]&1;
-let round=0,score=0,source=bit(),match=bit(),heard=new Set(),token=0;
+const log=[], cache=new Map();
+let context, playing, source=bit(), match=bit(), token=0;
+let plays=[0,0,0];
 function stop(){
-  token++;
-  clips.forEach(c=>{c.pause();c.onended=null});
+  ++token;
+  if(playing){playing.onended=null;playing.stop();playing.disconnect();playing=null}
   play.forEach(b=>b.setAttribute('aria-pressed','false'));
+}
+function decode(index){
+  if(!cache.has(index)){
+    const clips=encoded[index].map(s=>{
+      const bytes=Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
+      return context.decodeAudioData(bytes.buffer);
+    });
+    cache.set(index,Promise.all(clips));
+  }
+  return cache.get(index);
 }
 play.forEach((btn,i)=>btn.onclick=async()=>{
   stop();
-  const id=token, audio=clips[source^(i===2?match:i)];
-  audio.currentTime=0;
-  audio.onended=()=>{
+  const id=token, take=log.length%encoded.length;
+  try{
+    context??=new AudioContext();
+    await context.resume();
+    const pair=await decode(take);
     if(id!==token)return;
-    heard.add(i);
-    btn.setAttribute('aria-pressed','false');
-    if(heard.size===3){
-      vote.forEach(b=>b.disabled=false);
-      find('small').textContent='Choose the matching clip or listen again.';
+    const node=context.createBufferSource();
+    playing=node;
+    node.buffer=pair[source^(i===2?match:i)];
+    node.connect(context.destination);
+    node.onended=()=>{
+      if(id!==token)return;
+      playing=null;
+      node.disconnect();
+      plays[i]++;
+      btn.setAttribute('aria-pressed','false');
+      if(plays.every(n=>n>0)){
+        vote.forEach(b=>b.disabled=false);
+        find('small').textContent='Choose the matching clip or listen again.';
+      }
+    };
+    btn.setAttribute('aria-pressed','true');
+    node.start();
+  }catch(e){
+    if(id===token){
+      stop();cache.delete(take);
+      find('small').textContent='Playback failed. Open the downloaded file in Safari or Chrome.';
     }
-  };
-  try{await audio.play();if(id===token)btn.setAttribute('aria-pressed','true')}
-  catch(e){if(id===token)find('small').textContent='Playback failed. Open the downloaded file in Safari or Chrome.'}
+  }
 });
 vote.forEach((btn,i)=>btn.onclick=()=>{
-  if(heard.size!==3 || round>=12)return;
-  stop();score+=Number(match===i);round++;
+  if(!plays.every(n=>n>0)||log.length>=12)return;
+  stop();
+  log.push({take:1+log.length%encoded.length,aIndex:source,xIndex:source^match,answer:i,plays});
+  const round=log.length;
   find('progress').value=round;
-  heard.clear();vote.forEach(b=>b.disabled=true);
+  plays=[0,0,0];vote.forEach(b=>b.disabled=true);
   if(round===12){
+    const score=log.filter(t=>(t.aIndex^t.answer)===t.xIndex).length;
+    let chance=0,combinations=1;
+    for(let j=0;j<=12;j++){
+      if(j>=score)chance+=combinations/4096;
+      combinations=combinations*(12-j)/(j+1);
+    }
     find('#listen').hidden=find('#vote').hidden=true;
     find('#count').textContent='Complete';
     find('h1').textContent=score+' of 12 correct';
-    find('#guide').textContent='Random guessing averages 6 of 12. This session tests whether you can hear a difference in this pair. It does not measure preference or prove that two instruments sound identical.';
-    find('small').textContent='';find('#restart').hidden=false;
+    find('#guide').textContent='With random guesses, the chance of this score or higher is '+(100*chance).toFixed(2)+'% in one session. This tests whether you hear a difference. It cannot establish preference or prove the sounds identical.';
+    find('small').textContent='Audio ID '+audioID.slice(0,12)+' · Save the trial record before closing this page.';
+    find('#finish').hidden=false;
+    find('#save').focus();
     return;
   }
   match=bit();source=bit();
@@ -71,6 +111,14 @@ vote.forEach((btn,i)=>btn.onclick=()=>{
   find('small').textContent='New trial. The reference order may have changed.';
   play[0].focus();
 });
+find('#save').onclick=()=>{
+  const data={version:1,audioID,trials:log};
+  const link=document.createElement('a');
+  link.download='Bentriarch-'+audioID.slice(0,12)+'.json';
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+};
 find('#restart').onclick=()=>location.reload();
 </script>
 </html>

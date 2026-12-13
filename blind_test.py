@@ -2,6 +2,8 @@
 import argparse
 import base64
 import io
+import hashlib
+import json
 from pathlib import Path
 
 import numpy as np
@@ -25,7 +27,30 @@ def load(path):
 def encode(x):
     data = io.BytesIO()
     wavfile.write(data, rate, np.rint(x*32767).astype("<i2"))
-    return base64.b64encode(data.getvalue()).decode("ascii")
+    return data.getvalue()
+
+
+def player(takes):
+    """Hash the actual PCM16 WAVs, independent of file names and metadata."""
+    if len(takes) not in (1, 3):
+        raise ValueError("Use one pair or three successive pairs")
+    digest = hashlib.sha256()
+    clips = []
+    for pair in takes:
+        if len(pair)!=2 or pair[0].shape != pair[1].shape:
+            raise ValueError("Use aligned equal-length pairs")
+        row = []
+        for x in pair:
+            if x.ndim!=2 or x.shape[1]!=2 or not np.isfinite(x).all() or np.max(abs(x))>=1:
+                raise ValueError("Invalid stereo samples")
+            audio = encode(x)
+            digest.update(audio)
+            row.append(base64.b64encode(audio).decode("ascii"))
+        if row[0] == row[1]:
+            raise ValueError("Clips are identical after export")
+        clips.append(row)
+    page = Path(__file__).with_name("blind_test.html").read_text()
+    return page.replace("CLIP_PAIRS", json.dumps(clips)).replace("PAIR_HASH",digest.hexdigest()),digest.hexdigest()
 
 
 if __name__ == "__main__":
@@ -41,7 +66,6 @@ if __name__ == "__main__":
         parser.error("Match lengths and align the first transient before export")
     pair, metrics = compare(pair)
     print("ABX integrated LUFS and true peak dBTP", metrics)
-    page = Path(__file__).with_name("blind_test.html").read_text()
-    for slot, x in zip(("FIRST_WAV", "SECOND_WAV"), pair):
-        page = page.replace(slot, encode(x))
+    page, key = player([pair])
+    print("Audio SHA-256",key)
     args.output.write_text(page)

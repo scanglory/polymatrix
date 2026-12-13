@@ -39,6 +39,10 @@ build/qa/venv/bin/python voice_capture.py /path/to/mono-takes --out build/hardwa
 
 A difference returns a nonzero exit code and appears in the CSV. Keep the original stereo passes for level-matched blind listening. FL Studio project recall and live controller response still need separate testing.
 
+## Offline listening and capture checks
+
+See [ABX protocol](ABX.md) for VST3 reference rendering, calibration checks, the software-only controls and score verification.
+
 ## Tone recall and sweep
 
 The editor test saves an edited B side at 37%, opens the state on a new processor, checks both parameter sets and a recorded note, then loads a state without a pair. A held 808 tests 0%, 50%, 100%, 50%, 0% against the expected cutoff (515, 1030, 2060 Hz) and rack blend. The [test source](../SequenceCheck.h) also generates a component state with After Hours 808 and a brighter Weight 808. The JUCE host loads this into the compiled VST3 and saves and reloads it through the host interface.
