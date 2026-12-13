@@ -319,7 +319,7 @@ struct App final : JUCEApplication {
   };
   std::unique_ptr<Window> window;
   const String getApplicationName() override { return "Bentriarch"; }
-  const String getApplicationVersion() override { return "0.38.0"; }
+  const String getApplicationVersion() override { return "0.39.0"; }
   void initialise(const String &args) override {
     if (args == "--self-test") {
       Surface test;

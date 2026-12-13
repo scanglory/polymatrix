@@ -22,6 +22,87 @@ inline void midiOutCheck(AudioPluginFormatManager &manager,
         p->prepareToPlay(sr, block);
         return p;
       };
+      {
+        auto test = create();
+        MidiBuffer buf;
+        AudioBuffer<float> audio(2, block);
+        auto process = [&] {
+          audio.clear();
+          test->processBlock(audio, buf);
+          std::vector<Row> out;
+          for (auto event : buf) {
+            auto msg = event.getMessage();
+            check(msg.isPitchWheel() || msg.isControllerOfType(1) ||
+                      msg.isNoteOnOrOff(),
+                  "unwanted wheel output");
+            out.push_back({event.samplePosition, msg.getChannel(),
+                           msg.isPitchWheel()   ? 224
+                           : msg.isController() ? 176
+                           : msg.isNoteOn()     ? 144
+                                                : 128,
+                           msg.isPitchWheel()   ? msg.getPitchWheelValue()
+                           : msg.isController() ? msg.getControllerValue()
+                           : msg.isNoteOn()     ? int(msg.getVelocity())
+                                                : 0});
+          }
+          buf.clear();
+          return out;
+        };
+        auto gesture = [&] {
+          buf.addEvent(MidiMessage::pitchWheel(3, 12345), 11);
+          buf.addEvent(MidiMessage::controllerEvent(3, 1, 94), 38);
+          buf.addEvent(MidiMessage::controllerEvent(3, 11, 80), 51);
+        };
+        gesture();
+        check(process().empty(), "wheel default");
+        set(test, "Send wheels", 1);
+        set(test, "MIDI output channel", 8.f / 15);
+        gesture();
+        check(process() ==
+                  std::vector<Row>{{11, 9, 224, 12345}, {38, 9, 176, 94}},
+              "wheel routing");
+        set(test, "MIDI output channel", 1);
+        check(process() == std::vector<Row>{{0, 9, 224, 8192}, {0, 9, 176, 0}},
+              "wheel channel reset");
+        gesture();
+        check(process() ==
+                  std::vector<Row>{{11, 16, 224, 12345}, {38, 16, 176, 94}},
+              "wheel remap");
+        set(test, "Send wheels", 0);
+        check(process() ==
+                  std::vector<Row>{{0, 16, 224, 8192}, {0, 16, 176, 0}},
+              "wheel disable reset");
+        set(test, "Send keys", 1);
+        for (int mode = 0; mode < 4; ++mode) {
+          set(test, "Velocity curve", mode / 3.f);
+          int previous = 0;
+          for (int vel = 1; vel <= 127; ++vel) {
+            buf.addEvent(MidiMessage::noteOn(1, 60, uint8_t(vel)), 3);
+            buf.addEvent(MidiMessage::noteOff(1, 60), 39);
+            auto rows = process();
+            check(rows.size() == 2 && rows[0][0] == 3 && rows[0][1] == 16 &&
+                      rows[0][2] == 144 && rows[1] == Row{39, 16, 128, 0},
+                  "curve release");
+            int value = rows[0][3];
+            check(value >= previous && value >= 1 && value <= 127 &&
+                      (vel != 127 || value == 127),
+                  "velocity range");
+            check(mode == 0   ? value == vel
+                  : mode == 1 ? (vel < 64 ? value <= vel : value >= vel)
+                  : mode == 2 ? value <= vel
+                              : value >= vel,
+                  "velocity direction");
+            if (vel == 32)
+              check(value == std::array<int, 4>{32, 26, 8, 56}[mode],
+                    "velocity law");
+            previous = value;
+          }
+        }
+        std::cout
+            << sr << " / " << block
+            << " velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS"
+            << std::endl;
+      }
       auto p = create(), q = create();
       AudioBuffer<float> audio(2, block);
       MidiBuffer m;
@@ -168,5 +249,40 @@ inline void midiOutCheck(AudioPluginFormatManager &manager,
     }
     check(path.getSiblingFile(name + "-out.csv").replaceWithText(previous),
           "capture");
+  }
+}
+
+inline void velocitySeeds(AudioPluginFormatManager &manager,
+                          const PluginDescription &desc, const File &bundle) {
+  auto dir = File::getCurrentWorkingDirectory().getChildFile("build/touch");
+  check(dir.createDirectory().wasOk(), "touch folder");
+  MemoryBlock preset;
+  check(bundle.getSiblingFile("Factory sounds/Glass.vstpreset")
+            .loadFileAsData(preset),
+        "Glass preset");
+  String error;
+  auto p = manager.createPluginInstance(desc, 48000, 512, error);
+  check(p && p->getVST3Client(), "touch source");
+  p->prepareToPlay(48000, 512);
+  auto set = [&](String name, float value) {
+    for (auto *x : p->getParameters())
+      if (x->getName(64) == name) {
+        x->setValueNotifyingHost(value);
+        return;
+      }
+    throw std::runtime_error(name.toStdString());
+  };
+  int index = 0;
+  for (String curve : {"Linear", "Base", "Hard", "Soft"}) {
+    check(p->getVST3Client()->setPreset(preset), "Glass import");
+    set("Cutoff", std::pow(460.f / 17960.f, .3f));
+    set("Velocity depth", .875f);
+    set("Velocity curve", index++ / 3.f);
+    auto bytes = p->getVST3Client()->getPreset();
+    check(bytes.getSize() > 48 &&
+              dir.getChildFile("Glass " + curve + ".vstpreset")
+                  .replaceWithData(bytes.getData(), bytes.getSize()),
+          "touch export");
+    std::cout << "Glass " << curve << " exported" << std::endl;
   }
 }

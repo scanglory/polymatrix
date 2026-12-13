@@ -38,7 +38,12 @@ for preset in presets:
     if "send_keys" in b.parameters:
         b.send_keys = b.send_arp_seq = True
         b.midi_output_channel = "Channel 16"
+    if "velocity_curve" in b.parameters:
+        b.velocity_curve, b.send_wheels = "Soft", True
     b.load_preset(str(preset))
+    if "velocity_curve" in b.parameters:
+        assert b.velocity_curve == getattr(a, "velocity_curve", "Linear")
+        assert b.send_wheels == getattr(a, "send_wheels", False)
     if "send_keys" in b.parameters:
         assert b.send_keys == getattr(a, "send_keys", False)
         assert b.send_arp_seq == getattr(a, "send_arp_seq", False)

@@ -47,10 +47,10 @@ Setting,Manual control,Status,Source,Scope or difference
 4.6,Tuning Scale Select,Missing,MidiBridge.h,No stored tuning scale selection or MIDI Tuning Standard
 4.7,Sequence Random Repeat,Available,Arpeggiator.h,Random can avoid adjacent duplicate pitches and equivalent chords
 4.8,MIDI OUT Filter - Panel Knobs,Missing,Plugin.cpp,No outgoing knob data or output filter
-4.9,MIDI OUT Filter - Pitch/Mod Wheels,Missing,Plugin.cpp,No outgoing wheel data or output filter
+4.9,MIDI OUT Filter - Pitch/Mod Wheels,Available,MidiNoteOut.h,Send wheels forwards pitch bend and CC1 as VST3 events. Opt in versus default on
 4.10,MIDI OUT Filter – Keys,Available,MidiNoteOut.h,Send keys filters live note output. Opt in versus default on
 5.1,ARP/SEQ CV OUT Mirrors KB CV,Available,Engine.h,Keys to steps or Follow active mirrors pitch gate and velocity at idle
 5.2,KB CV OUT Mirrors ARP/SEQ CV,Available,Engine.h,Steps to keys or Follow active mirrors pitch gate and velocity during playback
-5.3,MIDI Velocity Curves,Missing,MidiBridge.h,No four-way velocity curve setting
+5.3,MIDI Velocity Curves,Available,MidiBridge.h,Linear Base Hard Soft on incoming strikes. Linear default versus Base. Software curves uncalibrated
 10.1,Load Default Settings,Hardware,Plugin.cpp,Hardware global reset
 10.2,Show Firmware Version,Hardware,Plugin.cpp,Hardware firmware display

@@ -4,6 +4,42 @@ void checkSequenceEditor() {
     if (!ok)
       throw std::runtime_error("sequence regression");
   };
+  {
+    Instrument source;
+    source.prepareToPlay(48000,128);
+    Editor ui(source);
+    require(!ui.jackPanel.wheels.getToggleState());
+    ui.jackPanel.wheels.setToggleState(true, sendNotificationSync);
+    require(source.sendWheels->load() == 1);
+    auto &menu=ui.modPanel.response;
+    require(menu.getText()=="Linear");
+    for(int i=4;i>=1;--i){
+      menu.setSelectedId(i, sendNotificationSync);
+      require(source.velocityCurve->load()==i-1);
+    }
+    menu.setSelectedId(3, sendNotificationSync);
+    source.sequences.recording.store(0);
+    MidiBuffer messages;
+    AudioBuffer<float> audio(2,128);
+    messages.addEvent(MidiMessage::noteOn(1,52,uint8_t(64)),5);
+    messages.addEvent(MidiMessage::noteOff(1,52),30);
+    source.processBlock(audio,messages);
+    auto &slot=source.sequences.slots[0];
+    require(slot.length.load()==1 && ((slot.data[0].load()>>41)&127)==32);
+    require(std::abs(source.engine->arp.keyVelocity-32.f/127)<1.e-6);
+    require(std::abs(source.engine->velocity-32.f/127)<1.e-6);
+    source.sequences.recording.store(-1);
+    menu.setSelectedId(4,sendNotificationSync);
+    auto select=[&](String id,float value) {
+      source.state.getParameter(id)->setValueNotifyingHost(value);
+    };
+    select("sequence",1.f/12);
+    select("seqKeys",1);
+    select("arpOn",1);
+    select("sendPattern",1);
+    source.processBlock(audio,messages);
+    require(messages.getNumEvents()==1 && (*messages.begin()).getMessage().getVelocity()==32);
+  }
   Instrument processor;
   processor.prepareToPlay(48000, 512);
   Editor editor(processor);

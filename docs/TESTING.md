@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.38.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.39.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -237,3 +237,22 @@ build/qa/venv/bin/python test_relay_pack.py "$plugin"
 ```
 
 [Host checks](../MidiOutCheck.h) feed a second instance and compare note offsets at 127 and 512 frames. The independent sequence test uses Afterglow to isolate local silence. Live keyboard notes still play through the internal voice. [Relay](../midi_out_beat.py) checks both sequence captures against the score at 48 kHz and saves one MIDI tick per sample at 128 BPM. [Archive replay](../test_relay_pack.py) uses a third buffer size and verifies the blind listening audio against the WAVs. These are software comparisons. [Results](../evidence/midi-output.txt)
+
+## Keyboard expression
+
+Mod → Key curve acts once on incoming nonzero strikes before keyboard CV, expression, MIDI sends, arpeggiation and recording. Captured sequence velocities remain fixed. At normalized velocity x, Linear uses x, Base uses x + (x − 0.5)x(1 − x), Hard uses x² and Soft uses x(2 − x). Round to the nearest MIDI velocity in 1–127. Zero still releases. The manual names the choices without giving measured curves. Linear preserves earlier projects. Hardware defaults to Base.
+
+I/O → Send wheels forwards 14-bit pitch bend and 7-bit CC1 on the output channel via VST3 legacy controller events. It starts off. The host must pass these events. The plugin sends neutral values for displaced wheels before changing channels or disabling the route. A new gesture is needed on the new channel. Wheel and note attacks share a budget of 960 per block to reserve room for note releases.
+
+Run these commands with the packaged plugin path after building PluginCheck.
+
+```sh
+check=build/PluginCheck_artefacts/Release/PluginCheck
+"$check" "$plugin" sequence-seeds
+"$check" "$plugin" midi-out
+"$check" "$plugin" velocity-seeds
+build/qa/venv/bin/python touch_beat.py "$plugin"
+build/qa/venv/bin/python touch_beat.py "$plugin" --replay
+```
+
+[Host tests](../MidiOutCheck.h) sweep 127 velocities per curve across three sample rates and two block sizes. [Native recording](../SequenceCheck.h) checks that velocity 64 recorded on Hard produces 32 on the keyboard CV and stored step, then plays back as 32 after switching to Soft. [Touch](../touch_beat.py) independently computes input velocities and compares them through a Linear preset against the same phrase through each curve. The archive test checks both blind pages and replays the MIDI and presets at 256 frames. [Results](../evidence/expression.txt)

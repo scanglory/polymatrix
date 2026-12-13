@@ -102,8 +102,8 @@ StringArray sendChannels() {
 }
 struct JackPanel final : Component {
   ComboBox send;
-  ToggleButton notes{"Send keys"}, steps{"Send arp / seq"};
-  State::ButtonAttachment notesLink, stepsLink;
+  ToggleButton notes{"Send keys"}, steps{"Send arp / seq"}, wheels{"Send wheels"};
+  State::ButtonAttachment notesLink, stepsLink, wheelsLink;
   ComboBox pulses;
   ToggleButton always{"Always send"}, locked{"Lock keys to grid"};
   State::ButtonAttachment alwaysLink, lockLink;
@@ -111,6 +111,7 @@ struct JackPanel final : Component {
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> links;
   JackPanel(State &s)
       : notesLink(s, "sendKeys", notes), stepsLink(s, "sendPattern", steps),
+        wheelsLink(s, "sendWheels", wheels),
         alwaysLink(s, "clockAlways", always), lockLink(s, "keyGrid", locked) {
     addAndMakeVisible(send);
     send.addItemList(sendChannels(), 1);
@@ -118,6 +119,8 @@ struct JackPanel final : Component {
     links.push_back(std::make_unique<State::ComboBoxAttachment>(s, "sendChannel", send));
     addAndMakeVisible(notes);
     addAndMakeVisible(steps);
+    addAndMakeVisible(wheels);
+    wheels.setTitle("Send pitch bend and mod wheel to MIDI output");
     addAndMakeVisible(pulses);
     pulses.addItemList(outputRates(), 1);
     pulses.setTitle("Clock output pulses per quarter note");
@@ -137,8 +140,9 @@ struct JackPanel final : Component {
   }
   void resized() override {
     send.setBounds(352, 246, 155, 30);
-    notes.setBounds(539, 246, 145, 30);
-    steps.setBounds(726, 246, 193, 30);
+    notes.setBounds(522, 246, 115, 30);
+    steps.setBounds(643, 246, 147, 30);
+    wheels.setBounds(793, 246, 140, 30);
     pulses.setBounds(20, 177, 195, 32);
     always.setBounds(20, 213, 195, 30);
     locked.setBounds(20, 246, 195, 30);

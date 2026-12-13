@@ -116,6 +116,11 @@ int main(int argc, char **argv) try {
                    File::getCurrentWorkingDirectory().getChildFile(argv[1]));
     return 0;
   }
+  if (argc == 3 && String(argv[2]) == "velocity-seeds") {
+    velocitySeeds(manager, *list[0],
+                  File::getCurrentWorkingDirectory().getChildFile(argv[1]));
+    return 0;
+  }
   if (argc == 3 && String(argv[2]) == "midi-out") {
     midiOutCheck(manager, *list[0]);
     return 0;

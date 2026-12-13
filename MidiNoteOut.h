@@ -47,10 +47,30 @@ struct MidiNoteOut final : MidiBridge::NoteSink {
     while (count)
       change(chord[--count], 0, 2);
   }
-  void begin(int ch, bool k, bool p) {
+  bool wheels = false;
+  int bend = 8192, modulation = 0;
+  void wheel(bool pitch, int value) override {
+    if (!wheels || !budget)
+      return;
+    --budget;
+    if (pitch) {
+      bend = value;
+      events.addEvent(juce::MidiMessage::pitchWheel(channel, value), position);
+    } else {
+      modulation = value;
+      events.addEvent(juce::MidiMessage::controllerEvent(channel, 1, value), position);
+    }
+  }
+  void begin(int ch, bool k, bool p, bool w, bool inputChanged) {
     events.clear();
     position = 0;
     budget = 960; // JUCE caps VST3 at 2048 events including releases.
+    // Return a downstream synth to neutral before dropping its route.
+    if (restarting || channel != ch || !w || inputChanged) {
+      if (bend != 8192) wheel(true, 8192);
+      if (modulation) wheel(false, 0);
+    }
+    wheels = w;
     if (restarting || channel != ch || !k)
       clearKeys();
     if (restarting || channel != ch || !p)

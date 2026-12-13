@@ -272,6 +272,10 @@ State::ParameterLayout parameters() {
       ParameterID{"sendKeys", 30}, "Send keys", false));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"sendPattern", 30}, "Send arp / seq", false));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"velocityCurve", 31}, "Velocity curve", velocityCurves, 0));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"sendWheels", 31}, "Send wheels", false));
   return result;
 }
 #include "TonePair.h"
@@ -340,6 +344,8 @@ public:
   MidiNoteOut output;
   std::atomic<float> *sendChannel = state.getRawParameterValue("sendChannel"),
                      *sendKeys = state.getRawParameterValue("sendKeys"),
+                     *velocityCurve = state.getRawParameterValue("velocityCurve"),
+                     *sendWheels = state.getRawParameterValue("sendWheels"),
                      *sendPattern = state.getRawParameterValue("sendPattern");
   MidiBridge bridge;
   std::atomic<int> meter{0};
@@ -487,7 +493,8 @@ public:
         // Through 0.35 keyboard CV followed the engine's sounding notes.
         // Loading a pre-0.38 preset must also close both MIDI sends.
         for (String id : {"linkCutoff", "filterNoiseOut", "extendAux", "cvMirror",
-                          "sendChannel", "sendKeys", "sendPattern"}) {
+                          "sendChannel", "sendKeys", "sendPattern", "velocityCurve",
+                          "sendWheels"}) {
           if (!tree.getChildWithProperty("id", id).isValid())
             tree.appendChild(ValueTree("PARAM", {{"id", id}, {"value", 0.f}}),
                              nullptr);
@@ -737,9 +744,11 @@ public:
     if (gateInput)
       run = e.runHigh;
     e.mirrorMode = int(mirror->load());
-    output.begin(1 + int(sendChannel->load()), sendKeys->load() > .5f,
-                 sendPattern->load() > .5f);
     int channel = int(inputChannel->load());
+    bridge.curve = int(velocityCurve->load());
+    output.begin(1 + int(sendChannel->load()), sendKeys->load() > .5f,
+                 sendPattern->load() > .5f, sendWheels->load() > .5f,
+                 listening != channel);
     if (listening != channel) {
       // A note-off on the old channel will no longer arrive. Release key
       // ownership without a panic that would suspend independent patterns.

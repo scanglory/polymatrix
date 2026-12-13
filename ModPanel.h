@@ -27,8 +27,9 @@ StringArray bendChoices() {
     items.add(i == 0 ? String("Off") : String(i) + " st");
   return items;
 }
+const StringArray velocityCurves{"Linear", "Base", "Hard", "Soft"};
 struct ModPanel final : Component {
-  ComboBox bend;
+  ComboBox bend, response;
   ToggleButton polarity{"Unipolar square"}, extended{"CV up to 620 Hz"};
   State::ButtonAttachment polarityLink, extendedLink;
   std::array<Slider, 9> dials;
@@ -37,6 +38,11 @@ struct ModPanel final : Component {
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
   ModPanel(State &s) : polarityLink(s, "positiveSquare", polarity),
                        extendedLink(s, "extendAux", extended) {
+    addAndMakeVisible(response);
+    response.setTitle("Keyboard velocity curve");
+    response.addItemList(velocityCurves, 1);
+    combos.push_back(std::make_unique<State::ComboBoxAttachment>(
+        s, "velocityCurve", response));
     addAndMakeVisible(polarity);
     addAndMakeVisible(extended);
     addAndMakeVisible(bend);
@@ -81,6 +87,7 @@ struct ModPanel final : Component {
     }
   }
   void resized() override {
+    response.setBounds(811, 246, 114, 30);
     polarity.setBounds(16, 245, 204, 32);
     bend.setBounds(340, 244, 110, 32);
     extended.setBounds(492, 245, 185, 32);
@@ -91,8 +98,8 @@ struct ModPanel final : Component {
       dials[i].setBounds(6 + 91 * i, 132, 91, 103);
     for (int i = 0; i < 2; i++) {
       dials[i + 5].setBounds(482 + i * 97, 132, 97, 103);
-      dials[i + 7].setBounds(836, 41 + i * 120, 100, 99);
-      menus[i + 3].setBounds(708, 90 + i * 120, 125, 32);
+      dials[i + 7].setBounds(836, 34 + i * 105, 100, 99);
+      menus[i + 3].setBounds(708, 85 + i * 105, 125, 32);
     }
   }
   void paint(Graphics &g) override {
@@ -114,10 +121,11 @@ struct ModPanel final : Component {
                            "Wheel min", "Rate",  "Cutoff"};
     for (int i = 0; i < 7; i++)
       label(names[i], dials[i].getX(), 108, dials[i].getWidth(), ink);
-    label("Velocity", 708, 60, 125, ink);
-    label("Pressure", 708, 180, 125, ink);
+    label("Velocity", 708, 56, 125, ink);
+    label("Pressure", 708, 161, 125, ink);
+    label("Key curve", 698, 250, 109, gold);
     label("Pitch bend", 226, 248, 112, violet);
     g.setColour(base);
-    g.drawHorizontalLine(149, 705, 927);
+    g.drawHorizontalLine(136, 705, 927);
   }
 };

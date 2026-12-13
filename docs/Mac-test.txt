@@ -1,4 +1,8 @@
-Bentriarch 0.38.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.39.0 | Apple Silicon Mac | Pre-beta development test
+
+In Mod choose Key curve. Linear passes the incoming velocity unchanged. Base adds a gentle S curve. Hard needs a firmer strike, Soft makes gentle strikes stronger. To hear the difference, try Glass with Cutoff around 500 Hz, Velocity set to Cutoff and depth at 75%. Curves apply to new strikes. Recorded steps retain the velocity captured at recording time.
+
+In I/O turn on Send wheels to forward pitch bend and CC1 on the selected output channel. This requires a host that passes VST3 controller events. Test on a separate receiving instrument. Switching the send off while processing returns a displaced bend to center and modulation to zero. Leave sends off on the receiving instrument.
 
 In I/O choose the MIDI OUT channel. Send keys passes live notes. Send arp / seq sends generated notes. Both start off. Route the source to another instrument in a host that supports VST3 note output. Avoid routing back into the source. For a silent pattern source use Independent with CV only and leave the keyboard idle. Live keys still play locally. To stop an outgoing note before changing plugins, switch off both sends while the host is processing.
 

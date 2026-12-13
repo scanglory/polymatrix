@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.38 · 2026-12-12
+# Bentriarch Sound Lab · PM0.39 · 2026-12-12
 
-## Bentriarch 0.38 · Apple Silicon · Pre-beta
+## Bentriarch 0.39 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[Touch beat](build/Touch-Beat.wav) · [Bells alone](build/Touch-Bells.wav) · [Blind listening](build/Touch-Beat-ABX.html) · [Four Glass presets, MIDI and comparisons](build/Bentriarch-Touch.zip)
+
+**Mod → Key curve** shapes new strikes. Linear passes the original velocity, Base adds a gentle S curve, Hard needs a firmer strike and Soft lifts light notes. In Touch the same phrase switches from Hard to Soft at 3.75 seconds. **I/O → Send wheels** routes pitch bend and CC1 independently of notes. [Details](docs/TESTING.md#keyboard-expression) · [Verification](evidence/expression.txt)
 
 [Relay beat](build/Relay-Beat.wav) · [Bass only](build/Relay-Bass.wav) · [Blind test](build/Relay-Beat-ABX.html) · [MIDI, presets and audio](build/Bentriarch-Relay.zip)
 
@@ -30,7 +34,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.38.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.39.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

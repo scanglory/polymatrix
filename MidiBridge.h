@@ -5,8 +5,21 @@
 // Producers never wait. If delivery fails, discard pending events and release
 // every note on the next audio block rather than risking a stuck gate.
 struct MidiBridge final : juce::MidiInputCallback {
+  // These are software response laws. Apply once, before CV, capture and
+  // MIDI fan-out. Stored steps already contain their performance velocity.
+  enum Curve { linear, baseCurve, hard, soft };
+  int curve = linear;
+  static int response(int value, int mode) noexcept {
+    if (!value || mode == linear)
+      return value;
+    const double x = value / 127.;
+    const double y = mode == hard ? x*x : mode == soft ? x*(2-x)
+                                               : x + (x-.5)*x*(1-x);
+    return std::clamp(int(127*y+.5), 1, 127);
+  }
   struct NoteSink {
     virtual void key(int, int) = 0;
+    virtual void wheel(bool pitch, int value) = 0;
     virtual void clearKeys() = 0;
     virtual ~NoteSink() = default;
   };
@@ -100,6 +113,7 @@ struct MidiBridge final : juce::MidiInputCallback {
           release(engine);
           continue;
         }
+        value = response(value, curve);
         if (sink) sink->key(key, value);
         ++depth[channel][key];
         pressed[key] |= bit;
@@ -128,9 +142,11 @@ struct MidiBridge final : juce::MidiInputCallback {
         engine.wave = std::min(4, value * 5 / 128);
       } else if (status == 208)
         engine.pressure = key / 127.f;
-      else if (status == 224)
-        engine.bendCents = ((value << 7) + key - 8192) * 200.f / 8192;
-      else if (key == 120 || key == 123)
+      else if (status == 224) {
+        const int pitch = (value << 7) + key;
+        engine.bendCents = (pitch - 8192) * 200.f / 8192;
+        if (sink) sink->wheel(true, pitch);
+      } else if (key == 120 || key == 123)
         release(engine);
       else if (key == 102)
         source = value;
@@ -143,9 +159,10 @@ struct MidiBridge final : juce::MidiInputCallback {
         engine.matrix.depth = {};
       else if (key == 11)
         engine.expressionPedal = value / 127.f;
-      else if (key == 1)
+      else if (key == 1) {
         engine.mod.wheel = value / 127.f;
-      else if (key == 25)
+        if (sink) sink->wheel(false, value);
+      } else if (key == 25)
         engine.mod.rateHz = .07f * std::pow(20.f / .07f, value / 127.f);
       else if (key == 26)
         engine.mod.pitchCents = 200.f * value / 127;
