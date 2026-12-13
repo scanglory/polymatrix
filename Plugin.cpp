@@ -1,3 +1,4 @@
+#include "BassAnchor.h"
 #include "Ember.h"
 #include "MidiBridge.h"
 #include "PatchPanel.h"
@@ -222,6 +223,8 @@ State::ParameterLayout parameters() {
         utilityAudioChoices, 0));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"utilityOversampling", 19}, "Utility oversampling", true));
+  result.add(std::make_unique<AudioParameterChoice>(
+      ParameterID{"fxAnchor", 20}, "Bass anchor", anchorOptions(), 0));
   return result;
 }
 #include "TonePair.h"
@@ -265,6 +268,7 @@ public:
   std::array<std::atomic<float> *, 7> mix{};
   std::array<std::atomic<float> *, 5> pulseOptions{};
   std::atomic<float> *fxOn = nullptr;
+  std::atomic<float> *anchor = state.getRawParameterValue("fxAnchor");
   MidiBridge bridge;
   std::atomic<int> meter{0};
   Instrument()
@@ -476,6 +480,7 @@ public:
                            std::round(signals[j + 3]->load() * 1000.f) /
                                1000.f};
     }
+    const int bassMode = int(anchor->load());
     float powered = TonePair::interpolate(fxOn->load(), pair.power.load(), t);
     auto val = [&](int i) {
       float v = p[i]->load(std::memory_order_relaxed);
@@ -648,7 +653,7 @@ public:
                                                      : e.mixTap);
         l[pos] = .35f * x[0];
         r[pos] = .35f * x[1];
-        rack->process(l[pos], r[pos], target, powered);
+        rack->process(l[pos], r[pos], target, powered, bassMode);
         peak = std::max({peak, std::abs(l[pos]), std::abs(r[pos])});
         ++pos;
       }

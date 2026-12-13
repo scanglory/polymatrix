@@ -1,0 +1,3 @@
+44100 Hz 42 cases, max mono dB error 1.38338e-07, max side gain error 1.8482e-08, automated peak step 0.00271967 PASS
+48000 Hz 42 cases, max mono dB error 4.57049e-07, max side gain error 5.03872e-08, automated peak step 0.00248548 PASS
+96000 Hz 42 cases, max mono dB error 2.51107e-07, max side gain error 2.3351e-08, automated peak step 0.00124223 PASS

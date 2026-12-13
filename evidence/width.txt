@@ -1,3 +1,4 @@
 Square baseline and experiment LUFS / dBTP [(-20.0, -10.19), (-20.0, -10.25)]
 Pulse baseline and experiment LUFS / dBTP [(-20.0, -4.59), (-20.01, -4.52)]
 ABX integrated LUFS and true peak dBTP [(-20.0, -4.66), (-20.0, -4.58)]
+Audio SHA-256 ed537f9abf94c75074ecd1e94ab60d8ba5c207ed4492c6e8e3725e1162d97399

@@ -74,3 +74,7 @@ cp "$scratch/utility-audio.log" evidence/utility-audio.txt
 cp "$scratch/ring-host.log" evidence/ring-host.txt
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror utility_audio_test.cpp -o "$scratch/utility_audio_test"
 "$scratch/utility_audio_test" | tee evidence/utility-transitions.txt
+"$python" test_anchor_host.py "$plugin" | tee "$scratch/anchor-host.log"
+cp "$scratch/anchor-host.log" evidence/anchor-host.txt
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined bass_anchor_test.cpp -o "$scratch/bass_anchor_test"
+"$scratch/bass_anchor_test" | tee evidence/anchor-filter.txt

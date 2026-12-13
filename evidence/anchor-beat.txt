@@ -1,0 +1,2 @@
+wide -19.99 LUFS -7.43 dBTP
+anchor -20.01 LUFS -7.77 dBTP

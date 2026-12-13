@@ -1,0 +1,31 @@
+Native editor expansion and 72 zero-depth defaults PASS
+20 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.27.0
+Wide Body 808 VST3 preset, six-second stereo recall, peak error 1.04308e-07, relative RMS 1.57514e-07
+Wide Body 808 preset recall PASS
+808 127 vs 512 frames sample-identical PASS
+808 MIDI and stereo render PASS
+44100 bypass low mid, low side, high side, mono RMS dBFS [ -21.13 -180.   -180.    -20.83]
+44100 center low mid, low side, high side, mono RMS dBFS [ -20.5  -180.   -180.    -20.15]
+44100 wide low mid, low side, high side, mono RMS dBFS [-26.04 -27.58 -58.92 -25.58]
+44100 anchor low mid, low side, high side, mono RMS dBFS [-20.54 -58.37 -59.32 -20.26]
+44100 Hz bottom restored, upper stereo retained, 127/512 recall PASS
+48000 bypass low mid, low side, high side, mono RMS dBFS [ -21.13 -180.   -180.    -20.83]
+48000 center low mid, low side, high side, mono RMS dBFS [ -20.49 -180.   -180.    -20.15]
+48000 wide low mid, low side, high side, mono RMS dBFS [-26.04 -27.58 -59.   -25.58]
+48000 anchor low mid, low side, high side, mono RMS dBFS [-20.54 -58.36 -59.4  -20.26]
+48000 Hz bottom restored, upper stereo retained, 127/512 recall PASS
+96000 bypass low mid, low side, high side, mono RMS dBFS [ -21.13 -180.   -180.    -20.82]
+96000 center low mid, low side, high side, mono RMS dBFS [ -20.49 -180.   -180.    -20.15]
+96000 wide low mid, low side, high side, mono RMS dBFS [-26.04 -27.58 -59.34 -25.58]
+96000 anchor low mid, low side, high side, mono RMS dBFS [-20.54 -58.35 -59.75 -20.26]
+96000 Hz bottom restored, upper stereo retained, 127/512 recall PASS
+Bypass -19.99 LUFS -12.01 dBTP
+Center -20.01 LUFS -12.34 dBTP
+Wide -20.02 LUFS -8.9 dBTP
+Anchor -20.01 LUFS -12.22 dBTP
+ABX integrated LUFS and true peak dBTP [(-20.0, -8.88), (-19.99, -12.21)]
+Audio SHA-256 0868e3c2e051045799e836aa36aa8f30744a24e76a6c31c22877172cba6e824c

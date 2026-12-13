@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-name=Bentriarch-0.26.0-Apple-Silicon
+name=Bentriarch-0.27.0-Apple-Silicon
 stage=$(mktemp -d build/package.XXXXXX)
 folder="$stage/$name"
 mkdir "$folder"
@@ -83,7 +83,13 @@ build/PluginCheck_artefacts/Release/PluginCheck "$plugin" tone > "$stage/tone.lo
 .venv/bin/python blind_test.py build/Tone-A.wav build/Tone-Sweep.wav build/Tone-ABX.html >> "$stage/tone.log"
 cp "$stage/tone.log" evidence/tone.txt
 cp build/Tone-808.wav build/Tone-ABX.html "$folder/"
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" anchor > "$stage/anchor.log"
 python3 factory_pack.py "$folder"
+build/qa/venv/bin/python test_anchor_host.py "$plugin" "$folder/Factory sounds" >> "$stage/anchor.log"
+.venv/bin/python anchor_compare.py >> "$stage/anchor.log"
+.venv/bin/python blind_test.py build/anchor/Wide.wav build/anchor/Anchor.wav build/Anchor-ABX.html >> "$stage/anchor.log"
+cp "$stage/anchor.log" evidence/anchor.txt
+cp build/Bass-Anchor.wav build/Anchor-ABX.html "$folder/"
 build/qa/venv/bin/python ring_compare.py "$plugin" > "$stage/ring.log"
 .venv/bin/python blind_test.py build/Ring-1x.wav build/Ring-4x.wav build/Ring-ABX.html >> "$stage/ring.log"
 cp "$stage/ring.log" evidence/ring.txt

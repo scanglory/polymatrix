@@ -1,11 +1,24 @@
 #pragma once
+StringArray anchorOptions() {
+  StringArray opts;
+  for (int hz : BassAnchor::frequencies)
+    opts.add(hz ? String(hz) + " Hz" : String("Off"));
+  return opts;
+}
 struct RackPanel final : Component {
   std::array<Slider, 16> knobs;
   ToggleButton power{"Rack on"};
   State::ButtonAttachment on;
+  ComboBox anchor;
+  std::unique_ptr<State::ComboBoxAttachment> anchorLink;
   std::vector<std::unique_ptr<State::SliderAttachment>> links;
   RackPanel(State &s) : on(s, "fxOn", power) {
     addAndMakeVisible(power);
+    addAndMakeVisible(anchor);
+    anchor.setTitle("Bass anchor");
+    anchor.addItemList(anchorOptions(), 1);
+    anchorLink =
+        std::make_unique<State::ComboBoxAttachment>(s, "fxAnchor", anchor);
     for (int i = 0; i < 16; i++) {
       auto &k = knobs[i];
       auto d = fxDials[i];
@@ -37,6 +50,7 @@ struct RackPanel final : Component {
   }
   void resized() override {
     power.setBounds(9, 3, 106, 30);
+    anchor.setBounds(806, 3, 121, 29);
     for (int i = 0; i < 16; i++)
       knobs[i].setBounds(6 + (i % 8) * 116, 57 + (i / 8) * 124, 116, 99);
   }
@@ -46,7 +60,9 @@ struct RackPanel final : Component {
     g.setColour(gold);
     g.drawText("PERFORMANCE", 122, 3, 208, 30, Justification::centred);
     g.setColour(coral);
-    g.drawText("TONE & DYNAMICS", 470, 3, 464, 30, Justification::centred);
+    g.drawText("TONE & DYNAMICS", 470, 3, 190, 30, Justification::centred);
+    g.setColour(mint);
+    g.drawText("BASS ANCHOR", 674, 3, 124, 30, Justification::centred);
     g.setColour(base);
     g.fillRect(469, 9, 2, 145);
     g.fillRect(353, 165, 2, 112);

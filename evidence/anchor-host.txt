@@ -1,0 +1,15 @@
+44100 bypass low mid, low side, high side, mono RMS dBFS [ -21.13 -180.   -180.    -20.83]
+44100 center low mid, low side, high side, mono RMS dBFS [ -20.5  -180.   -180.    -20.15]
+44100 wide low mid, low side, high side, mono RMS dBFS [-26.04 -27.58 -58.92 -25.58]
+44100 anchor low mid, low side, high side, mono RMS dBFS [-20.54 -58.37 -59.32 -20.26]
+44100 Hz bottom restored, upper stereo retained, 127/512 recall PASS
+48000 bypass low mid, low side, high side, mono RMS dBFS [ -21.13 -180.   -180.    -20.83]
+48000 center low mid, low side, high side, mono RMS dBFS [ -20.49 -180.   -180.    -20.15]
+48000 wide low mid, low side, high side, mono RMS dBFS [-26.04 -27.58 -59.   -25.58]
+48000 anchor low mid, low side, high side, mono RMS dBFS [-20.54 -58.36 -59.4  -20.26]
+48000 Hz bottom restored, upper stereo retained, 127/512 recall PASS
+96000 bypass low mid, low side, high side, mono RMS dBFS [ -21.13 -180.   -180.    -20.82]
+96000 center low mid, low side, high side, mono RMS dBFS [ -20.49 -180.   -180.    -20.15]
+96000 wide low mid, low side, high side, mono RMS dBFS [-26.04 -27.58 -59.34 -25.58]
+96000 anchor low mid, low side, high side, mono RMS dBFS [-20.54 -58.35 -59.75 -20.26]
+96000 Hz bottom restored, upper stereo retained, 127/512 recall PASS

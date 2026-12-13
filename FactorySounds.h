@@ -8,12 +8,14 @@ struct Sound {
   int part;
   bool atlanta = true, rack = false, cv = false, mix = false, echo = false;
   int steps = 0;
-  bool alloy = false;
+  bool alloy = false, anchor = false;
 };
 constexpr Sound bank[]{
     {"Initial saw", "Init", -1},
     {"After Hours 808", "Bass", 0},
     {"Weight 808", "Bass", 0, true, true},
+    {"Wide Body 808", "Bass", 0, true, true, false, false, false, 0, false,
+     true},
     {"Asymmetric 808", "Bass", 0, true, false, false, true},
     {"Night Shift 808", "Bass", 0, false},
     {"Glass", "Bell", 1},
@@ -32,7 +34,8 @@ constexpr Sound bank[]{
     {"Steps in motion", "Arp", 2, true, false, false, false, false, 2}};
 template <class Set, class Note>
 void recipe(const Sound &sound, Set set, Note note) {
-  auto [name, family, part, atlanta, rack, cv, mix, echo, steps, alloy] = sound;
+  auto [name, family, part, atlanta, rack, cv, mix, echo, steps, alloy,
+        anchor] = sound;
   if (part < 0)
     return;
   if (atlanta) {
@@ -116,6 +119,12 @@ void recipe(const Sound &sound, Set set, Note note) {
         set("fxBite", .48f);
         set("fxComp", .16f);
         set("fxSub", .04f);
+        if (anchor) {
+          set("fxChorus", .85f);
+          set("fxRoom", .25f);
+          set("fxWidth", 1.75f);
+          set("fxAnchor", 5);
+        }
       } else {
         set("fxMotion", part == 1 ? .54f : .36f);
         set("fxSpace", part == 1 ? .94f : .68f);

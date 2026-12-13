@@ -1,3 +1,4 @@
 0.0s Glass bell before fader -20.00 LUFS, mix -20.00 LUFS -6.41 dBTP
 7.5s Glass-Alloy bell before fader -20.00 LUFS, mix -20.00 LUFS -6.50 dBTP
 ABX integrated LUFS and true peak dBTP [(-20.0, -6.41), (-20.0, -6.5)]
+Audio SHA-256 e90dde6e88b25caac01afa1d841da2a674b6e6e122b802714fe63cd5fe834117

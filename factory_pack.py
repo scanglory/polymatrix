@@ -11,6 +11,7 @@ files = {
     "rack": ["Weight 808","Glass in orbit","Dusk in motion","Haze wide"],
     "trap": ["Night Shift 808","Night Shift pluck","Night Shift pad"],
     "mix": ["Asymmetric 808",None,"Dusk detuned"],
+    "anchor": ["Wide Body 808"],
     "alloy": [None,"Glass Alloy"],
     "echo": [None,"Glass dark echo"],
     "cv": [None,None,"Dusk pulse"],
@@ -32,6 +33,6 @@ for category,names in files.items():
             if src.read_bytes()[:4] != (b"VST3" if ext=="vstpreset" else b"MThd"):
                 raise ValueError(src)
             shutil.copyfile(src,target/(name+"."+ext))
-if len(set(passed))!=18 or len(list(target.iterdir()))!=36:
+if len(set(passed))!=19 or len(list(target.iterdir()))!=38:
     raise ValueError("Incomplete factory bank")
 Path("evidence/factory.txt").write_text("\n".join(passed)+"\n")

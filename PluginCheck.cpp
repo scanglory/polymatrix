@@ -77,7 +77,7 @@ int main(int argc, char **argv) try {
               << std::endl;
   }
   checkSoundStrip();
-  std::cout << "19 factory entries, A/B project recall, held 808 tone sweep "
+  std::cout << "20 factory entries, A/B project recall, held 808 tone sweep "
                "and sequence preservation PASS"
             << std::endl;
   checkSequenceEditor();
@@ -113,14 +113,15 @@ int main(int argc, char **argv) try {
                     String(argv[2]) == "rack" || String(argv[2]) == "cv" ||
                     String(argv[2]) == "plain" || String(argv[2]) == "steps" ||
                     String(argv[2]) == "echo" || String(argv[2]) == "alloy" ||
-                    String(argv[2]) == "mix")) {
+                    String(argv[2]) == "mix" || String(argv[2]) == "anchor")) {
     renderTrap(manager, *list[0], String(argv[2]) != "trap",
-               String(argv[2]) == "rack", String(argv[2]) == "cv",
-               String(argv[2]) == "mix", String(argv[2]) == "echo",
+               String(argv[2]) == "rack" || String(argv[2]) == "anchor",
+               String(argv[2]) == "cv", String(argv[2]) == "mix",
+               String(argv[2]) == "echo",
                String(argv[2]) == "plain"   ? 1
                : String(argv[2]) == "steps" ? 2
                                             : 0,
-               String(argv[2]) == "alloy");
+               String(argv[2]) == "alloy", String(argv[2]) == "anchor");
     return 0;
   }
   for (int rate : {44100, 48000, 96000}) {

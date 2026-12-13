@@ -26,6 +26,7 @@ struct Rack {
   std::array<std::vector<float>, 2> line;
   int cursor = 0;
   Reverb verb;
+  BassAnchor anchor;
   explicit Rack(double sr) : rate(float(sr)) {
     auto coeff = [&](float seconds) {
       return 1.f - std::exp(-1.f / (seconds * rate));
@@ -48,6 +49,7 @@ struct Rack {
       v[i] = fxDials[i].initial;
   }
   void clear() {
+    anchor = {};
     verb.reset();
     for (auto &l : line)
       std::fill(l.begin(), l.end(), 0.f);
@@ -59,7 +61,8 @@ struct Rack {
     rising = false;
     cursor = 0;
   }
-  void process(float &l, float &r, const Values &target, float enabled) {
+  void process(float &l, float &r, const Values &target, float enabled,
+               int bassMode = 0) {
     if (!enabled && blend == 0) {
       v = target;
       return;
@@ -123,6 +126,7 @@ struct Rack {
     phase += .32f / rate;
     if (phase >= 1)
       phase -= 1;
+    const float centered = .5f * (x[0] + x[1]) * gain;
     float mod = .003f * std::sin(6.2831853f * phase);
     for (int c = 0; c < 2; c++) {
       auto &buf = line[c];
@@ -146,7 +150,10 @@ struct Rack {
                   ? y
                   : y + clip * (.25f * std::tanh(y * (4 + 24 * clip)) - y));
     };
-    l += blend * (output(x[0] + side) - l);
-    r += blend * (output(x[1] - side) - r);
+    float wetL = output(x[0] + side), wetR = output(x[1] - side);
+    if (bassMode || anchor.mix > 0)
+      anchor.process(output(centered), wetL, wetR, bassMode, rate);
+    l += blend * (wetL - l);
+    r += blend * (wetR - r);
   }
 };

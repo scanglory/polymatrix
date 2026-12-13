@@ -24,13 +24,17 @@ for preset in presets:
     for name in b.parameters:
         if name.endswith("_audio_out"):
             setattr(b, name, "VCA 2")
+    if "bass_anchor" in b.parameters:
+        b.bass_anchor = "250 Hz"
     b.load_preset(str(preset))
+    if "bass_anchor" in b.parameters:
+        assert b.bass_anchor == "Off"
     names = [name for name in b.parameters if name.endswith("_audio_out")]
     assert len(names) == 6
     for name in names:
         assert getattr(b, name) == getattr(a, name, "Off")
     if "utility_oversampling" in b.parameters:
-        assert bool(b.utility_oversampling) == (preset.stem != "Glass Alloy")
+        assert bool(b.utility_oversampling) == bool(getattr(a, "utility_oversampling", preset.stem != "Glass Alloy"))
     x, y = [p(events, duration=6., sample_rate=48000, buffer_size=127) for p in (a, b)]
     assert np.std(x) > .0001 and np.array_equal(x, y), preset
     print(preset.stem, "six seconds sample-identical PASS", flush=True)

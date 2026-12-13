@@ -1,14 +1,18 @@
-# Bentriarch Sound Lab · PM0.26 · 2026-12-12
+# Bentriarch Sound Lab · PM0.27 · 2026-12-12
 
-## Bentriarch 0.26 · Apple Silicon
+## Bentriarch 0.27 · Apple Silicon
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.26.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.27.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 
 [Offline blind listening kit](build/Bentriarch-Listening.zip) · [Start the beat test](build/listening/03-Beat.html) · [Hardware capture MIDI](build/Bentriarch-Reference.zip) · [Comparison protocol](docs/ABX.md)
 
-The standalone listening kit adds result export to four software comparisons. Extract the ZIP and open a single HTML file in a desktop browser. Play each clip to the end and choose the match for X. Save results after the 12th trial. The VST3 ZIP remains the original 0.26 build and contains the earlier player.
+The standalone listening kit adds result export to six software comparisons. Extract the ZIP and open a single HTML file in a desktop browser. Play each clip to the end and choose the match for X. Save results after the 12th trial.
+
+[Hear the 808 in a beat](build/Anchor-Beat.wav) · [Solo and mono playback](build/Bass-Anchor.wav) · [Blind beat comparison](build/listening/06-Anchor-Beat.html) · [Levels](evidence/anchor.txt)
+
+Load **Wide Body 808** and open FX. Bass Anchor takes the mono low end from before chorus, reverb and stereo width. At 160 Hz it keeps more of the fundamental when the stereo output folds down to mono. It changes phase near the crossover and cannot restore cancellations earlier in the synth. It defaults to Off. The beat switches from Off to 160 Hz at 3.75 s. The two mixes use identical accompaniment and are loudness matched.
 
 [Hear the 1× and 4× bells](build/Ring-Bells.wav) · [Blind comparison](build/Ring-ABX.html) · [High-note tests](evidence/ring-host.txt) · [CV panel](build/Routes.png)
 
@@ -32,7 +36,7 @@ Tone moves cutoff and rack EQ frequency logarithmically. It blends resonance, sp
 
 [Listen to five matched pairs](build/Factory-Reel.wav) · [Track timings](evidence/factory-reel.txt) · [Sound browser](build/Sound.png) · [Preset tests](evidence/factory.txt) · [Future design priorities](docs/NEXT.md)
 
-Choose one of 18 factory patches or Initial saw. The built-in menu changes parameters without erasing recorded sequences. Switching patches disarms recording. The star marks a modified sound. To compare edits, select a sound on A, copy A to B and switch to B before editing. The host now saves both sides, the selected side, the Tone position and the shared sequences. The switch changes parameters without restarting the engine. Existing notes, delay tails and modulation phases can affect the first moments after a change.
+Choose one of 19 factory patches or Initial saw. The built-in menu changes parameters without erasing recorded sequences. Switching patches disarms recording. The star marks a modified sound. To compare edits, select a sound on A, copy A to B and switch to B before editing. The host now saves both sides, the selected side, the Tone position and the shared sequences. The switch changes parameters without restarting the engine. Existing notes, delay tails and modulation phases can affect the first moments after a change.
 
 The release includes a Factory sounds folder with matching MIDI and .vstpreset files. Try After Hours 808 and Weight 808 with the same bass MIDI. Their first note enters after two bars. Use 128 BPM for After Hours and 144 BPM for Night Shift. Steps and Steps in motion accept a held chord. A host-imported preset recalls full state including empty sequences, so use a fresh instance for those files.
 
@@ -53,6 +57,8 @@ Step clock accepts one pulse per step on External L or R with a rising threshold
 In Flow, Classic preserves additive repeats. Bright and Dark crossfade to echoes only at full Delay. Start with Feedback low. These two settings can sustain a loud tone at high feedback. Reduce Feedback to clear it. The Glass comparison switches from Classic to Dark at 7.5 seconds and also changes from approximate free timing to synchronized divisions. Both excerpts are Bentriarch.
 
 Mix > Mixer gate hold keeps a released oscillator audible for up to 125 ms while another key remains held. Start with Four notes and Reset. The default is 0 ms.
+
+[Hear a held bass note return](build/Held-Key.wav). The same phrase plays with Paired at 0 s and Update + recall at 6 s. Five notes compete for four oscillators. In the second pass the low key comes back as you release the higher ones. Listen around 4.5 s and 10.5 s. [Measured levels](evidence/held-key.txt) come from `build/qa/venv/bin/python paired_demo.py /path/to/Bentriarch.vst3` after generating the reference MIDI.
 
 In Mix, use Unison to choose paired voicing for Duo or Four notes. Update redistributes remaining notes when a key lifts. Recall allows an older, still-held key to return after a steal. Choose Use Flow allocation for the existing modes. [Voice tests](evidence/unison.txt) · [Reference MIDI and recording instructions](build/Bentriarch-Reference.zip)
 

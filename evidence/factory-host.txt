@@ -16,4 +16,5 @@ Night Shift pluck: peak 0.10798, RMS 0.01663
 Steps in motion: peak 0.11421, RMS 0.02814
 Steps: peak 0.11034, RMS 0.02856
 Weight 808: peak 0.19993, RMS 0.06248
-18 VST3 presets and MIDI pairs loaded and sounded in Pedalboard PASS
+Wide Body 808: peak 0.19873, RMS 0.06166
+19 VST3 presets and MIDI pairs loaded and sounded in Pedalboard PASS

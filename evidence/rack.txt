@@ -1,9 +1,9 @@
 Native editor expansion and 72 zero-depth defaults PASS
-19 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+20 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.26.0
+Found Bentriarch 0.27.0
 Weight 808 VST3 preset, six-second stereo recall, peak error 1.19209e-07, relative RMS 1.40071e-07
 Weight 808 preset recall PASS
 808 127 vs 512 frames sample-identical PASS
@@ -22,4 +22,6 @@ Haze MIDI and stereo render PASS
  7.50s Glass Bypass -20.01 LUFS -9.09 dBTP
 11.25s Glass Rack -20.01 LUFS -9.05 dBTP
 ABX integrated LUFS and true peak dBTP [(-20.0, -12.02), (-20.01, -12.33)]
+Audio SHA-256 775316b8bf8b5de43f9e08bdbd1916349fc063fa98cd8a1112ebabb3d2e3c0a8
 ABX integrated LUFS and true peak dBTP [(-20.0, -9.08), (-19.99, -9.04)]
+Audio SHA-256 d3be8e9d256f9d3fae440fe72fd201fec5e1c24e1137a42d937a666251aaaf40

@@ -1,9 +1,9 @@
 Native editor expansion and 72 zero-depth defaults PASS
-19 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+20 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.26.0
+Found Bentriarch 0.27.0
 Asymmetric 808 VST3 preset, six-second stereo recall, peak error 8.9407e-08, relative RMS 1.30423e-07
 Asymmetric 808 preset recall PASS
 808 127 vs 512 frames sample-identical PASS
@@ -16,4 +16,6 @@ Dusk MIDI and stereo render PASS
 7.50s Dusk Original -20.01 LUFS -11.41 dBTP
 15.00s Dusk Variation -20.00 LUFS -11.51 dBTP
 ABX integrated LUFS and true peak dBTP [(-20.0, -12.02), (-20.01, -11.22)]
+Audio SHA-256 fc5a6af2766cf57cc02baae98ee2f2cbb5f64af44d7aecd0cb517fa66d9bee8f
 ABX integrated LUFS and true peak dBTP [(-19.99, -11.4), (-20.0, -11.51)]
+Audio SHA-256 5a00ba85c627f140885aae29b798989611c9aff00698cbb710f3db6d4dc5189a

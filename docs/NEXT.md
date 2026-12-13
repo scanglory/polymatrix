@@ -20,7 +20,7 @@ Keep shared articulation as the reference behavior. Offer per-note pressure and 
 
 ## 4. Protect the low end in stereo
 
-Let the user keep the sub mono below a chosen frequency while stereo filtering and delay animate the upper harmonics. Compare dry bass, wide bass and bass with the low band centered. Check mono fold-down, true peak and low-frequency energy with the same MIDI and loudness.
+0.27 protects bass from chorus, reverb and width in the rack. Earlier stereo filters and delay can still cancel low frequencies. Test those separately before considering a tap earlier in the synth.
 
 ## 5. Measure the character of individual units
 
@@ -28,4 +28,4 @@ Record several instruments at the same settings. Measure oscillator shapes acros
 
 ## Decision rule
 
-The next musical feature to try is the A/B performance control. The next fidelity milestone is a level-matched test against controlled hardware takes. Track those objectives separately. Extra features earn no credit toward Matriarch equivalence.
+The next performance test is a transition between patches with different routing. The next fidelity milestone is a level-matched test against controlled hardware takes. Track those objectives separately. Extra features earn no credit toward Matriarch equivalence.

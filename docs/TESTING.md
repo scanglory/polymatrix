@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.26.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.27.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -23,9 +23,9 @@ The [native stress check](../evidence/width-stress.txt) automates extreme input 
 
 ## Factory sound checks
 
-The demo renderer and built-in menu use [one bank](../FactorySounds.h). The native editor check steps through 19 entries, tests A/B recovery after editing, and checks that an existing recorded step survives. During packaging, each demo exports a .vstpreset through the VST3 host interface. The test reads it back from disk into a new instance and renders the same first six seconds at 48 kHz. [Peak and RMS differences](../evidence/factory.txt) must stay below 0.0001 absolute peak and 0.00001 relative RMS. These limits admit small floating-point differences. This is a preset recall test. It does not compare a Matriarch against the software.
+The demo renderer and built-in menu use [one bank](../FactorySounds.h). The native editor check steps through 20 entries, tests A/B recovery after editing, and checks that an existing recorded step survives. During packaging, each demo exports a .vstpreset through the VST3 host interface. The test reads it back from disk into a new instance and renders the same first six seconds at 48 kHz. [Peak and RMS differences](../evidence/factory.txt) must stay below 0.0001 absolute peak and 0.00001 relative RMS. These limits admit small floating-point differences. This is a preset recall test. It does not compare a Matriarch against the software.
 
-After extraction, [Pedalboard](../evidence/factory-host.txt) independently loads all 18 distributed presets and plays the paired MIDI for six seconds at 127 frames per block. The test checks signal level, duration, stereo layout and finite samples. Importing a .vstpreset in FL Studio remains untested.
+After extraction, [Pedalboard](../evidence/factory-host.txt) independently loads all 19 distributed presets and plays the paired MIDI for six seconds at 127 frames per block. The test checks signal level, duration, stereo layout and finite samples. Importing a .vstpreset in FL Studio remains untested.
 
 The [37.5-second reel](../build/Factory-Reel.wav) uses the extracted plugin and MIDI pairs in Pedalboard. Rebuild with `build/qa/venv/bin/python factory_reel.py "/path/to/Bentriarch.vst3"` with the Factory sounds directory beside the plugin. Each pair uses the same MIDI and a constant gain per clip. The bass excerpt skips the initial two bars. [Cue sheet](../evidence/factory-reel.txt) lists integrated loudness and true peaks. The reel is separate from the release ZIP.
 
@@ -102,3 +102,9 @@ build/qa/venv/bin/python test_utility_legacy.py /path/to/0.25/Bentriarch.vst3 /p
 [Migration](../evidence/ring-legacy.txt) checks six seconds per preset, including the previous Glass Alloy patch. In 0.26 the old multiply mode is selected when a saved scene lacks an oversampling field and has at least one audio route active. A scene with no active connections defaults to 4×. Projects that connect these later through automation may need to select 1× manually. The routine covers saved preset state, not DAW automation lanes.
 
 [Ring-Bells.wav](../build/Ring-Bells.wav) uses Glass Alloy MIDI at 128 BPM. Change oscillator 2 to saw and oscillator 3 to square. Set attenuator 1 to VCA 1. On More routes, use Osc 2 with Osc 3 as gain CV, zero amount and VCA 2 as output. The [two clips](../evidence/ring.txt) change only oversampling before independent constant gain matching. This listening comparison includes the mode's phase and bandwidth changes as well as alias reduction. Both sources are Bentriarch.
+
+## Bass Anchor
+
+Run package-mac.sh before qa-mac.sh. [Filter tests](../evidence/anchor-filter.txt) cover the crossover in isolation. The [host test](../evidence/anchor-host.txt) measures a fixed-gain Wide Body 808 phrase at 44.1, 48 and 96 kHz. Mid is half the sum and side is half the difference. The analysis uses sixth-order Butterworth filters below 90 Hz and above 350 Hz. At 160 Hz the low mid must land within 0.5 dB of the centered version, low side must drop by over 18 dB, and high side must stay within 1 dB of the wide version. High side level alone cannot establish perceived width. [Legacy recall](../evidence/anchor-legacy.txt) uses test_utility_legacy.py with 0.26 and 0.27.
+
+[Listening excerpts](../evidence/anchor.txt) use one gain per stereo excerpt. Fold-down reuses those gains. Run `.venv/bin/python anchor_beat.py` for the [two-bar mix](../evidence/anchor-beat.txt). Both versions share the same kick ducking and bass fader before whole-mix loudness matching.

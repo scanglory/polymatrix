@@ -8,6 +8,11 @@ void checkSequenceEditor() {
   processor.prepareToPlay(48000, 512);
   Editor editor(processor);
   editor.cvButton.setToggleState(true, sendNotificationSync);
+  auto &anchor = editor.fxPanel.anchor;
+  require(anchor.getSelectedId() == 1);
+  anchor.setSelectedId(6, sendNotificationSync);
+  require(processor.anchor->load() == 5 && anchor.getText() == "160 Hz");
+  anchor.setSelectedId(1, sendNotificationSync);
   auto &routes = editor.cvPanel;
   require(routes.quality.getToggleState());
   routes.quality.setToggleState(false, sendNotificationSync);

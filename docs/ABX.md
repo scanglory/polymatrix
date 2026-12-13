@@ -1,6 +1,6 @@
 # Blind listening and dry oscillator references
 
-**No physical Matriarch pass has been verified.** The [listening kit](../build/Bentriarch-Listening.zip) contains four comparisons between software sounds. It is separate from the 0.26 plugin archive. Rebuild it after the audio renders with `.venv/bin/python listening_kit.py`. The [levels and audio IDs](../evidence/listening-kit.txt) identify each comparison.
+**No physical Matriarch pass has been verified.** The [listening kit](../build/Bentriarch-Listening.zip) contains six comparisons between software sounds. It is separate from the plugin archive. Rebuild it after the package renders with `.venv/bin/python anchor_beat.py` followed by `.venv/bin/python listening_kit.py`. The [levels and audio IDs](../evidence/listening-kit.txt) identify each comparison.
 
 ## Listening
 
