@@ -366,6 +366,7 @@ public:
   std::array<std::atomic<float> *,2> triggerRoutesIn{};
   std::atomic<float> *resonanceBoost = state.getRawParameterValue("resonanceBoost");
   MidiSync syncPorts{state};
+  double echoFlash = 0, idleFlash = 0;
   double clockRate = 48000;
   bool localRun = false;
   PanelCC panelCC{state};
@@ -416,6 +417,7 @@ public:
   std::atomic<int> arpNote{-1};
   std::atomic<float> arpHz{8};
   std::array<std::atomic<float> *, 4> echo{};
+  std::atomic<unsigned> panelLights{0};
   std::atomic<int> clockMs{0}, leftMs{0};
   std::unique_ptr<Engine> engine;
   std::unique_ptr<Rack> rack;
@@ -581,6 +583,8 @@ public:
     engine->factor = 4;
     engine->arp.bank = &sequences;
     clockRate = rate;
+    echoFlash = idleFlash = 0;
+    panelLights.store(0);
     syncPorts.transport = -1;
     listening = int(inputChannel->load());
     bridge.sink = nullptr;
@@ -1124,6 +1128,17 @@ public:
       arpHz.store(float(e.pulseClock.hz));
     clockMs.store(clock.synced || (clock.extended && !clock.division) ? int(std::round(clock.base[1])) : 0);
     leftMs.store(int(std::round(clock.base[0])));
+    const double dt = buffer.getNumSamples() / clockRate;
+    const double echoHz = 1000. / std::max(35.f, clock.base[1]);
+    echoFlash = std::fmod(echoFlash + dt * echoHz, 1.);
+    idleFlash = std::fmod(idleFlash + dt * arpHz.load(), 1.);
+    const double step = e.arp.patternPlaying() ? e.arp.displayPhase() : idleFlash;
+    // One coherent snapshot per block. Keep fast clocks steadily lit.
+    panelLights.store((step < .28 || arpHz.load() > 10 ? 1u : 0u)
+                      | (e.mod.mainLight() ? 2u : 0u)
+                      | (e.mod.auxLight() ? 4u : 0u)
+                      | (echoFlash < .28 || echoHz > 10 ? 8u : 0u)
+                      | (clock.synced ? (clock.external() ? 16u : clock.source == DelayClock::tapped ? 0u : 32u) : 0u));
     midi.clear();
     midi.addEvents(output.events, 0, -1, 0);
     arpNote.store(e.arp.sounding);
@@ -1132,6 +1147,7 @@ public:
 };
 #include "SoundPanel.h"
 #include "SoundStrip.h"
+#include "InstrumentPanel.h"
 struct Editor final : AudioProcessorEditor,
                       private MidiKeyboardState::Listener,
                       private Timer {
@@ -1152,6 +1168,8 @@ struct Editor final : AudioProcessorEditor,
   ModPanel modPanel;
   FlowPanel routing;
   SoundPanel controls;
+  InstrumentPanel front;
+  TextButton panelButton{"Panel"};
   MidiKeyboardState state;
   Keys keys{state};
   std::array<PanelDial, 8> knobs;
@@ -1166,13 +1184,16 @@ struct Editor final : AudioProcessorEditor,
       : AudioProcessorEditor(s), synth(s), strip(s, bay), mixer(s.state, s.tunings),
         cvPanel(s.state), fxPanel(s.state), jackPanel(s.state),
         audioPanel(s.state), arpPanel(s.state, s.sequences), modPanel(s.state),
-        routing(s.state), controls(s.state, s.extended) {
+        routing(s.state), controls(s.state, s.extended),
+        front(s, bay, arpPanel, routing, controls) {
     jackPanel.clockIn.setTooltip(s.syncPorts.name + " In - 24 PPQN. Run follows Start and Stop.");
     jackPanel.clockOut.setTooltip(s.syncPorts.name + " Out - 24 PPQN. Run sends Start and Stop.");
     setLookAndFeel(&skin);
     state.addListener(this);
+    addAndMakeVisible(front);
     addAndMakeVisible(keys);
     addAndMakeVisible(strip);
+    addAndMakeVisible(panelButton);
     addChildComponent(bay);
     addAndMakeVisible(studio);
     addChildComponent(controls);
@@ -1197,12 +1218,12 @@ struct Editor final : AudioProcessorEditor,
     addChildComponent(routing);
     addAndMakeVisible(flow);
     for (auto *button :
-         {&studio, &sound, &flow, &modButton, &arpButton, &audioButton,
+         {&panelButton, &studio, &sound, &flow, &modButton, &arpButton, &audioButton,
           &fxButton, &jackButton, &cvButton, &mixButton}) {
       button->setClickingTogglesState(true);
       button->onClick = [this, button] {
         for (auto *other :
-             {&studio, &sound, &flow, &modButton, &arpButton, &audioButton,
+             {&panelButton, &studio, &sound, &flow, &modButton, &arpButton, &audioButton,
               &fxButton, &jackButton, &cvButton, &mixButton})
           if (other != button)
             other->setToggleState(false, dontSendNotification);
@@ -1219,7 +1240,12 @@ struct Editor final : AudioProcessorEditor,
         bay.setVisible(studio.getToggleState());
         controls.setVisible(sound.getToggleState());
         bay.refresh();
-        setSize(960, button->getToggleState() ? 744 : 450);
+        const bool full = panelButton.getToggleState();
+        front.setVisible(full);
+        front.pending = -1;
+        for (auto &k : knobs) k.setVisible(!full);
+        if (full) front.refresh();
+        setSize(full ? 1400 : 960, full ? 690 : button->getToggleState() ? 744 : 450);
       };
     }
     bay.read = [this](int k) { return synth.depth(k); };
@@ -1280,13 +1306,14 @@ struct Editor final : AudioProcessorEditor,
     plateSwitch.setToggleState(synth.colourPanels, dontSendNotification);
     plateSwitch.onClick = [this] { updatePlates(); };
     updatePlates();
-    setSize(960, 450);
+    panelButton.setToggleState(true, sendNotificationSync);
     startTimerHz(30);
   }
   void updatePlates() {
     const bool colour = plateSwitch.getToggleState();
     synth.colourPanels = colour;
     skin.graphite = !colour;
+    front.finish(colour);
     for (int i = 0; i < 8; ++i) {
       knobs[i].onLightPlate(colour && (i < 3 || i >= 6));
       controls.knobs[i].onLightPlate(colour);
@@ -1304,6 +1331,7 @@ struct Editor final : AudioProcessorEditor,
   }
   void timerCallback() override {
     strip.refresh();
+    if (front.isVisible()) front.refresh();
     peak = std::max(.84f * peak, synth.meter.load() * .0001f);
     bay.refresh();
     if (wideShown != (synth.wide->load() > .5f)) {
@@ -1384,7 +1412,10 @@ struct Editor final : AudioProcessorEditor,
     for (int i = 0; i < 8; ++i)
       knobs[i].setBounds(16 + 116 * i, 146, 116, 112);
     keys.setBounds(16, getHeight() - 166, 928, 150);
-    keys.setKeyWidth(32);
+    front.setBounds(0, 0, 1400, 690);
+    panelButton.setBounds(10, 59, 104, 36);
+    if (front.isVisible()) keys.setBounds(188, 543, 1203, 137);
+    keys.setKeyWidth(front.isVisible() ? 41.5f : 32.f);
   }
   void paint(Graphics &g) override {
     g.fillAll(base);

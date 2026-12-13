@@ -99,14 +99,11 @@ struct MidiNoteOut final : MidiBridge::NoteSink {
     }
     serial = arp.attackSerial;
     std::array<int, 4> incoming{};
-    for (int i = 0; i < next; ++i) {
+    for (int i = 0; i < next; ++i)
       incoming[i] = arp.noteAt(i);
-      if (std::find(chord.begin(), chord.begin() + count, incoming[i]) == chord.begin() + count)
-        change(incoming[i], std::clamp(int(arp.lastVelocity * 127 + .5f), 1, 127), 2);
-    }
-    for (int i = 0; i < count; ++i)
-      if (std::find(incoming.begin(), incoming.begin() + next, chord[i]) == incoming.begin() + next)
-        change(chord[i], 0, 2);
+    Arpeggiator::transition(chord, count, incoming, next, [&](int note) {
+      change(note, std::clamp(int(arp.lastVelocity * 127 + .5f), 1, 127), 2);
+    }, [&](int note) { change(note, 0, 2); });
     chord = incoming;
     count = next;
   }

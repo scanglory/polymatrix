@@ -36,6 +36,22 @@ int main(int argc, char **argv) try {
     std::unique_ptr<AudioProcessor> native(createPluginFilter());
     std::unique_ptr<AudioProcessorEditor> editor(
         native->createEditorIfNeeded());
+    auto snapshotPanel = [&](String prefix) {
+      for(auto* child:editor->getChildren())
+        if(auto* b=dynamic_cast<TextButton*>(child); b && b->getButtonText()=="Panel") {
+          b->setToggleState(true,sendNotificationSync);
+          check(editor->getWidth()==1400 && editor->getHeight()==690,"instrument layout");
+          auto stream=File::getCurrentWorkingDirectory().getChildFile("build/"+prefix+"Panel.png").createOutputStream();
+          check(stream!=nullptr,"panel file");
+          stream->setPosition(0);
+          stream->truncate();
+          check(PNGImageFormat().writeImageToStream(editor->createComponentSnapshot(editor->getLocalBounds()),*stream),"panel snapshot");
+          b->setToggleState(false,sendNotificationSync);
+          return;
+        }
+      check(false,"missing Panel switch");
+    };
+    snapshotPanel("");
     int dialCount = 0;
     for (auto* child : editor->getChildren()) {
       auto* knob = dynamic_cast<Slider*>(child);
@@ -123,6 +139,7 @@ int main(int argc, char **argv) try {
         v->setValueNotifyingHost(id == "patch_1_7" ? .30f : .72f);
     }
     toggle("Patch");
+    snapshotPanel("Patched-");
     auto findSwitch = [&]() -> TextButton* {
       for (auto* child : editor->getChildren())
         if (auto* button = dynamic_cast<TextButton*>(child);
@@ -134,6 +151,7 @@ int main(int argc, char **argv) try {
     native->getStateInformation(before);
     check(!findSwitch()->getToggleState(), "default graphite");
     findSwitch()->setToggleState(true, sendNotificationSync);
+    snapshotPanel("Colour-");
     toggle("Sound", "Colour-");
     auto image = editor->createComponentSnapshot(editor->getLocalBounds());
     check(image.getPixelAt(30, 156).getGreen() > 135 &&
@@ -148,7 +166,7 @@ int main(int argc, char **argv) try {
     check(findSwitch()->getToggleState(), "finish lost on editor reopen");
     findSwitch()->setToggleState(false, sendNotificationSync);
     check(editor->createComponentSnapshot(editor->getLocalBounds())
-              .getPixelAt(30, 156).getGreen() < 65, "graphite restore");
+              .getPixelAt(22, 175).getGreen() < 65, "graphite restore");
     std::cout << "Panel colours, editor reopen and byte-identical patch state PASS" << std::endl;
     native->editorBeingDeleted(editor.get());
     std::cout << "Native editor expansion and 72 zero-depth defaults PASS"

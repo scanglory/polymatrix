@@ -1,0 +1,486 @@
+#pragma once
+// Fixed physical coordinates in the 1400 x 690 reference layout.
+// All controls share the processor's existing parameters and patch history.
+struct InstrumentPanel final : Component {
+  Instrument &s;
+  PatchPanel &bay;
+  ArpPanel &arp;
+  FlowPanel &flow;
+  SoundPanel &sound;
+  static constexpr int left[]{10,117,227,307,569,667,841,923,1135,1293,1394};
+  static constexpr int top=100, bottom=532;
+  const StringArray titles{"ARP / SEQ","MODULATION","UTIL 1","OSCILLATORS",
+      "MIXER","FILTERS","UTIL 2","ENVELOPE GENERATORS","STEREO DELAY","OUTPUT"};
+  struct Caption { int section; String text; Rectangle<int> box; };
+  std::vector<Caption> labels;
+  struct LampKey final : TextButton {
+    Colour lamp;
+    bool glow=false;
+    LampKey(String name,Colour c) : TextButton(name),lamp(c) {}
+    void light(bool on) { if (on!=glow) { glow=on; repaint(); } }
+    void paintButton(Graphics &g,bool hover,bool down) override {
+      auto r=getLocalBounds().toFloat().reduced(2);
+      bool lit=glow || getToggleState() || down;
+      g.setColour(Colours::black);
+      g.fillRoundedRectangle(r.expanded(1.5f),4);
+      auto c=lit ? lamp : lamp.darker(2.3f);
+      g.setGradientFill(ColourGradient(lit ? lamp.brighter(.9f) : c.brighter(.15f),
+                                      r.getCentreX(),r.getCentreY(),c,r.getRight(),r.getBottom(),true));
+      g.fillRoundedRectangle(r,3);
+      g.setColour(hasKeyboardFocus(true)||hover ? ink : lamp.withAlpha(.65f));
+      g.drawRoundedRectangle(r,3,1.3f);
+      g.setColour(lit ? printInk : ink);
+      g.setFont(FontOptions(12,Font::bold));
+      g.drawFittedText(getButtonText(),getLocalBounds().reduced(3,0),Justification::centred,1);
+    }
+  };
+  struct Port final : Button {
+    InstrumentPanel &front;
+    int id;
+    Port(InstrumentPanel &f,int i) : Button(i<6 ? f.bay.src[i] : f.bay.dst[i-6]),front(f),id(i) {
+      setTitle((i<6 ? "Modulation source " : "Modulation destination ")+getName());
+      onClick=[this] { front.patch(id); };
+    }
+    void mouseDrag(const MouseEvent &e) override {
+      Button::mouseDrag(e);
+      if (e.getDistanceFromDragStart()>4 && front.bay.editing<0)
+        front.drag(id,e.getEventRelativeTo(&front).position);
+    }
+    void mouseUp(const MouseEvent &e) override {
+      if (front.origin<0) { Button::mouseUp(e); return; }
+      auto click=std::move(onClick);
+      onClick=nullptr;
+      Button::mouseUp(e);
+      onClick=std::move(click);
+      front.release(e.getEventRelativeTo(&front).position);
+    }
+    void paintButton(Graphics &g,bool hover,bool) override {
+      auto &b=front.bay;
+      float x=getWidth()*.5f;
+      g.setOpacity(1.f);
+      g.setImageResamplingQuality(Graphics::highResamplingQuality);
+      g.drawImage(b.socket,Rectangle<float>(x-11,1,22,22));
+      if (hover || hasKeyboardFocus(true) || (id<6 && front.pending==id)) {
+        g.setColour(hasKeyboardFocus(true) ? gold : Colour(0xffff8753));
+        g.drawEllipse(x-11,1,22,22,2);
+      }
+    }
+  };
+  struct CaptionDial { PanelDial *dial; int section; String id; };
+  OwnedArray<PanelDial> dials;
+  OwnedArray<ComboBox> menus;
+  OwnedArray<LampKey> buttons;
+  OwnedArray<Port> ports;
+  std::vector<CaptionDial> controls;
+  Slider pitch, wheel, depth;
+  TextButton disconnect{"Unplug"};
+  std::vector<std::unique_ptr<State::SliderAttachment>> da;
+  std::vector<std::unique_ptr<State::ComboBoxAttachment>> ca;
+  std::vector<std::unique_ptr<State::ButtonAttachment>> ba;
+  LampKey *tap=nullptr,*delayTap=nullptr,*multi=nullptr;
+  int pending=-1, lastSlot=-1;
+  unsigned lastLights=0;
+  std::array<float,72> last{};
+  double tapStart=0;
+  bool coloured=false;
+  bool light(int m) const { return coloured && (m==0 || m==3 || m==5 || m==8); }
+  void finish(bool value) {
+    coloured=value;
+    for (auto &k:controls) k.dial->onLightPlate(light(k.section));
+    repaint();
+  }
+  void caption(int section,String name,int x,int y,int w) {
+    labels.push_back({section,name,{x-w/2,y,w,16}});
+  }
+  PanelDial* dial(int m,String id,String title,int x,int y,int width=66,int h=70) {
+    auto* k=dials.add(new PanelDial);
+    addAndMakeVisible(k);
+    auto *parameter=s.state.getParameter(id);
+    jassert(parameter!=nullptr);
+    k->setName(id);
+    k->setTitle(parameter->getName(64));
+    k->setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
+    k->setTextBoxStyle(Slider::TextBoxBelow,true,width,15);
+    k->setColour(Slider::rotarySliderFillColourId,ink);
+    k->setBounds(x-width/2,y+15,width,h);
+    caption(m,title,x,y,width);
+    da.push_back(std::make_unique<State::SliderAttachment>(s.state,id,*k));
+    k->textFromValueFunction=[this,id](double v) {
+      if (id=="cutoff") return String(roundToInt(cutoffHz(v,s.wide->load()>.5f)))+" Hz";
+      if (id.startsWith("osc") && id.endsWith("Tune"))
+        return String(roundToInt(MixerModel::tune(float(v),sound.span(id.substring(3,4).getIntValue()-1),false,false)))+" ct";
+      if (id=="resB" && !raw("link")) return String("Linked");
+      if (id=="timeMs" && s.clockMs.load()>0) return String(s.clockMs.load())+" ms";
+      if (id=="arpRate" && raw("arpClock")>0) return String(s.arpHz.load(),1)+" Hz";
+      if (id=="mainHz" || id=="auxRate" || id=="arpRate") return String(v,v>=100?0:2)+" Hz";
+      if (id=="timeMs" || id=="offsetMs" || id=="glide") return String(roundToInt(v))+" ms";
+      if (id=="spread") return String(v,1)+" ct";
+      if (id=="pitchAmt" || id=="fine") return String(roundToInt(v))+" ct";
+      if (id=="spacing" || id=="space" || id=="envDepth" || id=="cutAmt") return String(v,2);
+      if (id=="drive") return String(v,2)+"x";
+      if (id=="arpGate" || id=="swing") return String(roundToInt(v))+"%";
+      for (auto &d:details)
+        if (id==d.id && d.hi>100)
+          return String(roundToInt(envelopeMs(v,d.hi,s.extended->load()>.5f)))+" ms";
+      return String(roundToInt(v*100))+"%";
+    };
+    k->updateText();
+    controls.push_back({k,m,id});
+    return k;
+  }
+  void menu(String id,int x,int y,int w,StringArray labels={}) {
+    auto *c=menus.add(new ComboBox);
+    auto *p=s.state.getParameter(id);
+    if (labels.isEmpty()) labels=p->getAllValueStrings();
+    jassert(labels.size()==p->getNumSteps());
+    c->setTitle(p->getName(64));
+    c->setName(id);
+    c->addItemList(labels,1);
+    c->setBounds(x-w/2,y,w,29);
+    addAndMakeVisible(c);
+    ca.push_back(std::make_unique<State::ComboBoxAttachment>(s.state,id,*c));
+  }
+  LampKey* key(String id,String name,int x,int y,int w,Colour tint=Colour(0xffff5747)) {
+    auto *k=buttons.add(new LampKey(name,tint));
+    addAndMakeVisible(k);
+    k->setBounds(x-w/2,y,w,31);
+    if (id.isNotEmpty()) {
+      k->setClickingTogglesState(true);
+      k->setTitle(s.state.getParameter(id)->getName(64));
+      ba.push_back(std::make_unique<State::ButtonAttachment>(s.state,id,*k));
+    }
+    return k;
+  }
+  float raw(String id) const { return s.state.getRawParameterValue(id)->load(); }
+  void set(String id,float v) {
+    auto* p=s.state.getParameter(id);
+    p->beginChangeGesture();
+    p->setValueNotifyingHost(p->convertTo0to1(v));
+    p->endChangeGesture();
+  }
+  void patch(int i) {
+    bay.refresh(true);
+    if (i<6) {
+      pending=pending==i ? -1 : i;
+      if (pending>=0) { bay.source=i; bay.select(); }
+    } else {
+      if (pending>=0) {
+        bay.source=pending;
+        bay.connect(i-6);
+      } else {
+        int id=bay.cableAt(i-6);
+        if (id<0) return;
+        bay.target=i-6;
+        bay.source=id/12;
+        bay.select();
+      }
+      pending=-1;
+    }
+    refresh();
+    repaint();
+  }
+  InstrumentPanel(Instrument &inst,PatchPanel &b,ArpPanel &a,FlowPanel &f,SoundPanel &c)
+      :s(inst),bay(b),arp(a),flow(f),sound(c) {
+    const int xs[]{151,878,973,1078,36,87,341,405,469,533,199,616,690,731,772,813,1174,1249};
+    StringArray captions{"LFO","AUX","FILTER","AMP","MOD","BEND","PITCH 1","PITCH 2",
+                         "PITCH 3","PITCH 4","PWM","DRIVE","CUT","SPACE","R1","R2","MIX","FDBK"};
+    const int module[]{1,6,7,7,0,0,3,3,3,3,1,4,5,5,5,5,8,8};
+    for (int i=0;i<18;i++) {
+      auto* port=ports.add(new Port(*this,i));
+      addAndMakeVisible(port);
+      port->setBounds(xs[i]-14,133,28,31);
+      caption(module[i],captions[i],xs[i],118,module[i]==5 ? 41 : 59);
+    }
+    dial(0,"arpRate","RATE",61,185,80,77);
+    menu("arpClock",61,285,91,{"Free","1/32","16 T","1/16","8 T","1/8","1/4"});
+    menu("arpOrder",61,320,91,{"Order","Both","Rnd"});
+    menu("arpOct",61,355,91,{"1 oct","2 oct","3 oct"});
+    StringArray slots{"Arp"};
+    for(int n=1;n<=12;n++) slots.add("Seq "+String(n));
+    menu("sequence",61,390,91,slots);
+    dial(0,"arpGate","GATE",61,423,80,55);
+    dial(1,"mainHz","RATE",170,185,80,77);
+    dial(1,"pitchAmt","PITCH",144,287,52,60);
+    dial(1,"cutAmt","CUTOFF",196,287,52,60);
+    dial(1,"widthAmt","PWM",170,369,70,65);
+    menu("shapeMain",170,455,98,{"Sine","Saw","Ramp","Square","Steps","Random","S & H"});
+    for (int i=0;i<3;i++) {
+      int x=i<2 ? 265 : 880, m=i<2 ? 2 : 6, y=i==0 ? 184 : 342;
+      menu(cvId(2+4*i),x,y,70,{"DC","Main","Aux","F EG","A EG","F end","A end","Gate","Mod","Vel","Press","Ext L","Ext R","Osc 1","Osc 2","Osc 3","Osc 4","Noise","Pitch"});
+      dial(m,cvId(5+4*i),"ATTEN "+String(i+1),x,y+30,68,60);
+      menu(cvId(4+4*i),x,y+107,70,{"Off","Cut 1","Cut 2","Env","VCA 1","VCA 2","Time 1","Time 2","FB 1","FB 2","Mix","Pit 1","Pit 2","Pit 3","Pit 4","Main","Aux"});
+    }
+    dial(6,"auxRate","LFO RATE",880,185,72,77);
+    for (int i=0;i<4;i++) {
+      int x=341+i*64;
+      dial(3,osc(i)+"Tune",i==0 ? "TUNE" : "FREQ "+String(i+1),x,185,62,74);
+      key(syncIds[i],i ? String(i)+" > "+String(i+1) : "SYNC",x,283,59);
+      caption(3,"RANGE",x,315,60);
+      menu(osc(i)+"Range",x,330,61,{"32'","16'","8'","4'","2'"});
+      caption(3,"WAVE",x,363,60);
+      menu(osc(i)+"Shape",x,379,61,{"All","Saw","Sqr","Tri","Sin","Pul"});
+      dial(4,osc(i)+"Level","OSC "+String(i+1),616,180+62*i,80,46);
+    }
+    dial(3,"spread","DETUNE",354,413,75,65);
+    dial(3,"tracking","KEY TRACK",436,413,80,65);
+    dial(3,"drive","DRIVE",518,413,75,65);
+    dial(4,"noise","NOISE",616,428,80,47);
+    dial(5,"cutoff","CUTOFF",752,179,112,94);
+    dial(5,"res","RES 1",710,289,76,60);
+    dial(5,"resB","RES 2",793,289,76,60);
+    dial(5,"space","SPACING",710,365,76,58);
+    dial(5,"envDepth","ENV AMT",793,365,76,58);
+    menu("routing",752,438,155);
+    for(int i=0;i<2;i++) {
+      int x=951+104*i;
+      for(int j=0;j<4;j++) {
+        int row=j==2 ? 0 : j==3 ? 2 : j;
+        auto *k=dial(7,details[5*i+j].id,StringArray{"ATTACK","DECAY","SUSTAIN","RELEASE"}[j],
+                     j==2 ? x+51 : x,185+row*96,50,j==2 ? 265 : 71);
+        if(j==2) k->setSliderStyle(Slider::LinearVertical);
+      }
+    }
+    dial(8,"timeMs","TIME",1174,185,72,76);
+    dial(8,"offsetMs","SPACING",1249,185,72,76);
+    dial(8,"feedback","FEEDBACK",1174,292,73,70);
+    dial(8,"wet","MIX",1249,292,73,70);
+    menu("division",1212,390,139);
+    delayTap=key({},"TAP",1212,435,94,Colour(0xffffca32));
+    delayTap->onClick=[this] { flow.tapAt(Time::getMillisecondCounterHiRes()); };
+    dial(9,"master","VOLUME",1341,184,90,85);
+    menu("vca",1341,286,86,{"Env","Split","Drone"});
+    menu("voices",1341,319,86,{"1 voice","2 notes","4 notes"});
+    multi=key({},"MULTI TRIG",1341,351,89);
+    multi->onClick=[this] { set("trigger",raw("trigger")>0 ? 0.f : 1.f); refresh(); };
+    dial(9,"fine","FINE TUNE",1341,389,84,75);
+    menu("link",752,468,155,{"Res linked","Independent"});
+    dial(-1,"glide","GLIDE",53,546,75,76);
+    key("arpOn","PLAY",38,645,53,Colour(0xff72eb80));
+    key("arpHold","HOLD",91,645,53,Colour(0xff62caff));
+    tap=key({},"TAP",144,645,53,Colour(0xffffcd37));
+    tap->onStateChange=[this] { if (tap->isDown()) tapStart=Time::getMillisecondCounterHiRes(); };
+    tap->onClick=[this] {
+      double now=Time::getMillisecondCounterHiRes();
+      if (tapStart>0 && now-tapStart>=950) arp.host.onClick();
+      else arp.tapAt(now);
+      tapStart=0;
+      refresh();
+    };
+    for (auto *k:{&pitch,&wheel}) {
+      addAndMakeVisible(k);
+      k->setSliderStyle(Slider::LinearVertical);
+      k->setTextBoxStyle(Slider::NoTextBox,false,0,0);
+      k->setRange(k==&pitch ? -8192 : 0,k==&pitch ? 8191 : 127,1);
+      k->setBounds(k==&pitch ? 94 : 135,562,38,79);
+      k->setTitle(k==&pitch ? "Pitch wheel" : "Mod wheel");
+    }
+    pitch.onValueChange=[this]{ s.bridge.handleIncomingMidiMessage(nullptr,MidiMessage::pitchWheel(1,8192+int(pitch.getValue()))); };
+    pitch.onDragEnd=[this]{ pitch.setValue(0,sendNotificationSync); };
+    wheel.onValueChange=[this]{ s.bridge.handleIncomingMidiMessage(nullptr,MidiMessage::controllerEvent(1,1,int(wheel.getValue()))); };
+    caption(-1,"PITCH",113,546,43);
+    caption(-1,"MOD",154,546,40);
+    addAndMakeVisible(depth);
+    depth.setSliderStyle(Slider::LinearHorizontal);
+    depth.setRange(-100,100,.1);
+    depth.setTextBoxStyle(Slider::TextBoxRight,false,66,24);
+    depth.setTextValueSuffix("%");
+    depth.setTitle("Selected cable depth");
+    depth.setBounds(969,59,304,28);
+    depth.onDragStart=[this]{ bay.begin(); };
+    depth.onValueChange=[this]{ bay.change(float(depth.getValue()*.01)); };
+    depth.onDragEnd=[this]{ bay.finish(); };
+    addAndMakeVisible(disconnect);
+    disconnect.setBounds(1286,58,100,30);
+    // Keep the cable run clear of control labels on dense patches.
+    for(auto *child:getChildren())
+      if(child->getY()>=184 && child->getY()<500)
+        child->setTopLeftPosition(child->getX(),child->getY()+32);
+    for(auto &l:labels)
+      if(l.box.getY()>=170 && l.box.getY()<500) l.box.translate(0,32);
+    disconnect.onClick=[this]{bay.change(0); refresh();};
+  }
+  static constexpr int leds[]{61,170,880,1174};
+  std::array<int,10> display{};
+  void refresh() {
+    bay.refresh(true);
+    const int k=bay.slot();
+    if (lastSlot!=k || last!=bay.values) {
+      lastSlot=k;
+      last=bay.values;
+      if (!depth.isMouseButtonDown()) depth.setValue(last[k]*100,dontSendNotification);
+      depth.setColour(Slider::trackColourId,bay.colors[bay.source]);
+      disconnect.setEnabled(last[k]!=0);
+      repaint(0,0,getWidth(),223);
+    }
+    depth.setEnabled(pending<0);
+    disconnect.setEnabled(pending<0 && last[k]!=0);
+    tap->light(raw("tapBpm")>=30);
+    delayTap->light(raw("delayTapActive") && raw("division"));
+    multi->light(raw("trigger")>0);
+    if (bay.swinging>=0 || moving) {
+      moving=bay.swinging>=0;
+      repaint(0,132,getWidth(),91);
+    }
+    const auto mask=s.panelLights.load();
+    for(int j=0;j<4;j++)
+      if ((mask^lastLights)&(j==3 ? 56u : 1u<<j)) repaint(leds[j]-10,303,20,20);
+    lastLights=mask;
+    std::array<int,10> next{sound.span(1),sound.span(2),sound.span(3),
+      int(raw("link")),int(raw("arpClock")),roundToInt(s.arpHz.load()*10),
+      s.clockMs.load(),int(raw("echoLeft")),int(s.extended->load()),int(s.wide->load())};
+    if (next!=display) {
+      display=next;
+      for(auto &d:controls) {
+        if (d.id=="resB") d.dial->setEnabled(next[3]!=0);
+        if (d.id=="arpRate") d.dial->setEnabled(!next[4]);
+        if (d.id=="timeMs") d.dial->setEnabled(!next[6]);
+        if (d.id=="offsetMs") d.dial->setEnabled(!next[6] || !next[7]);
+        if (d.id.endsWith("Tune")) d.dial->setEnabled(sound.span(d.id.substring(3,4).getIntValue()-1)!=0);
+        d.dial->updateText();
+      }
+    }
+  }
+  void paint(Graphics &g) override {
+    g.setColour(base);
+    g.fillRect(0,96,getWidth(),getHeight()-96);
+    modulePlate(g,{963,10,431,84},printInk);
+    g.setColour(ink);
+    g.setFont(FontOptions(17,Font::bold));
+    g.drawText(pending>=0 ? bay.src[pending]+"   /   Choose destination" :
+               bay.src[bay.source]+"   >   "+bay.dst[bay.target],977,15,409,22,Justification::centredLeft);
+    g.setFont(FontOptions(13));
+    g.setColour(ink.withAlpha(.8f));
+    g.drawText(pending>=0 ? "Click the source again to cancel" : "Drag a plug to rewire or pull a cable up or down for depth",977,36,410,20,Justification::centredLeft);
+    for(int m=0;m<10;m++) {
+      int w=left[m+1]-left[m]-4;
+      auto c=m==0 ? sunPlate : m==3 ? skyPlate : m==5 ? leafPlate : redPlate;
+      modulePlate(g,{float(left[m]),float(top),float(w),float(bottom-top)},light(m)?c:printInk);
+      g.setFont(FontOptions(13,Font::bold));
+      g.setColour(light(m)?printInk:ink);
+      g.drawFittedText(titles[m],left[m]+2,103,w-4,20,Justification::centred,1);
+    }
+    modulePlate(g,{10,543,168,137},printInk);
+    g.setFont(FontOptions(11.5f,Font::bold));
+    for(auto &l:labels) {
+      g.setColour(light(l.section)?printInk:ink);
+      g.drawFittedText(l.text,l.box,Justification::centred,1);
+    }
+    for(int j=0;j<4;j++) {
+      float x=leds[j],y=313;
+      auto c=j==3 && (lastLights&16) ? Colour(0xffffcf39) :
+             j==3 && (lastLights&32) ? Colour(0xff59ff83) : Colour(0xffff3522);
+      bool on=lastLights&(1u<<j);
+      g.setColour(Colours::black);
+      g.fillEllipse(x-4,y-4,8,8);
+      if(on) {
+        g.setGradientFill(ColourGradient(c,x,y,c.withAlpha(0.f),x+10,y,true));
+        g.fillEllipse(x-10,y-10,20,20);
+      }
+      g.setColour(on ? c.brighter(1) : c.darker(2.2f));
+      g.fillEllipse(x-3,y-3,6,6);
+    }
+  }
+  bool moving=false, pulling=false;
+  int origin=-1, held=-1;
+  Point<float> tipPosition;
+  int socketAt(Point<float> pt) const {
+    for(int i=0;i<ports.size();++i)
+      if(ports[i]->getBounds().contains(pt.toInt())) return i;
+    return -1;
+  }
+  void drag(int id,Point<float> pt) {
+    if(origin<0) {
+      bay.refresh(true);
+      origin=id;
+      held=bay.cableAt(id<6?id:id-6,id<6);
+      pending=-1;
+    }
+    tipPosition=pt;
+    repaint();
+  }
+  void release(Point<float> pt) {
+    const int to=socketAt(pt);
+    const bool upper=to>=0 && to<6;
+    if(to>=0 && (origin<6 || held>=0) && (origin<6 || !upper)) {
+      bay.liftingSource=upper;
+      bay.lifted=origin<6 && !upper ? -1 : held;
+      bay.dragSource=origin<6 ? origin : held/12;
+      bay.drop(upper ? to : to-6);
+    }
+    origin=held=-1;
+    refresh();
+    repaint();
+  }
+  float centre(int i) const { return float(ports[i]->getBounds().getCentreX()); }
+  Path cablePath(int k) const {
+    float a=centre(k/12), b=centre(6+k%12);
+    float bend=178.f+std::min(26.f,std::abs(a-b)*.026f)+float((k*7)%14);
+    float dx=0;
+    if(k==bay.swinging) {
+      float t=float((Time::getMillisecondCounterHiRes()-bay.seatedAt)*.001);
+      dx=bay.swingX*.4f*std::exp(-12.f*t)*std::cos(24.f*t);
+      bend+=9*std::exp(-10.f*t)*std::sin(33.f*t);
+    }
+    Path p;
+    p.startNewSubPath(a,169);
+    p.cubicTo(a+dx,bend,b+dx,bend,b,169);
+    return p;
+  }
+  int hit(Point<float> pt) const {
+    float range=5.f;
+    int id=-1;
+    for(int i=0;i<72;i++) if(last[i]) {
+      Point<float> nearest;
+      cablePath(i).getNearestPoint(pt,nearest);
+      float d=nearest.getDistanceFrom(pt);
+      if(d<range || (i==lastSlot && d==range)) { range=d; id=i; }
+    }
+    return id;
+  }
+  void mouseDown(const MouseEvent &e) override {
+    int k=hit(e.position);
+    if(k<0 || bay.editing>=0) return;
+    pending=-1;
+    bay.source=k/12;
+    bay.target=k%12;
+    bay.select();
+    bay.begin();
+    pulling=true;
+    refresh();
+  }
+  void mouseDrag(const MouseEvent &e) override {
+    if(pulling) { bay.pull(e.getDistanceFromDragStartY(),e.mods.isShiftDown()); refresh(); }
+  }
+  void mouseUp(const MouseEvent &) override {
+    if(pulling) { bay.finish(); pulling=false; refresh(); }
+  }
+  void paintOverChildren(Graphics &g) override {
+    int over=origin<0 ? -1 : socketAt(tipPosition);
+    bool add=origin>=0 && origin<6 && (held<0 || over>=6);
+    auto plug=[&](float x,float y,Colour c,bool loose=false) {
+      Graphics::ScopedSaveState save(g);
+      g.addTransform(AffineTransform::scale(.72f).translated(x,y));
+      bay.plug(g,c,loose);
+    };
+    std::array<int,18> sleeves{};
+    for(int pass=0;pass<2;pass++) for(int k=0;k<72;k++) {
+      if (!last[k] || (k==lastSlot)!=bool(pass) || (k==held && !add)) continue;
+      PatchPanel::lead(g,bay.colors[k/12],cablePath(k),pass,.77f);
+      sleeves[k/12]=sleeves[6+k%12]=k/12+1;
+    }
+    if(origin>=0 && (held>=0 || add)) {
+      int fixed=add ? origin : origin<6 ? 6+held%12 : held/12;
+      int src=add ? origin : held/12;
+      sleeves[fixed]=src+1;
+      auto c=bay.colors[src];
+      Path p;
+      float x=centre(fixed),y=std::max(195.f,tipPosition.y+49);
+      p.startNewSubPath(x,169);
+      p.cubicTo(x,y,tipPosition.x,y,tipPosition.x,tipPosition.y+24);
+      PatchPanel::lead(g,c,p,true,.77f);
+      plug(tipPosition.x,tipPosition.y,c,true);
+    }
+    for(int i=0;i<18;i++)
+      if(sleeves[i]) plug(centre(i),145,bay.colors[sleeves[i]-1]);
+  }
+};

@@ -108,6 +108,8 @@ struct Modulation {
     return out;
   }
 
+  bool mainLight() const noexcept { return speed1 > 10 || phase < .28; }
+  bool auxLight() const noexcept { return speed2 > 10 || auxPhase < .28; }
 private:
   void advanceRandom() {
     seed = 1664525u * seed + 1013904223u;

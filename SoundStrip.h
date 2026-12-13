@@ -219,8 +219,8 @@ struct SoundStrip final : Component {
   }
   void paint(Graphics &g) override {
     g.setFont(FontOptions(14, Font::bold));
-    g.setColour(gold);
-    g.drawText("FACTORY", 8, 0, 96, 36, Justification::centred);
+
+
     g.setColour(mint);
     g.drawText("TONE", 456, 0, 56, 36, Justification::centred);
   }

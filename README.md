@@ -1,10 +1,12 @@
-# Bentriarch Sound Lab · PM0.61 · 2026-12-12
+# Bentriarch Sound Lab · PM0.62 · 2026-12-12
 
-## Bentriarch 0.61 · Apple Silicon · Pre-beta
+## Bentriarch 0.62 · Apple Silicon · Pre-beta
 
-[Graphite](build/Sound.png) · [Colour panels](build/Colour-Sound.png) · [Patch bay](build/Patch.png) · [Watch a cable move](build/Bentriarch-Cable.mp4)
+[Graphite](build/Patched-Panel.png) · [Colour panels](build/Colour-Panel.png) · [Patch bay](build/Patch.png) · [Front panel gesture](build/Bentriarch-Front.mp4) · [Watch a cable move](build/Bentriarch-Repatch.mp4)
 
-In **Patch**, drag a lower plug to a new destination. The old route stays active while you drag. Release to move its signed depth and let the cable settle. Undo moves it back. Select the source first when several cables share the same socket. To adjust depth, drag the middle of the lead.
+**Panel** opens the ten-module instrument with 49 keys. Click a source and destination to patch them, then adjust the signed depth above Output. Click Panel again for the compact layout. The same parameters appear on the detail pages.
+
+In **Patch**, drag across the top row to change a source. Drag down to add another destination. To change the other end, drag a lower plug to a new destination. The old route stays active while you drag. Release to move its signed depth and let the cable settle. Undo moves it back. Select the source first when several cables share the same socket. To adjust depth, drag the middle of the lead.
 
 Click the three bars beside Bentriarch for colour-coded panels. The finish lasts for the lifetime of the instrument instance. The eight main dials accept arrow keys when focused. [Editor tests](docs/TESTING.md#panel-and-cable-tests) cover both finishes and signed plug moves.
 
@@ -134,7 +136,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.61.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.62.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 
@@ -206,7 +208,7 @@ Choose After Hours 808 on A and Weight 808 on B. Set B’s cutoff to 2060 Hz. Sw
 
 With Deep Tone off, Tone moves cutoff and rack EQ frequency logarithmically. It blends resonance, spacing, mixer drive, delay mix and feedback, the rack controls and rack bypass. The knobs edit the selected side. Tuning, oscillator levels, envelopes, the second independent resonance, filter range, delay clock, routing and sequencer stay on that side. Click A or B for the full sound at that end. Use Copy or select a sound to initialize a pair in older projects. Automation runs at host block boundaries.
 
-[Listen to five matched pairs](build/Factory-Reel.wav) · [Track timings](evidence/factory-reel.txt) · [Sound browser](build/Sound.png) · [Preset tests](evidence/factory.txt) · [Future design priorities](docs/NEXT.md)
+[Listen to five matched pairs](build/Factory-Reel.wav) · [Track timings](evidence/factory-reel.txt) · [Sound browser](build/Patched-Panel.png) · [Preset tests](evidence/factory.txt) · [Future design priorities](docs/NEXT.md)
 
 Choose one of 20 factory patches or Initial saw. The built-in menu changes parameters without erasing recorded sequences. Switching patches disarms recording. The star marks a modified sound. To compare edits, select a sound on A, copy A to B and switch to B before editing. The host now saves both sides, the selected side, the Tone position and the shared sequences. The switch changes parameters without restarting the engine. Existing notes, delay tails and modulation phases can affect the first moments after a change.
 

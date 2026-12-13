@@ -87,6 +87,11 @@ struct Skin final : LookAndFeel_V4 {
     g.strokePath(caret, PathStrokeType(1.6f));
   }
   void positionComboBoxText(ComboBox &c, Label &l) override {
+    if (c.getWidth() < 100) {
+      l.setBounds(1, 0, c.getWidth()-19, c.getHeight());
+      l.setFont(FontOptions(12, Font::bold));
+      return;
+    }
     l.setBounds(8, 0, c.getWidth() - 34, c.getHeight());
     l.setFont(FontOptions(15, Font::bold));
   }
@@ -129,6 +134,23 @@ struct Skin final : LookAndFeel_V4 {
   void drawLinearSlider(Graphics &g, int x, int y, int w, int h, float pos,
                         float, float, Slider::SliderStyle, Slider &s) override {
     auto mid = x + w * .5f, cy = y + h * .5f;
+    if (s.isVertical()) {
+      g.setColour(ink.withAlpha(.55f));
+      for (int n=0; n<=20; ++n) {
+        float span = n%5 ? w*.27f : w*.4f;
+        g.drawHorizontalLine(y+h*n/20,mid-span,mid+span);
+      }
+      g.setColour(Colours::black);
+      g.fillRoundedRectangle(mid-4,y-3,8,h+6,3);
+      ColourGradient handle(Colour(0xff575b60),mid,pos-9,Colours::black,mid,pos+9,false);
+      handle.addColour(.45,Colour(0xff16171a));
+      g.setGradientFill(handle);
+      g.fillRoundedRectangle(x+2,pos-9,w-4,18,3);
+      g.setColour(ink);
+      g.fillRect(float(x+3),pos-1,float(w-6),2.f);
+      if (s.hasKeyboardFocus(true)) g.drawRect(s.getLocalBounds());
+      return;
+    }
     g.setColour(base);
     g.fillRoundedRectangle(float(x), cy - 3, float(w), 6, 3);
     g.setColour(s.findColour(Slider::trackColourId));

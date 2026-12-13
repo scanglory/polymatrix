@@ -1,9 +1,12 @@
-932c7103e57639863ed44c220d25161e611c568c6ff2c637ac40a9d931924bbd
+b84b28eba4711f06c10d6d3db8f646d415ecf5f6ab5fc459f94da2bbc85aa72a
 Eight rotary controls, arrow steps, fixed caps and 2x index travel PASS
 Panel colours, editor reopen and byte-identical patch state PASS
 Native editor expansion and 72 zero-depth defaults PASS
+Panel bounds, shared cutoff, signed cable, tap, trigger and clock lights PASS
+Front socket mouse drag and processor light capture PASS
+Source drag, signed depth, state restore, fan-out and occupied socket protection PASS
 Cable drag, negative depth, moving hit test, settling, undo/redo, cancel and fan-in PASS
-0.60 and 0.61 factory comparison
+0.61 and 0.62 factory comparison
 After Hours 808 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
 Dusk 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
 Glass 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
@@ -11,3 +14,22 @@ Night Shift pluck 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes an
 Steinberg validator and pluginval level 10
 Result: 47 tests passed, 0 tests failed
 SUCCESS
+Recording limits and 66 tied chord changes PASS
+72 clock, sample rate and ratchet combinations PASS
+Mono overlap, linked octave, held pitch and rest PASS
+Duo and four voice shared tone, explicit tie, legacy hold PASS
+Late external edge, panic and mono recording at capacity PASS
+156 held transitions and 1089 release transitions with next attack PASS
+Internal restart, resume, transpose, panic, cancel, replace and 3 cycle modes PASS
+External restart, resume, transpose, panic, cancel, replace and 3 cycle modes PASS
+Random duplicate pitches, reordered chords, MIDI 127 and 256 identical steps PASS
+60 repeated mode selections preserve steals, gate tails and releases PASS
+44100 Hz restart/resume, queue timing 127/512, random repeated pitch, VST3 recall PASS
+48000 Hz restart/resume, queue timing 127/512, random repeated pitch, VST3 recall PASS
+96000 Hz restart/resume, queue timing 127/512, random repeated pitch, VST3 recall PASS
+Underpass / 127 8 balanced notes PASS
+Underpass / 512 8 balanced notes PASS
+Afterglow / 127 17 balanced notes PASS
+Afterglow / 512 17 balanced notes PASS
+Slip-Glide / 127 12 balanced notes PASS
+Slip-Glide / 512 12 balanced notes PASS

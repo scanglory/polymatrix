@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.61.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.62.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -7,7 +7,7 @@
 | [Playing tasks](matriarch-controls.csv) | 66 available, two partial | 97.1% on this list alone. A single row covers all four oscillator levels. For example pitch bend counted before its range was adjustable. |
 | [Global settings](matriarch-globals.csv) | 41 available, 14 specific to hardware | Manual pp. 62–70. Each software setting has a counterpart. Defaults, routing and timing can differ. Some overlap with playing tasks. |
 | [Patch points](matriarch-jacks.csv) | 49 inputs, 33 outputs and eight mult sockets inventoried | Two four-socket mults combine and distribute the six utility rows. Physical voltage ranges are outside the plugin. |
-| Layout | Eight primary knobs, keyboard, ten pages in the expanded editor | The hardware presents modules and local sockets together. Recreating a cable path spans several pages here. |
+| Layout | Ten modules in Matriarch order, dual sustain faders, 49 keys, performance controls, 18 local sockets and ten detail pages | Additional routes use menus. The hardware has 90 patch points. Light placement and timing are approximations. |
 | Sound | Software controls and [three-pass blind tests](TESTING.md#repeat-listening-test) | No matched physical reference. No sonic percentage. |
 | Host | [Mac validation](../evidence/mixer-morph.txt) and [native checks](../evidence/package-check.txt) | FL Studio and Juno have not been tested together. |
 
@@ -19,6 +19,7 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 
 ## Findings and fixes
 
+- **Panel and timing, 0.62.** Both ends of a matrix cable can move in Patch. The main panel shows arpeggiator, main and auxiliary LFO and delay activity. The delay indicator uses the base period, without audio-rate CV offsets. Fast rates display steadily. The [DSP audit](DSP-AUDIT.md) covers tied chords, recording limits and gate timing. These checks do not establish hardware equivalence.
 - **Panels and cable movement, 0.61.** Graphite and colour-coded finishes use the same parameters. Existing modulation cables can move to a new destination in one drag. This affects the 6 by 12 Patch matrix. Other routing pages still use selectors. [Checks](../evidence/panel-motion.txt) cover the editor and software playback. The task count and physical sound comparison remain open.
 
 - **Filter switching, 0.60.** Both VCF taps follow the six-millisecond fade. An explicit VCF 1 to VCF 2 cable keeps each topology's own signal during the transition. [Regression results](../evidence/filter-switch.txt) cover all six directions with both normal and explicit wiring in the engine. The VST3 check switches stereo to series with both VCAs patched. It measures the first sample against uninterrupted playback. This improves continuity without changing the task count.

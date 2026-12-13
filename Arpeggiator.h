@@ -139,14 +139,16 @@ struct Arpeggiator {
       } else
         restart();
     }
+    int capacity = 4;
     if constexpr (requires { v.voiceLimit(); }) {
+      capacity = std::clamp(v.voiceLimit(), 1, 4);
       if (count && captured && armed >= 0 && bank &&
-          bank->recording.load() == armed && v.voiceLimit() == 1) {
+          bank->recording.load() == armed && capacity == 1) {
         commitStep();
         chord = Sequence::legato;
       }
     }
-    if (armed >= 0 && bank && bank->recording.load() == armed && captured < 4) {
+    if (armed >= 0 && bank && bank->recording.load() == armed && captured < capacity) {
       bool duplicate = false;
       for (int j = 0; j < captured; j++)
         if (((chord >> (8 * j)) & 255) == uint64_t(key + 1))
@@ -345,13 +347,13 @@ struct Arpeggiator {
       release(v);
       return;
     }
-    double progress = phase / duration;
-    int pulse = std::min(int(progress * ratchets), ratchets - 1);
+    // Use the step clock's tolerance for subdivisions too. Repeated additions
+    // can put an exact sample boundary just below the intended fraction.
+    const double subdivisions = (phase + 1.e-10) * ratchets / duration;
+    int pulse = std::min(int(subdivisions), ratchets - 1);
     if (pulse != repeated) {
       repeated = pulse;
       if (word != Sequence::tie) {
-        // Overlap new pitches before releasing old ones so mono glide sees
-        // an unbroken gate. Keep shared chord tones under their original attack.
         const auto old = playing;
         const int keep = pulse == 0 && (word & Sequence::legato) ? playingCount : 0;
         if (!keep) {
@@ -368,23 +370,21 @@ struct Arpeggiator {
           if (note < 0 || note > 127)
             continue;
           playing[playingCount++] = sounding = note;
-          if (std::find(old.begin(), old.begin() + keep, note) != old.begin() + keep)
-            continue;
+        }
+        transition(old, keep, playing, playingCount, [&](int note) {
           lastPitch = std::clamp((note - 60) / 60.f, -1.f, 1.f);
           lastVelocity = level;
           if (!cvOnly && !(direct() && contains(note))) {
             v.velocity = level;
             v.on(note);
           }
-        }
-        for (int i = 0; i < keep; ++i)
-          if (!cvOnly && !(direct() && contains(old[i])) &&
-              std::find(playing.begin(), playing.begin() + playingCount, old[i]) ==
-                  playing.begin() + playingCount)
-            v.off(old[i]);
+        }, [&](int note) {
+          if (!cvOnly && !(direct() && contains(note)))
+            v.off(note);
+        });
       }
     }
-    if (progress * ratchets - pulse >= gate && !(tied && pulse == ratchets - 1))
+    if (subdivisions - pulse >= gate && !(tied && pulse == ratchets - 1))
       release(v);
     phase += (external && !divided && measured > 0 ? measured
               : hz > 0                 ? hz
@@ -392,6 +392,31 @@ struct Arpeggiator {
              rate;
   }
 
+  // Local and MIDI voices must see the same ordering. A common pitch
+  // holds the gate open, so free the departing slots before an attack
+  // could steal that pitch. Disjoint ties need overlap for legato glide.
+  template <class Attack, class Lift>
+  static void transition(const std::array<int, 4> &old, int before,
+                         const std::array<int, 4> &next, int after,
+                         Attack attack, Lift lift) {
+    auto oldEnd = old.begin() + before;
+    auto nextEnd = next.begin() + after;
+    const bool shared = std::find_first_of(old.begin(), oldEnd, next.begin(), nextEnd) != oldEnd;
+    auto depart = [&] {
+      for (int i = 0; i < before; ++i)
+        if (std::find(next.begin(), nextEnd, old[i]) == nextEnd)
+          lift(old[i]);
+    };
+    if (shared)
+      depart();
+    for (int i = 0; i < after; ++i)
+      if (std::find(old.begin(), oldEnd, next[i]) == oldEnd)
+        attack(next[i]);
+    if (!shared)
+      depart();
+  }
+
+  double displayPhase() const noexcept { return phase / duration; }
 private:
   void commitStep() {
     auto &sequence = bank->slots[armed];

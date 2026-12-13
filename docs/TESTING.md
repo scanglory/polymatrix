@@ -580,11 +580,12 @@ build/PluginCheck_artefacts/Release/PluginCheck "$plugin" deep-tone
 
 [Results](../evidence/panel-motion.txt) include the native editor, factory sound recall and validation of the signed VST3. The JUCE editor is built into PluginCheck from the same source. Test mode exercises the actual socket handlers with synthetic mouse events. The capture advances the settling curve in fixed 1/60 second steps. Live playback uses elapsed time on a short-lived UI timer. No animation work runs on the audio thread. The old route stays active until mouse release. A successful move sends separate parameter gestures to the host and a single undo entry to the internal history. A host may record those gestures separately.
 
-The [frame test](../CableCheck.h) moves the Main LFO from Pitch 3 to Res 1 at −44%, checks the new hit path while the lead swings and verifies undo, redo, cancellation, conflicting routes and shared sockets. For the [audio regression](../test_panel_sound.py), pass the extracted 0.60 VST3 and the new VST3 in that order. The old factory bank must be alongside the first plug-in. Each excerpt begins at the first note.
+The panel test checks component bounds, shared cutoff, signed depth, tap and trigger states and initial clock indicators. The [frame test](../CableCheck.h) moves the Main LFO from Pitch 3 to Res 1 at −44%, moves the other end to Amp env, checks the new hit path while the lead swings and verifies undo, redo, cancellation, conflicting routes and shared sockets. For the [audio regression](../test_panel_sound.py), pass the extracted 0.61 VST3 and the new VST3 in that order. The old factory bank must be alongside the first plug-in. Each excerpt begins at the first note.
 
 ```sh
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" cable-frames
-ffmpeg -framerate 60 -i build/cable-frames/%03d.png -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart build/Bentriarch-Cable.mp4
+ffmpeg -framerate 60 -i build/front-frames/%03d.png -frames:v 144 -c:v libx264 -crf 14 -pix_fmt yuv420p -movflags +faststart build/Bentriarch-Front.mp4
+ffmpeg -framerate 60 -i build/cable-frames/%03d.png -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart build/Bentriarch-Repatch.mp4
 ```
 
-The embedded dial and socket images are checked in. To regenerate them on this Mac, run `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P filter_panel.py -- --controls`. Blender is only needed when changing the artwork.
+The embedded dial, socket and plug images are checked in. To regenerate them on this Mac, run `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P filter_panel.py -- --controls`. Render the six nickel plugs with the same Blender command using `-P plug_art.py` in place of `-P filter_panel.py -- --controls`. Blender is only needed when changing the artwork.

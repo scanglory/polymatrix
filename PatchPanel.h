@@ -29,6 +29,8 @@ struct PatchPanel final : Component, private Timer {
   int source = 0, target = 6, editing = -1, dragSource = -1;
   Point<float> pointer;
   int lifted = -1, swinging = -1;
+  bool liftingSource = false, seatedSource = false;
+  static int endJack(int id, bool upper) { return upper ? id / 12 : 6 + id % 12; }
   double seatedAt = 0;
   float swingX = 0, contact = 0;
   // The sleeve ends remain pinned. Two bending modes dissipate over 420 ms.
@@ -42,13 +44,14 @@ struct PatchPanel final : Component, private Timer {
     const float dx = swingX * decay * std::cos(24.f * seconds);
     const float dy = 24.f * decay * std::sin(33.f * seconds);
     p.startNewSubPath(x, 75);
-    p.cubicTo(x + .25f * dx, 75 + bend + dy, y + dx, 156 - (84 - bend) + dy, y, 156);
+    p.cubicTo(x + (seatedSource ? dx : .25f * dx), 75 + bend + dy,
+              y + (seatedSource ? .25f * dx : dx), 156 - (84 - bend) + dy, y, 156);
   }
   void settle(float seconds) {
     if (swinging < 0) return;
     shapeLead(swinging, seconds);
     contact = std::max(0.f, 1.f - seconds / .19f);
-    jacks[6 + swinging % 12]->repaint();
+    jacks[endJack(swinging, seatedSource)]->repaint();
     if (seconds >= .42f) {
       swinging = -1;
       stopTimer();
@@ -58,36 +61,41 @@ struct PatchPanel final : Component, private Timer {
   void timerCallback() override {
     settle(float((Time::getMillisecondCounterHiRes() - seatedAt) * .001));
   }
-  void seat(int id, float offset) {
+  void seat(int id, float offset, bool upper = false) {
     settle(.42f);
     swinging = id;
+    seatedSource = upper;
     swingX = std::clamp(offset, -115.f, 115.f);
     seatedAt = Time::getMillisecondCounterHiRes();
     settle(0);
     startTimerHz(60);
   }
-  int cableAt(int destination) const {
-    // Fan-in requires selecting a specific source before lifting its plug.
-    int selected = source * 12 + destination;
+  int cableAt(int jack, bool upper = false) const {
+    // A shared socket can move only the selected cable. Never guess when
+    // the active route does not pass through that socket.
+    int selected = upper ? jack * 12 + target : source * 12 + jack;
     if (values[selected] != 0) return selected;
     int found = -1;
-    for (int k = destination; k < 72; k += 12)
-      if (values[k] != 0) {
+    for (int k = 0; k < 72; ++k)
+      if ((upper ? k / 12 : k % 12) == jack && values[k] != 0) {
         if (found >= 0) return -1;
         found = k;
       }
     return found;
   }
-  void drop(int destination) {
+  void drop(int socketIndex) {
     int origin = lifted;
     int srcIndex = dragSource;
+    bool upper = liftingSource;
+    liftingSource = false;
     lifted = dragSource = -1;
     hoverCable = -1;
-    if (destination < 0 || srcIndex < 0) { repaint(); return; }
-    int next = srcIndex * 12 + destination;
+    if (socketIndex < 0 || socketIndex >= (upper ? 6 : 12) ||
+        srcIndex < 0 || (upper && origin < 0)) { repaint(); return; }
+    int next = upper ? socketIndex * 12 + origin % 12 : srcIndex * 12 + socketIndex;
     if (origin < 0) {
       source = srcIndex;
-      connect(destination);
+      connect(socketIndex);
     } else if (values[origin] != 0 && values[next] == 0 && editing < 0 &&
                (!read || (read(origin) == values[origin] && read(next) == 0))) {
       float depth = values[origin];
@@ -101,9 +109,12 @@ struct PatchPanel final : Component, private Timer {
     source = from / 12;
     target = from % 12;
     change(0, false);
+    source = to / 12;
     target = to % 12;
     change(depth, false);
-    seat(to, float(jacks[6 + from % 12]->getX() - jacks[6 + target]->getX()));
+    const bool upper = from / 12 != source;
+    seat(to, float(jacks[endJack(from,upper)]->getBounds().getCentreX() -
+                   jacks[endJack(to,upper)]->getBounds().getCentreX()), upper);
   }
   Slider amount;
   TextButton remove{"Disconnect"}, invert{"Invert"};
@@ -124,8 +135,10 @@ struct PatchPanel final : Component, private Timer {
       };
     }
     bool cancelled = false;
+    int upperCable = -1;
     void mouseDown(const MouseEvent &event) override {
       cancelled = false;
+      upperCable = output ? panel.cableAt(index, true) : -1;
       Button::mouseDown(event);
     }
     void mouseDrag(const MouseEvent &event) override {
@@ -137,6 +150,11 @@ struct PatchPanel final : Component, private Timer {
           panel.dragSource = output ? index : panel.lifted / 12;
         }
         panel.pointer = event.getEventRelativeTo(&panel).position;
+        if (output) {
+          // Drag across the top to repatch. Pull down to add a parallel send.
+          panel.liftingSource = upperCable >= 0 && panel.pointer.y < 115.f;
+          panel.lifted = panel.liftingSource ? upperCable : -1;
+        }
         panel.repaint();
       }
     }
@@ -152,14 +170,18 @@ struct PatchPanel final : Component, private Timer {
       onClick = std::move(click);
       auto pt = event.getEventRelativeTo(&panel).getPosition();
       int dest = -1;
-      for (int j = 0; j < 12; ++j)
-        if (panel.jacks[6 + j]->getBounds().contains(pt)) dest = j;
+      if (output && panel.dragSource >= 0) {
+        panel.liftingSource = pt.y < 115;
+        panel.lifted = panel.liftingSource ? upperCable : -1;
+      }
+      for (int j = 0; j < (panel.liftingSource ? 6 : 12); ++j)
+        if (panel.jacks[(panel.liftingSource ? 0 : 6) + j]->getBounds().contains(pt)) dest = j;
       panel.drop(dest);
     }
     void paintButton(Graphics &g, bool hover, bool down) override {
       int highlight = panel.highlighted();
       bool selected = index == (output ? highlight / 12 : highlight % 12);
-      if (!output && panel.dragSource >= 0)
+      if (output == panel.liftingSource && panel.dragSource >= 0)
         selected = getBounds().contains(panel.pointer.toInt());
       Colour c =
           panel.colors[output ? index
@@ -185,15 +207,19 @@ struct PatchPanel final : Component, private Timer {
       g.setImageResamplingQuality(Graphics::highResamplingQuality);
       g.setOpacity(1.f);
       g.drawImage(panel.socket, disc(16.5f));
-      if (!output && panel.swinging >= 0 && panel.swinging % 12 == index && panel.contact > 0) {
+      if (panel.swinging >= 0 && endJack(panel.swinging, panel.seatedSource) ==
+          (output ? index : 6 + index) && panel.contact > 0) {
         g.setColour(ink.withAlpha(.85f * panel.contact));
         g.drawEllipse(disc(24.f - 7.f * panel.contact), 2);
       }
-      if (connected || (output && panel.dragSource == index)) {
+      bool fixedEnd = panel.dragSource >= 0 && (panel.liftingSource
+                          ? !output && panel.lifted >= 0 && panel.lifted % 12 == index
+                          : output && panel.dragSource == index);
+      if (connected || fixedEnd) {
         Graphics::ScopedSaveState save(g);
         g.addTransform(
             AffineTransform::scale(1, output ? 1.f : -1.f).translated(x, y));
-        plug(g, c);
+        panel.plug(g, c);
       }
       g.setColour(output && (selected || hover) ? c.brighter(.35f) : ink);
       g.setFont(FontOptions(13, Font::bold));
@@ -201,44 +227,37 @@ struct PatchPanel final : Component, private Timer {
                        Justification::centred, 1);
     }
   };
-  static ColourGradient metal(float left, float right) {
-    ColourGradient m(Colour(0xff515459), left, 0, Colour(0xff3d4046), right, 0,
-                     false);
-    m.addColour(.14, Colour(0xffa9a8a4));
-    m.addColour(.31, Colour(0xfff7f4e9));
-    m.addColour(.5, Colour(0xffaaa9a4));
-    m.addColour(.72, Colour(0xff62666c));
-    m.addColour(.91, Colour(0xffd4d3ca));
-    return m;
-  }
-  static void plug(Graphics &g, Colour c) {
-    // Local origin is the jack centre. The flexible lead exits at y=34.
-    g.setColour(Colours::black.withAlpha(.6f));
-    g.fillRoundedRectangle(-8, -6, 21, 36, 7);
-    g.setGradientFill(metal(-10, 10));
-    g.fillRoundedRectangle(-10, -8, 20, 18, 7);
-    g.setColour(Colour(0xff16181a));
-    for (int i = 0; i < 3; ++i)
-      g.fillRect(-9, -2 + i * 3, 18, 1);
-    auto rubber = [&](float r, Colour tint) {
-      ColourGradient coat(tint.darker(1.2f), -r, 0, tint.darker(1.5f), r, 0,
-                          false);
-      coat.addColour(.24, tint.brighter(.35f));
-      coat.addColour(.48, tint);
-      coat.addColour(.85, tint.darker(.8f));
-      g.setGradientFill(coat);
+  // The centreline also drives hit testing. Raised edges catch light from above left.
+  static void lead(Graphics &g, Colour c, const Path &p, bool selected, float scale=1.f) {
+    if (!selected) c=c.darker(.18f);
+    auto layer=[&](float width, Colour shade, float dx, float dy) {
+      g.setColour(shade);
+      g.strokePath(p,PathStrokeType(width*scale,PathStrokeType::curved,PathStrokeType::rounded),
+                   AffineTransform::translation(dx*scale,dy*scale));
     };
-    rubber(9, c);
-    g.fillRoundedRectangle(-9, 6, 18, 15, 3);
-    g.setGradientFill(metal(-9, 9));
-    g.fillRect(-9, 17, 18, 2);
-    rubber(6, c.darker(.35f));
-    g.fillRoundedRectangle(-6, 20, 12, 16, 3);
-    for (int i = 0; i < 4; ++i) {
-      rubber(7 - i * .45f, c);
-      g.fillRoundedRectangle(-7 + i * .45f, 20.f + i * 3.6f, 14 - i * .9f, 2.5f,
-                             1);
-    }
+    layer(17,Colours::black.withAlpha(.10f),2,6);
+    layer(13,Colours::black.withAlpha(.22f),2,5);
+    layer(11,Colours::black.withAlpha(.48f),1,3);
+    layer(10,c.darker(2.4f),0,0);
+    layer(8.6f,c.darker(.75f),0,-.45f);
+    layer(6.7f,c,-.45f,-1);
+    layer(3.3f,c.brighter(selected?.85f:.44f),-1,-1.85f);
+    layer(1.1f,Colours::white.withAlpha(selected?.55f:.27f),-1.2f,-2.2f);
+    layer(.7f,c.brighter(.18f),1.2f,3.2f);
+  }
+  const Image plugs=ImageCache::getFromMemory(InstrumentArt::Plugs_png,InstrumentArt::Plugs_pngSize);
+  void plug(Graphics &g,Colour c,bool loose=false) const {
+    int i=int(std::find(colors.begin(),colors.end(),c)-colors.begin());
+    if(i>=6) return;
+    g.setColour(Colours::black.withAlpha(.35f));
+    g.fillRoundedRectangle(-9,-6,24,34,8);
+    g.setColour(Colours::black.withAlpha(.55f));
+    g.fillRoundedRectangle(-9,-6,21,30,6);
+    g.setOpacity(1.f);
+    g.setImageResamplingQuality(Graphics::highResamplingQuality);
+    // The upper 18 units of each tile contain the exposed tip.
+    const int skip=loose ? 0 : 18;
+    g.drawImage(plugs,-16,-27+skip,32,64-skip,160*i,skip*5,160,320-skip*5);
   }
   bool colourRail = false;
   const Image socket = ImageCache::getFromMemory(InstrumentArt::Socket_png,
@@ -253,6 +272,8 @@ struct PatchPanel final : Component, private Timer {
       addAndMakeVisible(b);
       b->setMouseClickGrabsKeyboardFocus(false);
     }
+    for (int j = 0; j < 6; ++j)
+      jacks[j]->setTooltip("Drag across to change the source, or down to add a cable. Select a shared cable first.");
     for (int j = 0; j < 12; ++j)
       jacks[6 + j]->setTooltip("Drag the connected plug to move it. For multiple cables, select the source first.");
     undo.onClick = [this] { replay(false); };
@@ -276,6 +297,7 @@ struct PatchPanel final : Component, private Timer {
     return hoverCable >= 0 && editing < 0 ? hoverCable : slot();
   }
   void clearHistory() {
+    liftingSource = false;
     lifted = dragSource = -1;
     settle(.42f);
     past.clear();
@@ -409,8 +431,8 @@ struct PatchPanel final : Component, private Timer {
     invert.setEnabled(v != 0);
     repaint();
   }
-  void refresh() {
-    if (!read || !isVisible())
+  void refresh(bool force = false) {
+    if (!read || (!force && !isVisible()))
       return;
     bool dirty = false;
     for (int k = 0; k < 72; ++k)
@@ -445,12 +467,8 @@ struct PatchPanel final : Component, private Timer {
       return;
     Graphics::ScopedSaveState save(g);
     g.addTransform(
-        AffineTransform::scale(1, -1).translated(pointer.x, pointer.y));
-    g.setGradientFill(metal(-3, 3));
-    g.fillRoundedRectangle(-3, -24, 6, 19, 2);
-    g.setColour(base);
-    g.fillRect(-3, -20, 6, 2);
-    plug(g, colors[dragSource]);
+        AffineTransform::scale(1, liftingSource ? 1.f : -1.f).translated(pointer.x, pointer.y));
+    plug(g, colors[dragSource], true);
   }
   void paint(Graphics &g) override {
     g.setGradientFill(ColourGradient(Colour(0xff353b43), 0, 0,
@@ -467,29 +485,10 @@ struct PatchPanel final : Component, private Timer {
     g.drawHorizontalLine(233, 10, getWidth() - 10);
     g.setColour(Colour(0xff40444a));
     g.drawHorizontalLine(234, 10, getWidth() - 10);
-    auto cable = [&](int s, const Path &p, bool selected) {
-      auto c = colors[s];
-      if (!selected)
-        c = c.darker(.18f);
-      auto layer = [&](float width, Colour shade, float dx, float dy) {
-        g.setColour(shade);
-        g.strokePath(p,
-                     PathStrokeType(width, PathStrokeType::curved,
-                                    PathStrokeType::rounded),
-                     AffineTransform::translation(dx, dy));
-      };
-      layer(13, Colours::black.withAlpha(.18f), 2, 5);
-      layer(10, Colours::black.withAlpha(.4f), 1, 3);
-      layer(9, c.darker(1.65f), 0, 0);
-      layer(7.6f, c.darker(.58f), 0, -.5f);
-      layer(5.8f, c, -.5f, -1);
-      layer(2.1f, c.brighter(selected ? .9f : .42f), -1, -2);
-      layer(.8f, Colours::white.withAlpha(selected ? .45f : .17f), -1, -2);
-    };
     for (int pass = 0; pass < 2; ++pass)
       for (int k = 0; k < 72; ++k)
         if (k != lifted && values[k] != 0 && int(k == highlighted()) == pass)
-          cable(k / 12, paths[k], pass);
+          lead(g, colors[k/12], paths[k], pass);
     for (int k = 0; k < 72; ++k)
       if (k != lifted && values[k] < 0) {
         auto pt = paths[k].getPointAlongPath(paths[k].getLength() * .80f);
@@ -503,13 +502,19 @@ struct PatchPanel final : Component, private Timer {
       }
     if (dragSource >= 0) {
       Path line;
-      float x = jacks[dragSource]->getBounds().getCentreX();
-      line.startNewSubPath(x, 75);
       float lag = lifted < 0 ? 0.f : std::clamp(
-          jacks[6 + lifted % 12]->getBounds().getCentreX() - pointer.x, -115.f, 115.f);
-      line.cubicTo(x + .25f * lag, 131, pointer.x + lag, pointer.y - 64, pointer.x,
-                   pointer.y - 34);
-      cable(dragSource, line, true);
+          jacks[endJack(lifted,liftingSource)]->getBounds().getCentreX() - pointer.x, -115.f, 115.f);
+      if (liftingSource && lifted >= 0) {
+        float y = jacks[6 + lifted % 12]->getBounds().getCentreX();
+        line.startNewSubPath(pointer.x, pointer.y + 34);
+        line.cubicTo(pointer.x + lag, pointer.y + 87, y + .25f * lag, 128, y, 156);
+      } else {
+        float x = jacks[dragSource]->getBounds().getCentreX();
+        line.startNewSubPath(x, 75);
+        line.cubicTo(x + .25f * lag, 131, pointer.x + lag, pointer.y - 64, pointer.x,
+                     pointer.y - 34);
+      }
+      lead(g, colors[dragSource], line, true);
     } else if (std::none_of(values.begin(), values.end(),
                             [](float v) { return v != 0; })) {
       g.setColour(ink.withAlpha(.8f));

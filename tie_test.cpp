@@ -63,7 +63,7 @@ int main() {
       a.tick(v, 800);
       assert(a.noteCount() == (i < 250 ? 2 : 0));
     }
-    assert((v.events == std::vector<int>{48,60,55,-48,-55,-60}));
+    assert((v.events == std::vector<int>{48,60,-48,55,-55,-60}));
   }
   puts("Duo and four voice shared tone, explicit tie, legacy hold PASS");
   a.setExternal(true);

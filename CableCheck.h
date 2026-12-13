@@ -1,3 +1,130 @@
+void checkInstrumentPanel() {
+  Instrument synth;
+  synth.prepareToPlay(48000,128);
+  Editor ui(synth);
+  auto &f=ui.front;
+  auto require=[](bool ok,int line=__builtin_LINE()) { if(!ok) throw std::runtime_error("instrument panel regression at line "+std::to_string(line)); };
+  require(f.isVisible() && f.ports.size()==18);
+  for(auto *child:f.getChildren()) {
+    require(child->getBottom()<=690);
+    if(child->getY()>=100 && child->getY()<532) require(child->getBottom()<=532);
+    for(auto *other:f.getChildren())
+      if(child!=other && child->getBounds().intersects(other->getBounds()))
+        throw std::runtime_error("overlap "+child->getBounds().toString().toStdString()+" / "+other->getBounds().toString().toStdString());
+  }
+  f.patch(2);
+  f.patch(12);
+  require(synth.depth(30)==.25f);
+  f.depth.setValue(-40,sendNotificationSync);
+  require(std::abs(synth.depth(30)+.4f)<.0001f);
+  auto path=f.cablePath(30);
+  require(f.hit(path.getPointAlongPath(path.getLength()*.5f))==30);
+  f.drag(12,{f.centre(13),145});
+  require(synth.depth(30)!=0);
+  f.release({f.centre(13),145});
+  require(synth.depth(30)==0 && std::abs(synth.depth(31)+.4f)<.0001f);
+  f.drag(2,{f.centre(1),145});
+  f.release({f.centre(1),145});
+  require(synth.depth(31)==0 && std::abs(synth.depth(19)+.4f)<.0001f);
+  f.drag(1,{f.centre(12),145});
+  f.release({f.centre(12),145});
+  require(synth.depth(18)==.25f && synth.depth(19)!=0);
+  f.disconnect.onClick();
+  require(synth.depth(18)==0);
+  f.patch(13);
+  f.disconnect.onClick();
+  require(synth.depth(19)==0);
+  require(synth.depth(30)==0);
+  f.multi->onClick();
+  require(f.multi->glow && f.raw("trigger")==1);
+  ui.arpPanel.tapAt(1000);
+  ui.arpPanel.tapAt(1500);
+  f.refresh();
+  require(f.tap->glow && f.raw("tapBpm")==120);
+  ui.arpPanel.host.onClick();
+  f.set("division",5);
+  f.set("echoClock",1);
+  AudioBuffer<float> audio(2,128);
+  audio.clear();
+  MidiBuffer midi;
+  synth.processBlock(audio,midi);
+  f.refresh();
+  require(!f.tap->glow && (f.lastLights&47)==47);
+  for(auto &c:f.controls)
+    if(c.id=="cutoff") {
+      c.dial->setValue(800,sendNotificationSync);
+      require(std::abs(ui.knobs[0].getValue()-800)<.1);
+      ui.knobs[0].setValue(500,sendNotificationSync);
+      require(std::abs(c.dial->getValue()-500)<.1);
+    }
+  std::cout<<"Panel bounds, shared cutoff, signed cable, tap, trigger and clock lights PASS"<<std::endl;
+}
+// Capture a patch gesture with live processor clocks at 60 frames per second.
+void renderFrontGesture() {
+  Instrument synth;
+  synth.prepareToPlay(48000,800);
+  Editor ui(synth);
+  auto &f=ui.front;
+  auto &b=ui.bay;
+  f.set("arpOn",1);
+  f.set("arpHold",1);
+  f.set("tapBpm",140);
+  f.set("trigger",1);
+  f.set("division",3);
+  f.set("echoClock",1);
+  f.set("syncEnable",1);
+  f.set("sync12",1);
+  for(int k:{29,46,59,19,6}) {
+    b.source=k/12;
+    b.target=k%12;
+    b.change(k==19 ? -.4f : .35f);
+  }
+  auto *port=f.ports[12];
+  auto start=port->getBounds().getCentre().toFloat();
+  auto end=f.ports[8]->getBounds().getCentre().toFloat();
+  auto mouse=[&](Point<float> point) {
+    auto offset=port->getPosition().toFloat();
+    return MouseEvent(Desktop::getInstance().getMainMouseSource(),point-offset,
+        ModifierKeys(ModifierKeys::leftButtonModifier),1,0,0,0,0,port,port,
+        Time(),start-offset,Time(),1,point!=start);
+  };
+  auto dir=File::getCurrentWorkingDirectory().getChildFile("build/front-frames");
+  dir.createDirectory();
+  AudioBuffer<float> audio(2,800);
+  MidiBuffer midi;
+  for(int i=0;i<144;i++) {
+    audio.clear();
+    midi.clear();
+    synth.processBlock(audio,midi);
+    f.refresh();
+    if(i==18) static_cast<Component*>(port)->mouseDown(mouse(start));
+    if(i>18 && i<=84) {
+      float t=(i-18)/66.f;
+      auto pt=start+(end-start)*(t*t*(3-2*t));
+      pt.y+=72*std::sin(t*MathConstants<float>::pi);
+      port->mouseDrag(mouse(pt));
+    }
+    if(i==85) port->mouseUp(mouse(end));
+    if(i>=85) {
+      b.seatedAt=Time::getMillisecondCounterHiRes()-(i-85)*1000./60;
+      b.settle((i-85)/60.f);
+    }
+    if(std::abs(synth.depth(i<85 ? 6 : 2)-.35f)>.0001f || synth.depth(i<85 ? 2 : 6)!=0)
+      throw std::runtime_error("front plug release");
+    auto write=[&](File file,Rectangle<int> box,float zoom) {
+      auto stream=file.createOutputStream();
+      if(!stream) throw std::runtime_error("front capture file");
+      stream->setPosition(0);
+      stream->truncate();
+      if(!PNGImageFormat().writeImageToStream(ui.createComponentSnapshot(box,true,zoom),*stream))
+        throw std::runtime_error("front capture image");
+    };
+    if(i==0) write(dir.getSiblingFile("Live-Panel.png"),ui.getLocalBounds(),2);
+    write(dir.getChildFile(String(i).paddedLeft('0',3)+".png"),{0,96,1400,232},1.5f);
+  }
+  std::cout<<"Front socket mouse drag and processor light capture PASS"<<std::endl;
+}
+
 // Native editor exercise, including the same socket mouse handlers used live.
 void checkCableMove(bool frames) {
   auto require = [](bool ok) {
@@ -6,6 +133,8 @@ void checkCableMove(bool frames) {
   Instrument synth;
   Editor ui(synth);
   ui.studio.setToggleState(true, sendNotificationSync);
+  checkInstrumentPanel();
+  if(frames) renderFrontGesture();
   auto &bay = ui.bay;
   bay.source = 2;
   bay.target = 5;
@@ -18,7 +147,7 @@ void checkCableMove(bool frames) {
   bay.change(-.44f);
   bay.clearHistory();
   auto* jack = bay.jacks[8];
-  const auto start = jack->getBounds().getCentre().toFloat();
+  auto start = jack->getBounds().getCentre().toFloat();
   const auto end = bay.jacks[14]->getBounds().getCentre().toFloat();
   auto event = [&](Point<float> p) {
     auto offset = jack->getPosition().toFloat();
@@ -59,6 +188,41 @@ void checkCableMove(bool frames) {
     capture();
   }
   require(bay.swinging==-1 && center().getDistanceFrom(displaced)>5);
+  // Move the source end of the same cable, without changing the target.
+  auto dragFrom = [&](int from, int to, bool animate) {
+    jack = bay.jacks[from];
+    start = jack->getBounds().getCentre().toFloat();
+    auto landing = bay.jacks[to]->getBounds().getCentre().toFloat();
+    jack->mouseDown(event(start));
+    for (int i=1; i<=48; ++i) {
+      float t = i/48.f;
+      auto point = start + (landing-start)*(t*t*(3-2*t));
+      point.y += 41.f*std::sin(t*MathConstants<float>::pi);
+      jack->mouseDrag(event(point));
+      if (animate) {
+        require(synth.depth(8)==-.44f && synth.depth(44)==0);
+        capture();
+      }
+    }
+    jack->mouseUp(event(landing));
+  };
+  dragFrom(0,3,true);
+  require(synth.depth(8)==0 && synth.depth(44)==-.44f && bay.past.size()==2);
+  require(bay.seatedSource && bay.swinging==44 && bay.slot()==44);
+  for (int i=0; i<72; ++i) {
+    bay.settle(i/60.f);
+    capture();
+  }
+  MemoryBlock state;
+  synth.getStateInformation(state);
+  auto restored = std::make_unique<Instrument>();
+  restored->setStateInformation(state.getData(),int(state.getSize()));
+  require(restored->depth(44)==-.44f && restored->depth(8)==0 && restored->depth(2)==0);
+  bay.replay(false);
+  require(synth.depth(44)==0 && synth.depth(8)==-.44f);
+  bay.replay(true);
+  require(synth.depth(44)==-.44f && synth.depth(8)==0);
+  bay.replay(false);
   bay.replay(false);
   require(synth.depth(2)==-.44f && synth.depth(8)==0);
   bay.replay(true);
@@ -78,5 +242,22 @@ void checkCableMove(bool frames) {
   require(bay.cableAt(5)==-1);
   bay.source=2;
   require(bay.cableAt(5)==29);
+  // One source now drives both Drive and Res 1. With neither selected,
+  // lifting it must leave both in place. A downward drag still adds a send.
+  bay.target=7;
+  require(bay.cableAt(0,true)==-1);
+  dragFrom(0,1,false);
+  require(synth.depth(5)==.7f && synth.depth(8)==-.44f && synth.depth(17)==0);
+  dragFrom(0,13,false);
+  require(synth.depth(7)==.25f && synth.depth(8)==-.44f && synth.depth(5)==.7f);
+  bay.target=5;
+  dragFrom(0,2,false);
+  require(synth.depth(29)==.38f && synth.depth(5)==.7f);
+  bay.target=8;
+  dragFrom(0,1,false);
+  require(synth.depth(20)==-.44f && synth.depth(8)==0 && synth.depth(5)==.7f && synth.depth(7)==.25f);
+  bay.replay(false);
+  require(synth.depth(8)==-.44f && synth.depth(20)==0);
+  std::cout << "Source drag, signed depth, state restore, fan-out and occupied socket protection PASS" << std::endl;
   std::cout << "Cable drag, negative depth, moving hit test, settling, undo/redo, cancel and fan-in PASS" << std::endl;
 }
