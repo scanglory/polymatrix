@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.70.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.71.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 

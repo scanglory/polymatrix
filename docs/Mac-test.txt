@@ -1,6 +1,7 @@
-Bentriarch 0.70.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.71.0 | Apple Silicon Mac | Pre-beta development test
 
 Panel appearance
+The front panel uses installed DIN fonts when available. Hold notes across the keyboard to check key travel, then release the pitch wheel and check that the marker returns to centre. Mod should stay where you leave it. The two Sustain faders have white position marks.
 Try Panel with both the dark and colour finishes. The metal caps reflect fixed studio lights as the index moves. The small clock lamps have separate unlit, red, amber and green lenses. Press Play to check the clock and the travel of the backlit keys.
 
 HQ drive in Mix

@@ -15,6 +15,15 @@ inline void faceplate(Graphics &g, Rectangle<float> r) {
 }
 const Colour printInk(0xff111416), skyPlate(0xff94d3e5), leafPlate(0xff88cb79),
     sunPlate(0xffede579), redPlate(0xfff08269);
+// Use installed instrument lettering without distributing system font files.
+inline Font panelType(float size, float spacing, bool condensed=false) {
+  static const auto fonts=Font::findAllTypefaceNames();
+  const String family=condensed ? "DIN Condensed" : "DIN Alternate";
+  auto options=fonts.contains(family) ? FontOptions(family,size,Font::bold)
+                                     : FontOptions(size*.90f,Font::bold);
+  return Font(options.withKerningFactor(spacing));
+}
+const Colour enamelInk(0xfff3ecda);
 inline void modulePlate(Graphics &g, Rectangle<float> r, Colour finish) {
   g.setGradientFill(ColourGradient(finish.brighter(.06f), r.getX(), r.getY(),
                                    finish.darker(.14f), r.getRight(), r.getBottom(), false));
@@ -73,6 +82,8 @@ struct Skin final : LookAndFeel_V4 {
   bool graphite = false;
   const Image dial = ImageCache::getFromMemory(InstrumentArt::Dial_png,
                                                 InstrumentArt::Dial_pngSize);
+  const Image fader=ImageCache::getFromMemory(InstrumentArt::Fader_png,InstrumentArt::Fader_pngSize);
+  const Image tyre=ImageCache::getFromMemory(InstrumentArt::Wheel_png,InstrumentArt::Wheel_pngSize);
   Skin() {
     setColour(ComboBox::backgroundColourId, base);
     setColour(ComboBox::outlineColourId, Colour(0xff50555e));
@@ -127,10 +138,16 @@ struct Skin final : LookAndFeel_V4 {
   void drawToggleButton(Graphics &g, ToggleButton &b, bool hover,
                         bool down) override {
     bool on = b.getToggleState();
-    g.setColour(on ? coral : hover ? ink : Colour(0xff535a64));
-    g.fillRoundedRectangle(3, 10, 28, 14, 7);
-    g.setColour(base);
-    g.fillEllipse(on ? 18 : 5, 12, 10, 10);
+    float left=on ? 17.f : 5.f;
+    g.setColour(Colours::black);
+    g.fillRoundedRectangle(2,9,30,16,8);
+    auto tint=on ? coral : hover ? ink : Colour(0xff535a64);
+    g.setGradientFill(ColourGradient(tint.darker(1.1f),0,10,tint,0,24,false));
+    g.fillRoundedRectangle(3,10,28,14,7);
+    g.setColour(Colours::black.withAlpha(.55f));
+    g.fillEllipse(left+1,12,12,12);
+    g.setGradientFill(ColourGradient(Colour(0xfff5eadc),left+2,12,Colour(0xff64666a),left+8,23,false));
+    g.fillEllipse(left,11,12,12);
     g.setColour(on ? coral : ink);
     g.setFont(FontOptions(14, Font::bold));
     g.drawText(b.getButtonText(), 37, 0, b.getWidth() - 37, b.getHeight(),
@@ -144,19 +161,41 @@ struct Skin final : LookAndFeel_V4 {
                         float, float, Slider::SliderStyle, Slider &s) override {
     auto mid = x + w * .5f, cy = y + h * .5f;
     if (s.isVertical()) {
-      g.setColour(ink.withAlpha(.55f));
+      if (s.getSliderStyle()==Slider::LinearVertical && s.getProperties().contains("performanceWheel")) {
+        const float length=float(s.getHeight()-6);
+        g.setColour(Colour(0xff08090b));
+        g.fillRoundedRectangle(mid-13,1,26,length+4,5);
+        g.setImageResamplingQuality(Graphics::highResamplingQuality);
+        g.drawImage(tyre,Rectangle<float>(mid-10,3,20,length));
+        const float index=std::clamp(pos,9.f,length-3);
+        g.setColour(Colours::black.withAlpha(.33f));
+        g.fillEllipse(mid-5,index-4,10,10);
+        g.setColour(Colour(0xff402b1a));
+        g.fillEllipse(mid-4,index-4,8,8);
+        g.setColour(Colour(0xff17120d));
+        g.fillEllipse(mid-3,index-2,6,5);
+        g.setColour(enamelInk);
+        if (s.hasKeyboardFocus(true)) g.drawRect(s.getLocalBounds());
+        return;
+      }
+      g.setColour(enamelInk.withAlpha(.62f));
       for (int n=0; n<=20; ++n) {
         float span = n%5 ? w*.27f : w*.4f;
         g.drawHorizontalLine(y+h*n/20,mid-span,mid+span);
       }
+      g.setColour(Colours::white.withAlpha(.18f));
+      g.fillRoundedRectangle(mid-4,y-2,8,h+6,3);
       g.setColour(Colours::black);
       g.fillRoundedRectangle(mid-4,y-3,8,h+6,3);
-      ColourGradient handle(Colour(0xff575b60),mid,pos-9,Colours::black,mid,pos+9,false);
-      handle.addColour(.45,Colour(0xff16171a));
-      g.setGradientFill(handle);
-      g.fillRoundedRectangle(x+2,pos-9,w-4,18,3);
+      auto cap=Rectangle<float>(x+2,pos-9,w-4,18);
+      for (int i=3;i>0;--i) {
+        g.setColour(Colours::black.withAlpha(.28f));
+        g.fillRoundedRectangle(cap.translated(.4f*i,1.65f*i),3);
+      }
+      g.setImageResamplingQuality(Graphics::highResamplingQuality);
+      g.setOpacity(1.f);
+      g.drawImage(fader,cap);
       g.setColour(ink);
-      g.fillRect(float(x+3),pos-1,float(w-6),2.f);
       if (s.hasKeyboardFocus(true)) g.drawRect(s.getLocalBounds());
       return;
     }
@@ -218,6 +257,8 @@ struct Skin final : LookAndFeel_V4 {
   }
 };
 struct Keys final : MidiKeyboardComponent {
+  const Image ivory=ImageCache::getFromMemory(InstrumentArt::Ivory_png,InstrumentArt::Ivory_pngSize);
+  const Image ebony=ImageCache::getFromMemory(InstrumentArt::Ebony_png,InstrumentArt::Ebony_pngSize);
   Keys(MidiKeyboardState &s) : MidiKeyboardComponent(s, horizontalKeyboard) {
     setAvailableRange(36, 84);
     setScrollButtonsVisible(false);
@@ -236,15 +277,18 @@ struct Keys final : MidiKeyboardComponent {
     g.setColour(Colour(0xff131519));
     g.fillRect(r);
     auto key = r.reduced(.6f, 0);
-    g.setColour(down ? gold.darker() : Colour(0xffafa99d));
-    g.fillRoundedRectangle(key, 3);
-    g.setGradientFill(ColourGradient(down ? gold : Colour(0xffc7c4bd), 0,
-                                     r.getY(),
-                                     down   ? gold
-                                     : over ? Colour(0xffd1e6e1)
-                                            : ink,
-                                     0, r.getY() + 24, false));
-    g.fillRoundedRectangle(key.withTrimmedBottom(down ? 1.f : 5.f), 2);
+    g.setColour(Colour(0xffaaa496));
+    g.fillRoundedRectangle(key,3);
+    auto top=key.withTrimmedBottom(down ? 1.f : 5.f);
+    g.setImageResamplingQuality(Graphics::highResamplingQuality);
+    g.drawImage(ivory,top);
+    g.setGradientFill(ColourGradient(Colours::black.withAlpha(down ? .58f : .37f),
+        0,r.getY(),Colours::transparentBlack,0,r.getY()+24,false));
+    g.fillRoundedRectangle(top,2);
+    if (down || over) {
+      g.setColour(down ? gold.withAlpha(.68f) : mint.withAlpha(.24f));
+      g.fillRoundedRectangle(top.reduced(.75f),2);
+    }
     if (n % 12 == 0) {
       g.setFont(FontOptions(11));
       g.setColour(base.withAlpha(.72f));
@@ -261,21 +305,19 @@ struct Keys final : MidiKeyboardComponent {
   }
   void drawBlackNote(int n, Graphics &g, Rectangle<float> r, bool down,
                      bool over, Colour fill) override {
-    g.setColour(Colours::black.withAlpha(.25f));
-    g.fillRoundedRectangle(r.translated(1, 3), 2);
-    g.setColour(Colour(0xff0a0c0e));
-    g.fillRoundedRectangle(r, 2);
-    auto cap = r.reduced(2, 0).withTrimmedBottom(6);
-    g.setGradientFill(ColourGradient(down ? gold : Colour(0xff121417), 0,
-                                     r.getY(),
-                                     down   ? gold.darker(.28f)
-                                     : over ? Colour(0xff545a62)
-                                            : Colour(0xff30353b),
-                                     0, r.getBottom(), false));
-    g.fillRoundedRectangle(cap, 2);
-    g.setColour(Colour(0xff65686a));
-    g.drawHorizontalLine(int(cap.getBottom()) - 1, cap.getX() + 1,
-                         cap.getRight() - 1);
+    for (int i=3;i>0;--i) {
+      g.setColour(Colours::black.withAlpha(down ? .1f : .21f));
+      g.fillRoundedRectangle(r.translated(.64f*i,(down ? .45f : 1.6f)*i),2);
+    }
+    g.setColour(Colour(0xff09090a));
+    g.fillRoundedRectangle(r,2);
+    auto cap=r.withTrimmedBottom(down ? 0.f : 4.f);
+    g.setImageResamplingQuality(Graphics::highResamplingQuality);
+    g.drawImage(ebony,cap);
+    if (down || over) {
+      g.setColour(down ? gold.withAlpha(.68f) : mint.withAlpha(.24f));
+      g.fillRoundedRectangle(cap.reduced(1.f),2);
+    }
     if (n >= 48 && n <= 60) {
       g.setColour(ink);
       g.setFont(FontOptions(13, Font::bold));

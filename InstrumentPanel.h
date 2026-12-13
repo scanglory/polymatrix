@@ -37,7 +37,7 @@ struct InstrumentPanel final : Component {
       g.setColour(hasKeyboardFocus(true)||hover ? ink : lamp.withAlpha(.58f));
       g.drawRoundedRectangle(face,3,1.2f);
       g.setColour(lit ? printInk : ink);
-      g.setFont(FontOptions(12,Font::bold));
+      g.setFont(panelType(13,.035f));
       g.drawFittedText(getButtonText(),face.toNearestInt().reduced(1,0),Justification::centred,1);
     }
   };
@@ -423,6 +423,7 @@ struct InstrumentPanel final : Component {
       addAndMakeVisible(k);
       k->setSliderStyle(Slider::LinearVertical);
       k->setTextBoxStyle(Slider::NoTextBox,false,0,0);
+      k->getProperties().set("performanceWheel",true);
       k->setRange(k==&pitch ? -8192 : 0,k==&pitch ? 8191 : 127,1);
       k->setBounds(k==&pitch ? 94 : 135,562,38,79);
       k->setTitle(k==&pitch ? "Pitch wheel" : "Mod wheel");
@@ -496,6 +497,20 @@ struct InstrumentPanel final : Component {
   void paint(Graphics &g) override {
     g.setColour(base);
     g.fillRect(0,96,getWidth(),getHeight()-96);
+    // Folded chassis rails stay clear of the panel hit areas.
+    for (int side:{0,getWidth()-6}) {
+      ColourGradient rail(Colour(0xff111214),side,0,Colour(0xff090a0b),side+6,0,false);
+      rail.addColour(.28,Colour(0xff46474a));
+      rail.addColour(.58,Colour(0xff252629));
+      g.setGradientFill(rail);
+      g.fillRoundedRectangle(float(side),98,6,586,2);
+    }
+    g.setGradientFill(ColourGradient(Colour(0xff404041),0,534,Colour(0xff080809),0,542,false));
+    g.fillRect(9,534,getWidth()-18,9);
+    g.setColour(Colour(0xff48171a));
+    g.fillRect(188,541,1203,2);
+    g.setColour(Colour(0xff08090b));
+    g.fillRect(9,680,getWidth()-18,4);
     modulePlate(g,{963,10,431,84},printInk);
     g.setColour(ink);
     g.setFont(FontOptions(17,Font::bold));
@@ -508,16 +523,17 @@ struct InstrumentPanel final : Component {
       int w=left[m+1]-left[m]-4;
       auto c=m==0 ? sunPlate : m==3 ? skyPlate : m==5 ? leafPlate : redPlate;
       modulePlate(g,{float(left[m]),float(top),float(w),float(bottom-top)},light(m)?c:printInk);
-      g.setFont(FontOptions(13,Font::bold));
-      g.setColour(light(m)?printInk:ink);
-      g.drawFittedText(titles[m],left[m]+2,103,w-4,20,Justification::centred,1);
+      g.setFont(panelType(16,.065f,true));
+      g.setColour(light(m)?printInk:enamelInk);
+      g.drawFittedText(titles[m],left[m]+2,102,w-4,19,Justification::centred,1);
     }
     modulePlate(g,{10,543,168,137},printInk);
-    g.setFont(FontOptions(11.5f,Font::bold));
+    g.setFont(panelType(13,.028f));
     for(auto &l:labels) {
-      g.setColour(light(l.section)?printInk:ink);
+      g.setColour(light(l.section)?printInk:enamelInk.withAlpha(.96f));
       g.drawFittedText(l.text,l.box,Justification::centred,1);
     }
+    g.setFont(FontOptions(11.5f,Font::bold));
     g.setColour(light(8)?printInk:ink);
     g.drawFittedText(delayReadout,1138,501,148,22,Justification::centred,1);
     for(int j=0;j<4;j++) {

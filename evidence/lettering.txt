@@ -1,0 +1,16 @@
+Bentriarch 0.71.0 Apple Silicon, Blender 5.3.0
+Native editor snapshots at 1400x690 and 2800x1380 PASS
+Eight rotary controls, arrow steps, fixed caps and 2x index travel PASS
+Panel colours, editor reopen and byte-identical patch state PASS
+Panel lettering DIN Condensed and DIN Alternate, 71 captions, 49 key presses and releases, both wheel endpoints PASS
+Panel lens off, red, amber and green at native scale PASS
+Panel bounds, shared cutoff, signed cable, tap, trigger and clock lights PASS
+Found Bentriarch 0.71.0
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+SUCCESS
+0.70.0 to 0.71.0
+After Hours 808 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+Dusk 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+Glass 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS
+Night Shift pluck 48000 Hz, 127 samples, 3.75 seconds, identical preset bytes and stereo output PASS

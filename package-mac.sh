@@ -1,13 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-name=Bentriarch-0.70.0-Apple-Silicon
+name=Bentriarch-0.71.0-Apple-Silicon
 stage=$(mktemp -d build/package.XXXXXX)
 folder="$stage/$name"
 mkdir "$folder"
 plugin="$folder/Bentriarch.vst3"
 source_plugin="${PLUGIN_BUILD:-build-universal}/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3"
-for source in artwork/Dial.png artwork/Socket.png artwork/Plugs.png artwork/Finish.png artwork/Lens0.png artwork/Lens1.png artwork/Lens2.png artwork/Lens3.png Controls.h UtilityAudio.h WavePatch.h ClockOutput.h InstrumentPanel.h Modulation.h PatchPanel.h Arpeggiator.h ArpPanel.h Sequence.h MidiNoteOut.h TonePair.h RackPanel.h SoundStrip.h CVPanel.h FlowPanel.h DelayClock.h ControlVoltage.h MixerModel.h MixPanel.h Engine.h Plugin.cpp FactorySounds.h StereoDelay.h BucketDelay.h; do
+for source in artwork/Dial.png artwork/Socket.png artwork/Plugs.png artwork/Finish.png artwork/Lens0.png artwork/Lens1.png artwork/Lens2.png artwork/Lens3.png artwork/Wheel.png artwork/Ivory.png artwork/Ebony.png artwork/Fader.png Controls.h UtilityAudio.h WavePatch.h ClockOutput.h InstrumentPanel.h Modulation.h PatchPanel.h Arpeggiator.h ArpPanel.h Sequence.h MidiNoteOut.h TonePair.h RackPanel.h SoundStrip.h CVPanel.h FlowPanel.h DelayClock.h ControlVoltage.h MixerModel.h MixPanel.h Engine.h Plugin.cpp FactorySounds.h StereoDelay.h BucketDelay.h; do
   if [[ "$source" -nt "$source_plugin/Contents/MacOS/Bentriarch" ]]; then
     echo "Rebuild the plugin after changes to $source" >&2
     exit 1
@@ -15,7 +15,7 @@ for source in artwork/Dial.png artwork/Socket.png artwork/Plugs.png artwork/Fini
 done
 ditto "$source_plugin" "$plugin"
 binary="$plugin/Contents/MacOS/Bentriarch"
-[[ $(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plugin/Contents/Info.plist") == 0.70.0 ]] || { echo "Rebuild the 0.70.0 plugin before packaging" >&2; exit 1; }
+[[ $(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plugin/Contents/Info.plist") == 0.71.0 ]] || { echo "Rebuild the 0.71.0 plugin before packaging" >&2; exit 1; }
 if [[ $(lipo -archs "$binary") != arm64 ]]; then
   lipo "$binary" -thin arm64 -output "$stage/thin"
   mv "$stage/thin" "$binary"

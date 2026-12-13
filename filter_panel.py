@@ -4,6 +4,7 @@ import bpy as b
 from math import sin,cos,radians,pi
 from pathlib import Path
 from mathutils import Vector
+printed = '--print-study' in sys.argv and '--controls' not in sys.argv
 out = Path('build').resolve()
 b.ops.wm.read_factory_settings(use_empty=True)
 s=b.context.scene
@@ -62,7 +63,7 @@ edge=mat('Polished chamfer',(.65,.64,.63),.96,.16)
 grip=mat('Fluted grip',(.016,.018,.021),.03,.38)
 grain(grip,84,.003)
 
-font=b.data.fonts.load('/System/Library/Fonts/Supplemental/Arial Bold.ttf')
+font=b.data.fonts.load('/System/Library/Fonts/Supplemental/DIN Alternate Bold.ttf')
 def finish(m,edge=0):
     o=b.context.object
     o.data.materials.append(m)
@@ -87,8 +88,8 @@ def text(x,y,t,size,m=ink):
     f=finish(m).data
     f.body=t
     f.font=font
-    f.size=size
-    f.space_character=1.12
+    f.size=size*1.1
+    f.space_character=1.09
     f.align_x=f.align_y='CENTER'
 
 box(0,0,-.48,30,20,.35,hole)
@@ -104,14 +105,30 @@ for x in (-6.91,6.91):
         disk(x,y,.129,.066,.013,hole,.002,6)
 
 for x,label,angle in zip((-5.05,-1.7,1.7,5.05),('CUTOFF','SPACING','RESONANCE 1','RESONANCE 2'),(37,-18,-56,12)):
-    y=.27
-    text(x,1.68,label,.265)
+    y=.08 if printed else .27
+    text(x,1.72,label,.26)
+    if printed:
+        # Use the normal range and the actual nonlinear cutoff mapping.
+        if label=='CUTOFF':
+            marks=[(((hz-40)/17960)**.3,legend) for hz,legend in
+                   [(40,'40'),(125,'125'),(500,'500'),(2000,'2k'),(6000,'6k'),(12000,'12k'),(18000,'18k')]]
+        elif label=='SPACING':
+            marks=[((n+3)/6,'+'+str(n) if n>0 else str(n)) for n in range(-3,4)]
+        else:
+            marks=[(n/10,str(n/10) if n in (2,4,6,8) else str(n//10)) for n in range(0,11,2)]
+        for t,value in marks:
+            a=radians(-141+282*t)
+            text(x+1.34*sin(a),y+1.34*cos(a),value,.16)
+            box(x+1.12*sin(a),y+1.12*cos(a),.014,.034,.162,.008,ink,a)
+
     for i in range(31):
         a=radians(-141+9.4*i)
-        big=i%5==0
+        big=i%5==0 and not printed
         r=1.08 if big else 1.125
         box(x+r*sin(a),y+r*cos(a),.008,.032 if big else .014,.19 if big else .1,.008,ink,a)
     before=set(s.objects)
+    if printed:
+        disk(x,y,.039,.951,.066,edge,.02)
     disk(x,y,.082,.89,.15,black,.046)
     disk(x,y,.18,.86,.065,grip,.017)
     disk(x,y,.27,.81,.14,black,.033)
@@ -127,6 +144,8 @@ for x,label,angle in zip((-5.05,-1.7,1.7,5.05),('CUTOFF','SPACING','RESONANCE 1'
     if x==-1.7:
         dial=set(s.objects)-before
     a=radians(angle)
+    if printed:
+        box(x+.426*sin(a),y+.426*cos(a),.833,.048,.355,.013,black,a,.005)
     box(x+.644*sin(a),y+.644*cos(a),.773,.065,.143,.024,ink,a,.008)
 
 # Recessed lenses and separate die emission preserve highlights even when dark.
@@ -234,6 +253,10 @@ else:
     s.camera.location=(.15,-9.6,22)
     s.camera.rotation_euler=(-s.camera.location).to_track_quat('-Z','Y').to_euler()
     s.render.resolution_x,s.render.resolution_y=1920,780
-    s.render.filepath=str(out/'Bentriarch-Panel.png')
-    b.ops.wm.save_as_mainfile(filepath=str(out/'Bentriarch-Panel.blend'))
+    study='Bentriarch-Scales' if printed else 'Bentriarch-Panel'
+    if printed:
+        s.camera.location=(0,-6.3,26)
+        s.camera.rotation_euler=(-s.camera.location).to_track_quat('-Z','Y').to_euler()
+    s.render.filepath=str(out/(study+'.png'))
+    b.ops.wm.save_as_mainfile(filepath=str(out/(study+'.blend')))
     b.ops.render.render(write_still=True)

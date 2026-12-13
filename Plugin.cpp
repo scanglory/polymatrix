@@ -1496,9 +1496,9 @@ struct Editor final : AudioProcessorEditor,
     modulePlate(g, {718, 106, 232, 162}, synth.colourPanels ? redPlate : printInk);
 
     g.setColour(ink);
-    g.setFont(FontOptions(25, Font::bold));
-    g.drawFittedText("Bentriarch", 12, 8, 121, 48, Justification::centredLeft, 1);
-    g.setFont(FontOptions(15, Font::bold));
+    g.setFont(panelType(24,.042f,true));
+    g.drawFittedText("BENTRIARCH", 12, 8, 121, 48, Justification::centredLeft, 1);
+    g.setFont(panelType(16,.045f));
     for (int i = 0; i < 8; ++i) {
       g.setColour(knobs[i].lightPlate ? printInk : ink);
       g.drawText(String(names[i]).toUpperCase(), 16 + i * 116, 118, 116, 26, Justification::centred);

@@ -588,7 +588,7 @@ ffmpeg -framerate 60 -i build/front-frames/%03d.png -frames:v 144 -c:v libx264 -
 ffmpeg -framerate 60 -i build/cable-frames/%03d.png -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart build/Bentriarch-Repatch.mp4
 ```
 
-The embedded dial, four pilot lamps, finish, socket and plug images are checked in. To regenerate them on this Mac, run `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P filter_panel.py -- --controls`. Render the six nickel plugs with the same Blender command using `-P plug_art.py` in place of `-P filter_panel.py -- --controls`. Omit `-- --controls` to render the studio study and save its Blender scene. Rebuild PluginCheck and BentriarchSynth_VST3 after changing the embedded images. PluginCheck samples the clock lens in all four states at native scale and verifies the cap stays fixed under the moving indicator. Run `build/qa/venv/bin/python test_panel_sound.py "$previous" "$plugin"` with the previous extracted bundle and the new VST3 to check audio. Blender is only needed when changing the artwork.
+The embedded keys, wheel, fader, dial, four pilot lamps, finish, socket and plug images are checked in. To regenerate them on this Mac, run `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P filter_panel.py -- --controls`. Render the six nickel plugs with the same Blender command using `-P plug_art.py` in place of `-P filter_panel.py -- --controls`. Omit `-- --controls` to render the studio study and save its Blender scene. Rebuild PluginCheck and BentriarchSynth_VST3 after changing the embedded images. PluginCheck samples the clock lens in all four states at native scale and verifies the cap stays fixed under the moving indicator. Run `build/qa/venv/bin/python test_panel_sound.py "$previous" "$plugin"` with the previous extracted bundle and the new VST3 to check audio. For keys, wheel and faders use `-P performance_art.py` without the controls flag. DIN Alternate Bold is used by the studio scene. No font files are embedded in the VST3. Check the native panel at 1× and 2×. Hold a chord and confirm the gold overlay, key depth and reduced black-key shadows. Blender is only needed when changing the artwork.
 
 ## Utility links and Ripple
 
@@ -681,3 +681,18 @@ build/qa/venv/bin/python drive_beat.py "$plugin"
 ```
 
 The engine sweep measures the mixer and main output. The VST3 test isolates the mixer and compares state replay at two buffer sizes. Kiln checks that only HQ drive differs and verifies both blind players against their WAV files.
+
+## Filter stage listening test
+
+After rendering the Atlanta stems, run the following from the project root.
+
+```sh
+clang++ -std=c++20 -O3 -Wall -Wextra -Werror ladder_audition.cpp -o build/ladder-audition
+build/qa/venv/bin/python ladder_audition.py
+```
+
+The two offline renders use the same Dusk notes, four-times oversampling, asymmetric mixer at 5× drive, HQ drive and 0.8 resonance. The test requires exact mixer equality before filtering. Candidate 1 saturates the feedback summing node. Candidate 2 adds compression between the four stages. Each phrase gets one fixed gain adjustment before mixing with the Atlanta backing. The final WAV halves must match within 0.1 LUFS. The [measurements](../evidence/ladder-audition.txt) include the unmatched levels. At 3.75 seconds the second model begins. Neither recording comes from a physical Matriarch. This experiment leaves the VST3 on candidate 1.
+
+## Panel proof images
+
+PluginCheck draws the native editor at 1× and 2×. Compare [the full panel](../build/Panel-2x.png), [controls](../build/Controls-2x.png) and [keyboard](../build/Keyboard-2x.png) at 100% image scale. These renders do not test a DAW's display scaling. The editor still uses fixed layouts. Use `-P filter_panel.py -- --print-study` in Blender for the separate printed scale study.

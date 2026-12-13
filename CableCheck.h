@@ -4,6 +4,49 @@ void checkInstrumentPanel() {
   Editor ui(synth);
   auto &f=ui.front;
   auto require=[](bool ok,int line=__builtin_LINE()) { if(!ok) throw std::runtime_error("instrument panel regression at line "+std::to_string(line)); };
+  {
+    auto &keys=ui.keys;
+    require(keys.ivory.getWidth()==160 && keys.ebony.getWidth()==112);
+    require(ui.skin.fader.getWidth()==176 && ui.skin.tyre.getHeight()==304);
+    for(int note=36;note<=84;++note) {
+      auto area=keys.getRectangleForKey(note);
+      require(area.getWidth()>12 && area.getHeight()>70);
+      auto point=Point<int>(roundToInt(area.getCentreX()),roundToInt(area.getBottom()-28));
+      auto snapshot=[&] {
+        auto image=keys.createComponentSnapshot(keys.getLocalBounds());
+        std::array<Colour,45> pixels{};
+        int index=0;
+        for(int y=-2;y<=2;++y)
+          for(int x=-4;x<=4;++x)
+            pixels[index++]=image.getPixelAt(point.x+x,point.y+y);
+        return pixels;
+      };
+      auto initial=snapshot();
+      ui.state.noteOn(1,note,.75f);
+      if(snapshot()==initial) throw std::runtime_error("No depression for note "+std::to_string(note));
+      ui.state.noteOff(1,note,0);
+      require(snapshot()==initial);
+    }
+    auto indicator=[](Slider &s,double v) {
+      s.setValue(v,dontSendNotification);
+      auto image=s.createComponentSnapshot(s.getLocalBounds());
+      for(int y=5;y<image.getHeight()-5;++y)
+        if(image.getPixelAt(image.getWidth()/2,y).getRed()<90) return y;
+      return -1;
+    };
+    for(auto *slider:{&f.pitch,&f.wheel}) {
+      auto initial=slider->getValue();
+      int low=indicator(*slider,slider->getMinimum());
+      int high=indicator(*slider,slider->getMaximum());
+      if(high<0 || low-high<=37) throw std::runtime_error("Wheel positions "+std::to_string(low)+" / "+std::to_string(high));
+      slider->setValue(initial,dontSendNotification);
+    }
+    auto header=panelType(16,.065f,true);
+    auto legend=panelType(13,.028f);
+    std::cout<<"Panel lettering "<<header.getTypefacePtr()->getName()<<" and "
+             <<legend.getTypefacePtr()->getName()<<", "<<f.labels.size()<<" captions, "
+             <<"49 key presses and releases, both wheel endpoints PASS"<<std::endl;
+  }
   for(auto &lens:f.lenses)
     require(lens.getWidth()==96 && lens.getHeight()==96 && lens.getPixelAt(0,0).isTransparent());
   auto lensPixel=[&](unsigned state) {

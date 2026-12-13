@@ -1,0 +1,10 @@
+16 Dusk note events, mixer tap identical for 180000 frames
+Unmatched LUFS and true peak (-15.62, -7.81) (-16.89, -10.16)
+Current Keys -20.0 LUFS -12.19 dBTP
+Interstage Keys -19.99 LUFS -13.27 dBTP
+Blind test audio SHA-256 5b559b1360adf561af92396cfbd258cc4f85f1ad0a7ca72239a826ae559d1503
+Keys PCM and blind player PASS [(-20.0, -12.19), (-19.99, -13.27)]
+Current Beat -20.0 LUFS -7.61 dBTP
+Interstage Beat -20.01 LUFS -7.81 dBTP
+Blind test audio SHA-256 0523960bf5edc84a43abc6364fb7d177a4d21dd44b5905a69770568a18007378
+Beat PCM and blind player PASS [(-20.0, -7.61), (-20.01, -7.81)]

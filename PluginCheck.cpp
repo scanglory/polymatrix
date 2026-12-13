@@ -46,6 +46,22 @@ int main(int argc, char **argv) try {
           stream->setPosition(0);
           stream->truncate();
           check(PNGImageFormat().writeImageToStream(editor->createComponentSnapshot(editor->getLocalBounds()),*stream),"panel snapshot");
+          auto retina=[&](String name,Rectangle<int> area) {
+            auto shot=editor->createComponentSnapshot(area,true,2.f);
+            check(shot.getWidth()==area.getWidth()*2 && shot.getHeight()==area.getHeight()*2,"Retina dimensions");
+            auto file=File::getCurrentWorkingDirectory().getChildFile("build/"+prefix+name+".png");
+            auto out=file.createOutputStream();
+            check(out!=nullptr,"Retina output");
+            out->setPosition(0);
+            out->truncate();
+            check(PNGImageFormat().writeImageToStream(shot,*out),"Retina snapshot");
+          };
+          retina("Panel-2x",editor->getLocalBounds());
+          if (prefix.isEmpty()) {
+            retina("Controls-2x",{564,96,575,442});
+            retina("Keyboard-2x",{0,535,620,155});
+            std::cout<<"Native editor snapshots at 1400x690 and 2800x1380 PASS"<<std::endl;
+          }
           b->setToggleState(false,sendNotificationSync);
           return;
         }
