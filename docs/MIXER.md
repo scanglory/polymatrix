@@ -18,17 +18,36 @@ The [Matriarch manual](https://cdn.inmusicbrands.com/Moog/Matriarch/Matriarch_Ma
 
 Choose **Mix → Asymmetric**. Taper sets the exponent applied to each of the four oscillator levels and Noise before gain modulation. At 1.00 the levels move linearly. At 4.00 most of the gain is near the top. Double-click for the previous 3.00 setting. The Instrument input bypasses the taper. The graph shows the shared bus curve, which stays fixed as taper changes.
 
-The knee readout estimates when a single unit-peak source reaches the negative knee with no modulation. The onset fraction is (0.36 / Drive) raised to the reciprocal of Taper. At unity Drive this gives 71.1% at 3.00 and 40.2% at 1.12. A sum of signals can saturate sooner. The clock position is approximate. The manual gives a qualitative description and no measured exponent.
+The knee readout estimates when a single bipolar unit-peak source reaches the first knee with no modulation. With the original limits the onset fraction is (0.36 / Drive) raised to the reciprocal of Taper. At unity Drive this gives 71.1% at 3.00 and 40.2% at 1.12. A sum of signals can saturate sooner. The clock position is approximate. The manual gives a qualitative description and no measured exponent.
 
 Use the power_exponent from an independently checked taper fit as a candidate if it falls within 1.00–4.00. Round to two decimals and check the errors on intermediate and paired takes before using it. Pass the candidate to mixer_abx.py with --model Asymmetric --taper 1.12 and a held-out recording at a partial level. At full level all taper values give the same gain.
 
 [Software results](../evidence/taper.txt) measure the 1.12 setting from 24 recordings at each of two sample rates. The largest error in predicting held-out two-input waveforms was 0.121% of the measured RMS. This tests agreement within the software model. Physical saturation limits and channel differences remain unknown.
 
+## Fit a mixer preset
+
+In Mix, choose Asymmetric. Open the Taper menu beneath the graph. Neg limit and Pos limit set the magnitudes of the two saturation limits in internal units, from 0.150 to 1.200. Knee sets the fraction of each limit where bending begins, from 0.250 to 0.950. Lower values start compression earlier. The graph follows the selected settings. Double-click each slider to restore its default. Earlier projects retain the 0.400 negative magnitude, 0.900 positive limit and 0.720 knee. These controls are software additions.
+
+[Kiln](../build/Kiln-Beat.wav) plays the same two bars twice. Listen to the [isolated 808](../build/Kiln-Bass.wav) around the switch at 3.75 seconds. The second take uses 0.290, 0.610 and 0.580. Both use Taper 1.12 and unity Drive. The audio is loudness matched. The two presets retain their natural levels.
+
+Use the 24 simultaneous recordings described below for Fit, Check, Between, Pair and Cross. Use an empty destination path. The profile tool creates a new preset based on an initialized instrument. Load it in a fresh instance because a preset also loads the sequence bank. Copy the four reported controls by hand to keep an existing patch intact.
+
+```sh
+python=build/qa/venv/bin/python
+plugin=build/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3
+"$python" mixer_profile.py /path/to/taps "$plugin" build/my-profile --origin hardware
+"$python" mixer_abx.py /path/to/Mixer-2-15.wav "$plugin" build/my-trial --origin hardware --tones 2 --level .8 --profile "build/my-profile/Mixer profile.json"
+```
+
+The first command divides both fitted limits by full-level gain and multiplies by 0.8 to express them in Bentriarch units. The fraction and exponent are dimensionless. This preserves the estimated onset relative to a unit-peak input. Absolute voltage and oscillator amplitude remain uncertain. The tool checks 19 held-out recordings using the rounded controls. It declines to export a preset if any relative RMS error exceeds 5% or a control falls outside its range. This threshold is a diagnostic choice. The second command checks a separate stereo line recording with three notes, applies only the four mixer settings, and produces a blind listening page. Use --origin software for software fixtures.
+
+[Software tests](../evidence/mixer-profile.txt) exercise a deliberately changed curve at 48 and 96 kHz. The worst relative RMS prediction error was 0.074% or less across the held-out taps. This measures prediction from captured inputs. It does not measure similarity to a physical instrument. Repeat with bash qa-mixer-taps.sh followed by the path to the VST3.
+
 ## Model and uncertainty
 
 A [single owner's observation at the mixer jack](https://forum.moogmusic.com/t/matriarch-mixer-output-range-and-overdrive/22038) describes a sawtooth with substantially more clipping below zero. It also distinguishes single-channel clipping from the effect of raising several channels. This is useful evidence of direction. There is no complete measured transfer curve or calibrated recording available here.
 
-At unit Drive the new curve scales the tapered sum by 0.8. Its negative and positive limits are −0.40 and +0.90 in internal units. The curve remains linear up to 72% of each limit and joins a scaled tanh with continuous slope. These constants and the cubic taper are working estimates. The output tap preserves DC. The asymmetric main stereo path removes DC with a 7 Hz high pass. The switch crossfades between models. The two models have different gain, so check levels when changing modes.
+At unit Drive the original asymmetric curve scales the tapered sum by 0.8. Its negative and positive limits are −0.40 and +0.90 in internal units. The curve remains linear up to 72% of each limit and joins a scaled tanh with continuous slope. These constants and the cubic taper are working estimates. The output tap preserves DC. The asymmetric main stereo path removes DC with a 7 Hz high pass. The switch crossfades between models. The two models have different gain, so check levels when changing modes.
 
 [Bench results](../evidence/mixer.txt) use unity Drive and a 220 Hz sine at a replacement input, then add 331 Hz at equal level. These measurements use the mixer tap before filter, VCA and delay. The new curve creates a second harmonic and a 111 Hz difference product. Raw tap extrema and component levels are measured independently at 44.1, 48 and 96 kHz. The software sweep compares RMS against the linear response **after** the cubic taper. It cannot determine the physical knob law.
 

@@ -68,6 +68,21 @@ void checkSequenceEditor() {
     ui.mixer.taper.setValue(1.12, sendNotificationSync);
     require(std::abs(source.mixerTaper->load()-1.12f)<.0001f);
     ui.mixer.taper.setValue(3, sendNotificationSync);
+    auto &m = ui.mixer;
+    int selected = 2;
+    for (auto *slider : {&m.negative, &m.positive, &m.kneePoint}) {
+      m.curveControl.setSelectedId(selected, sendNotificationSync);
+      require(slider->isVisible() && !m.taper.isVisible());
+      const double initial = slider->getValue();
+      slider->setValue(.532, sendNotificationSync);
+      auto *value = selected == 2 ? source.mixNegative : selected == 3 ? source.mixPositive : source.mixKnee;
+      require(std::abs(value->load()-.532f)<.0001f);
+      slider->setValue(initial, sendNotificationSync);
+      ++selected;
+    }
+    m.curveControl.setSelectedId(1, sendNotificationSync);
+    require(m.taper.isVisible() && !m.kneePoint.isVisible());
+    std::cout << "Mixer limit and knee selection and host automation PASS" << std::endl;
     ui.mixer.model.setSelectedId(1, sendNotificationSync);
     require(!ui.mixer.taper.isVisible());
     std::cout << "Asymmetric mixer taper visibility and host value PASS" << std::endl;

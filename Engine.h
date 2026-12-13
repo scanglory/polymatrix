@@ -69,6 +69,8 @@ struct Engine {
   std::array<float, 2> vcfTap{};
   float mixTap = 0;
   bool asymmetric = false;
+  MixerModel::Curve mixerCurve = MixerModel::original;
+  MixerModel::Curve currentCurve = MixerModel::original;
   float mixerTaper = 3.f, noisePower = 3.f;
   std::array<MixerModel::Channel, 5> mixerLevels{};
   float pitchVariance = 0, noiseHighPass = 0, instrumentLevel = 0;
@@ -590,6 +592,13 @@ struct Engine {
       jackFade[i] *= 1 - alpha;
       return audioBus.feed(UtilityAudio::noise + i, lastJack[i]);
     };
+    auto moveLimit = [&](float &v, float to) {
+      if (v != to && std::abs(smooth(v, to) - to) < .00005f)
+        v = to;
+    };
+    moveLimit(currentCurve.negative, mixerCurve.negative);
+    moveLimit(currentCurve.positive, mixerCurve.positive);
+    moveLimit(currentCurve.knee, mixerCurve.knee);
     float blend = smooth(modelMix, asymmetric ? 1.f : 0.f);
     if (std::abs(blend - float(asymmetric)) < .00005f)
       blend = modelMix = float(asymmetric);
@@ -724,7 +733,7 @@ struct Engine {
       }
       if (blend == 0)
         return std::tanh(sum * inputGain);
-      float shaped = MixerModel::bus(colored, inputGain / .34f);
+      float shaped = MixerModel::bus(colored, inputGain / .34f, currentCurve);
       if (blend == 1)
         return shaped;
       return std::lerp(std::tanh(sum * inputGain), shaped, blend);

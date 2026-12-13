@@ -5,9 +5,13 @@
 // one full-scale source reaches 0.8 before the knee. The two limits are
 // intentionally different. See docs/MIXER.md for provenance and limitations.
 struct MixerModel {
-  static float shape(float input) noexcept {
-    float rail = input < 0 ? .40f : .90f;
-    float magnitude = std::abs(input), knee = .72f * rail;
+  struct Curve {
+    float negative, positive, knee;
+  };
+  static constexpr Curve original{.40f,.90f,.72f};
+  static float shape(float input, Curve curve = original) noexcept {
+    float rail = input < 0 ? curve.negative : curve.positive;
+    float magnitude = std::abs(input), knee = curve.knee * rail;
     if (magnitude <= knee)
       return input;
     return std::copysign(
@@ -15,9 +19,9 @@ struct MixerModel {
         input);
   }
   static float taper(float x) noexcept { return x * x * x; }
-  // A single unit-peak input first reaches the negative knee at this level.
-  static float onset(float drive, float exponent) noexcept {
-    return std::pow((.40f * .72f) / (.8f * drive), 1.f / exponent);
+  // First knee reached by a bipolar unit-peak signal.
+  static float onset(float drive, float exponent, Curve curve = original) noexcept {
+    return std::pow((std::min(curve.negative,curve.positive) * curve.knee) / (.8f * drive), 1.f / exponent);
   }
   struct Channel {
     float previous = -1, power = -1, result = 0;
@@ -32,8 +36,8 @@ struct MixerModel {
       return result;
     }
   };
-  static float bus(float sum, float drive) noexcept {
-    return shape(.8f * sum * drive);
+  static float bus(float sum, float drive, Curve curve = original) noexcept {
+    return shape(.8f * sum * drive, curve);
   }
   static float tune(float cents, int span, bool expanded,
                     bool synced) noexcept {

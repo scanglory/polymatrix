@@ -1,4 +1,4 @@
-Section,Manual pages,Player task,Status,0.53 VST3 evidence or gap
+Section,Manual pages,Player task,Status,0.54 VST3 evidence or gap
 Performance,11-13,Play notes from a MIDI controller,Available,Note events at sample offsets on all or one selected channel
 Performance,11-13,Bend pitch,Available,Mod selects Off or 1 to 12 semitones each way
 Performance,11-13,Use modulation wheel,Available,CC1 and wheel source
@@ -20,7 +20,7 @@ Oscillators,13-16,Modulate individual pitches,Available,Pitch 1 to 4 destination
 Oscillators,13-16,Modulate individual pulse widths,Available,Four independent source and depth pairs for square and pulse
 Mixer,17-19,Set four source levels independently,Available,Sound level
 Mixer,17-19,Add white noise,Available,Sound noise
-Mixer,17-19,Drive mixer into saturation,Partial,Adjustable asymmetric taper and onset tested. Physical knob law and saturation uncalibrated
+Mixer,17-19,Drive mixer into saturation,Partial,Taper and both limits and knee tested against software taps. Physical knob law and saturation uncalibrated
 Mixer,17-19,Mix external audio,Available,Additive Instrument input or mixer replacements
 Mixer,17-19,Substitute a signal at a mixer input,Available,Four oscillator replacements and Noise with optional DC-coupled utility inputs
 Filters,20-24,Sweep common cutoff across panel range,Available,Wide filter maps 20 to 20000 Hz at control extremes

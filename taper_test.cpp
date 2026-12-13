@@ -5,6 +5,23 @@
 #include <numbers>
 
 int main() {
+  for (float neg : {.15f, .4f, 1.2f})
+    for (float pos : {.15f, .9f, 1.2f})
+      for (float knee : {.25f, .72f, .95f}) {
+        MixerModel::Curve curve{neg,pos,knee};
+        float prior = -neg;
+        for (int i = -5000; i <= 5000; ++i) {
+          float x = i * .001f;
+          float y = MixerModel::shape(x,curve);
+          assert(y >= prior - 1.e-6f && y <= pos + 1.e-6f);
+          if (x >= -neg*knee && x <= pos*knee)
+            assert(y == x);
+          prior = y;
+        }
+        auto onset = MixerModel::onset(1.f,1.f,curve);
+        assert(std::abs(.8f*onset-std::min(neg,pos)*knee)<1.e-6f);
+      }
+  puts("27 bipolar curve combinations, linear range, monotonicity and first knee PASS");
   MixerModel::Channel c;
   for (float power : {1.f, 1.12f, 2.f, 3.f, 4.f}) {
     for (int i = 0; i <= 1000; i++) {
@@ -53,8 +70,10 @@ int main() {
     e.on(57);
     for (int i = 0; i < rate; i++) {
       e.mixerTaper = (i / 127) % 2 ? 1.f : 4.f;
+      e.mixerCurve = (i / 127) % 2 ? MixerModel::Curve{.15f,1.2f,.95f}
+                                   : MixerModel::Curve{1.2f,.15f,.25f};
       auto y = e.tick();
-      assert(std::isfinite(y[0] + y[1]) && std::abs(e.mixTap) < 1.1f);
+      assert(std::isfinite(y[0] + y[1]) && std::abs(e.mixTap) < 1.4f);
     }
   }
   puts("Level law, onset, second harmonic and automation PASS");

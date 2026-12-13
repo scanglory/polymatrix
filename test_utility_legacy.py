@@ -70,7 +70,12 @@ for preset in presets:
         b.delay_tempo = 75.
     if "bucket_delay" in b.parameters:
         b.bucket_delay = "BBD dark"
+    if "mixer_knee" in b.parameters:
+        b.mixer_negative_limit, b.mixer_positive_limit, b.mixer_knee = .29,.61,.58
     b.load_preset(str(preset))
+    if "mixer_knee" in b.parameters:
+        for key,default in (("mixer_negative_limit",.4),("mixer_positive_limit",.9),("mixer_knee",.72)):
+            assert abs(getattr(b,key)-getattr(a,key,default)) < .0001
     if "bucket_delay" in b.parameters:
         assert b.bucket_delay == getattr(a,"bucket_delay","Off")
     if "independent_delay_tap" in b.parameters:

@@ -1,4 +1,4 @@
-Bentriarch 0.53.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.54.0 | Apple Silicon Mac | Pre-beta development test
 
 In Flow, open the Stereo Delay circuit menu and choose BBD bright or BBD dark. Start with low feedback. Try 100 ms, then 600 ms, and listen for loss of treble on the longer repeats. When switching during playback, the previous echoes continue until the new line fills. Turning the time knob sweeps the clock. The Bucket delay automation parameter overrides Delay circuit until set to Off.
 

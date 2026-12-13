@@ -1,0 +1,105 @@
+e8fd7e19ce20a1eaa23c05d552c464f297cf906671cbac3b1467799da4753a32  build/Bentriarch-0.54.0-Apple-Silicon.zip
+dfc29fdf4786a87a9dcc12b56f2d019760d02e56bbfeed8042e51e511cf1d0e0  build/Bentriarch-Kiln.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.54.0
+SUCCESS
+Mixer limit and knee selection and host automation PASS
+27 bipolar curve combinations, linear range, monotonicity and first knee PASS
+44100 Hz power 3.00 level 0.40 second harmonic -162.78 dBc
+44100 Hz power 3.00 level 0.50 second harmonic -161.63 dBc
+44100 Hz power 3.00 level 0.60 second harmonic -163.55 dBc
+44100 Hz power 3.00 level 0.80 second harmonic -35.46 dBc
+44100 Hz power 1.12 level 0.40 second harmonic -174.53 dBc
+44100 Hz power 1.12 level 0.50 second harmonic -45.07 dBc
+44100 Hz power 1.12 level 0.60 second harmonic -29.60 dBc
+44100 Hz power 1.12 level 0.80 second harmonic -19.21 dBc
+48000 Hz power 3.00 level 0.40 second harmonic -316.75 dBc
+48000 Hz power 3.00 level 0.50 second harmonic -316.85 dBc
+48000 Hz power 3.00 level 0.60 second harmonic -319.69 dBc
+48000 Hz power 3.00 level 0.80 second harmonic -35.46 dBc
+48000 Hz power 1.12 level 0.40 second harmonic -320.22 dBc
+48000 Hz power 1.12 level 0.50 second harmonic -45.07 dBc
+48000 Hz power 1.12 level 0.60 second harmonic -29.60 dBc
+48000 Hz power 1.12 level 0.80 second harmonic -19.21 dBc
+96000 Hz power 3.00 level 0.40 second harmonic -325.74 dBc
+96000 Hz power 3.00 level 0.50 second harmonic -325.49 dBc
+96000 Hz power 3.00 level 0.60 second harmonic -326.93 dBc
+96000 Hz power 3.00 level 0.80 second harmonic -35.46 dBc
+96000 Hz power 1.12 level 0.40 second harmonic -319.53 dBc
+96000 Hz power 1.12 level 0.50 second harmonic -45.07 dBc
+96000 Hz power 1.12 level 0.60 second harmonic -29.60 dBc
+96000 Hz power 1.12 level 0.80 second harmonic -19.21 dBc
+Level law, onset, second harmonic and automation PASS
+osc_1_level partial response, symmetric null and full-level null PASS
+osc_2_level partial response, symmetric null and full-level null PASS
+osc_3_level partial response, symmetric null and full-level null PASS
+osc_4_level partial response, symmetric null and full-level null PASS
+noise partial response, symmetric null and full-level null PASS
+Native editor expansion and 72 zero-depth defaults PASS
+21 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+Clocked delay circuit menu and legacy selection PASS
+Three-tap delay, inconsistent interval, retap, division and Arp isolation PASS
+Wave bus toggle and 48 FM/PWM utility selections PASS
+Mixer limit and knee selection and host automation PASS
+Asymmetric mixer taper visibility and host value PASS
+Native MIDI PC 1-12, offset 67, channel, out-of-range, recording lock and panel send PASS
+Panel UI, split 14-bit pairs by channel, reverse order, input disable PASS
+Two mults, eight sockets, 35 choices and page return PASS
+CV mirroring, all channels and MIDI 1 to 16 PASS
+Clock menu, 14 PPQN choices, external rate and return to internal PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.54.0
+48000 Hz Fit 5 VST3 captures
+48000 Hz Check 5 VST3 captures
+48000 Hz Pair 5 VST3 captures
+48000 Hz Cross 5 VST3 captures
+48000 Hz Between 4 VST3 captures
+96000 Hz Fit 5 VST3 captures
+96000 Hz Check 5 VST3 captures
+96000 Hz Pair 5 VST3 captures
+96000 Hz Cross 5 VST3 captures
+96000 Hz Between 4 VST3 captures
+48000 Hz 24 software takes, preset recall {'mixer_negative_limit': np.float64(0.292), 'mixer_positive_limit': np.float64(0.614), 'mixer_knee': np.float64(0.58), 'mixer_taper': 1.12} worst held-out relative RMS 0.000730638185686706 default limits and knee 0.31839507663299865
+96000 Hz 24 software takes, preset recall {'mixer_negative_limit': np.float64(0.291), 'mixer_positive_limit': np.float64(0.612), 'mixer_knee': np.float64(0.58), 'mixer_taper': 1.12} worst held-out relative RMS 0.00025804767491249093 default limits and knee 0.321057184910162
+48000 1 oscillators, three pairs, max LU difference 0.0 2e6aa18775f0a3f5a41aa5cdc72fb60137cafa3903cf05d316cbee9805509fc8 PASS
+48000 2 oscillators, three pairs, max LU difference 0.09 33ce28b5ddbb13aada1346221a9d56cdb795a18dd263ec6663aea31de59b2ac3 PASS
+96000 1 oscillators, three pairs, max LU difference 0.0 8c6f3dc02d22ffa752b02582612f35859c4c27411d1d809ec476dbc1da391b8a PASS
+96000 2 oscillators, three pairs, max LU difference 0.12 906d3f4ad27b115b8d9828e82394ba15707260b5cdd133ee6ce2f9ccf7c6fa45 PASS
+48000 1 oscillators, 3.00 versus 1.12 matched blind trials PASS
+48000 2 oscillators, 3.00 versus 1.12 matched blind trials PASS
+96000 1 oscillators, 3.00 versus 1.12 matched blind trials PASS
+96000 2 oscillators, 3.00 versus 1.12 matched blind trials PASS
+Kiln Open state and 127/512 replay PASS
+Kiln Pressed state and 127/512 replay PASS
+Open Bass -20.0 LUFS -9.97 dBTP
+Pressed Bass -20.0 LUFS -9.96 dBTP
+Blind test audio SHA-256 b3ecb1e36b9f9ed6faa815ac499e50863519eb2a1c0e611f6e89ee79cd6bf844
+Bass blind file and matched PCM16 PASS [(-20.0, -9.97), (-20.0, -9.96)]
+Open Beat -20.01 LUFS -7.5 dBTP
+Pressed Beat -20.01 LUFS -7.51 dBTP
+Blind test audio SHA-256 0808249295bc4a5c89ba99910010d6559c0690bcf3ec2af787837faa5d6e254b
+Beat blind file and matched PCM16 PASS [(-20.01, -7.5), (-20.01, -7.51)]
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

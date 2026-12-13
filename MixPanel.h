@@ -37,7 +37,11 @@ struct MixPanel final : Component {
   ToggleButton chord{"Release chord"};
   ToggleButton coupling{"DC mix"};
   State::ButtonAttachment chordLink, couplingLink;
-  Slider gateHold, taper;
+  Slider gateHold, taper, negative, positive, kneePoint;
+  ComboBox curveControl;
+  MixerModel::Curve displayedCurve() const {
+    return {float(negative.getValue()),float(positive.getValue()),float(kneePoint.getValue())};
+  }
   std::array<Slider, 5> dials;
   std::vector<std::unique_ptr<State::SliderAttachment>> links;
   std::atomic<float> *drive;
@@ -127,19 +131,35 @@ struct MixPanel final : Component {
     unisonLink =
         std::make_unique<State::ComboBoxAttachment>(s, "unison", unison);
     addAndMakeVisible(expand);
-    addAndMakeVisible(taper);
-    taper.setTitle("Mixer taper");
-    taper.setTooltip("Lower values push the oscillator and noise inputs harder. Try 1.12 for a knee near 40% at unity drive. Double-click for 3.00.");
-    taper.setSliderStyle(Slider::LinearHorizontal);
-    taper.setTextBoxStyle(Slider::TextBoxRight, false, 55, 24);
-    taper.setColour(Slider::trackColourId, gold);
-    taper.setColour(Slider::textBoxBackgroundColourId, base);
-    taper.setColour(Slider::textBoxOutlineColourId, Colours::transparentBlack);
-    links.push_back(std::make_unique<State::SliderAttachment>(s, "mixerTaper", taper));
-    taper.setDoubleClickReturnValue(true, 3);
-    taper.onValueChange = [this] { repaint(); };
-    model.onChange = [this] {
-      taper.setVisible(model.getSelectedId() == 2);
+    addAndMakeVisible(curveControl);
+    curveControl.setTitle("Mixer adjustment");
+    curveControl.addItemList({"Taper", "Neg limit", "Pos limit", "Knee"}, 1);
+    curveControl.setSelectedId(1, dontSendNotification);
+    auto control = [&](Slider &slider, String id, String title, String tip, double reset) {
+      addAndMakeVisible(slider);
+      slider.setTitle(title);
+      slider.setTooltip(tip + " Double-click to reset.");
+      slider.setSliderStyle(Slider::LinearHorizontal);
+      slider.setTextBoxStyle(Slider::TextBoxRight, false, 56, 24);
+      slider.setColour(Slider::trackColourId, gold);
+      slider.setColour(Slider::textBoxBackgroundColourId, base);
+      slider.setColour(Slider::textBoxOutlineColourId, Colours::transparentBlack);
+      links.push_back(std::make_unique<State::SliderAttachment>(s, id, slider));
+      slider.setDoubleClickReturnValue(true, reset);
+      slider.onValueChange = [this] { repaint(); };
+    };
+    control(taper, "mixerTaper", "Mixer taper", "Lower values push oscillator and noise inputs harder.", 3);
+    control(negative, "mixNegative", "Negative limit", "Magnitude of the negative saturation limit.", MixerModel::original.negative);
+    control(positive, "mixPositive", "Positive limit", "Positive saturation limit.", MixerModel::original.positive);
+    control(kneePoint, "mixKnee", "Knee fraction", "Fraction of each limit where saturation starts.", MixerModel::original.knee);
+    curveControl.onChange = model.onChange = [this] {
+      bool active = model.getSelectedId() == 2;
+      curveControl.setVisible(active);
+      int id = 1;
+      for (auto *slider : {&taper, &negative, &positive, &kneePoint}) {
+        slider->setVisible(active && curveControl.getSelectedId() == id);
+        ++id;
+      }
       repaint();
     };
     model.onChange();
@@ -183,7 +203,9 @@ struct MixPanel final : Component {
     scale.setBounds(284, 35, 182, 30);
     importScale.setBounds(472, 35, 102, 30);
     clearScale.setBounds(580, 35, 66, 30);
-    taper.setBounds(72, 211, 174, 30);
+    curveControl.setBounds(12, 214, 99, 27);
+    for (auto *slider : {&taper, &negative, &positive, &kneePoint})
+      slider->setBounds(112, 212, 141, 30);
     offset.setBounds(24, 244, 220, 32);
     model.setBounds(12, 40, 137, 34);
     coupling.setBounds(156, 40, 104, 34);
@@ -207,7 +229,7 @@ struct MixPanel final : Component {
     };
     String heading = "MIXER CURVE";
     if (model.getSelectedId() == 2) {
-      const float knee = MixerModel::onset(shown, float(taper.getValue()));
+      const float knee = MixerModel::onset(shown, float(taper.getValue()), displayedCurve());
       heading = "KNEE  " + (knee > 1.f ? String(">100%") : String(roundToInt(100 * knee)) + "%")
                 + "   /   " + String(shown, 2) + "x";
     }
@@ -227,21 +249,21 @@ struct MixPanel final : Component {
       g.drawHorizontalLine(148 + i * 26, 23, 241);
       g.drawVerticalLine(132 + i * 49, 91, 206);
     }
+    const auto limits = displayedCurve();
+    const float yScale = model.getSelectedId() == 2 ? 56.f / std::max({1.f, limits.negative, limits.positive}) : 56.f;
     Path path;
     for (int i = -108; i <= 108; i++) {
       float v = i / 54.f;
-      float y = model.getSelectedId() == 2 ? MixerModel::bus(v, shown)
+      float y = model.getSelectedId() == 2 ? MixerModel::bus(v, shown, limits)
                                            : std::tanh(.34f * v * shown);
       if (i == -108)
-        path.startNewSubPath(132 + i, 148 - 56 * y);
+        path.startNewSubPath(132 + i, 148 - yScale * y);
       else
-        path.lineTo(132 + i, 148 - 56 * y);
+        path.lineTo(132 + i, 148 - yScale * y);
     }
     g.setColour(gold);
     g.strokePath(path, PathStrokeType(2.2f));
-    if (model.getSelectedId() == 2)
-      text("Taper", 12, 214, 60, ink);
-    else
+    if (model.getSelectedId() != 2)
       text("Bus response at " + String(shown, 2) + "x", 0, 214, 264, ink);
   }
 };

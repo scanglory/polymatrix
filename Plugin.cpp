@@ -319,6 +319,15 @@ State::ParameterLayout parameters() {
   result.add(std::make_unique<AudioParameterChoice>(
       ParameterID{"bucketLine", 43}, "Bucket delay",
       StringArray{"Off", "BBD bright", "BBD dark"}, 0));
+  result.add(std::make_unique<AudioParameterFloat>(
+      ParameterID{"mixNegative", 44}, "Mixer negative limit",
+      NormalisableRange<float>(.15f, 1.20f, .001f), MixerModel::original.negative));
+  result.add(std::make_unique<AudioParameterFloat>(
+      ParameterID{"mixPositive", 44}, "Mixer positive limit",
+      NormalisableRange<float>(.15f, 1.20f, .001f), MixerModel::original.positive));
+  result.add(std::make_unique<AudioParameterFloat>(
+      ParameterID{"mixKnee", 44}, "Mixer knee",
+      NormalisableRange<float>(.25f, .95f, .001f), MixerModel::original.knee));
   return result;
 }
 #include "MidiSync.h"
@@ -333,6 +342,9 @@ public:
   std::atomic<float> *bucketLine = state.getRawParameterValue("bucketLine");
   std::atomic<float> *longDelay = state.getRawParameterValue("longDelay");
   std::atomic<float> *releaseChord = state.getRawParameterValue("releaseChord");
+  std::atomic<float> *mixNegative = state.getRawParameterValue("mixNegative");
+  std::atomic<float> *mixPositive = state.getRawParameterValue("mixPositive");
+  std::atomic<float> *mixKnee = state.getRawParameterValue("mixKnee");
   std::atomic<float> *mixerTaper = state.getRawParameterValue("mixerTaper");
   std::atomic<float> *mixerDC = state.getRawParameterValue("mixerDC");
   std::atomic<float> *freeWaves = state.getRawParameterValue("freeWaves");
@@ -844,6 +856,14 @@ public:
     e.noiseHighPass = mix[3]->load();
     e.instrumentLevel = mix[4]->load();
     e.mixerTaper = mixerTaper->load();
+    // Snap exact defaults after host normalization to preserve old renders.
+    auto exact = [](float v, float original) {
+      return std::abs(v-original) < .0001f ? original : v;
+    };
+    constexpr auto curveDefaults = MixerModel::original;
+    e.mixerCurve = {exact(mixNegative->load(), curveDefaults.negative),
+                    exact(mixPositive->load(), curveDefaults.positive),
+                    exact(mixKnee->load(), curveDefaults.knee)};
     e.asymmetric = mix[5]->load() > .5f;
     for (int i = 0; i < 4; ++i) {
       auto &route = audioRoute[i];

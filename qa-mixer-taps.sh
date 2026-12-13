@@ -8,6 +8,8 @@ mkdir -p build/mixer-taps evidence
 cmake --build build --config Release --target PluginCheck -j 6 >build/mixer-taps/compile.log 2>&1
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" mixer-taps | tee build/mixer-taps/host.log
 build/PluginCheck_artefacts/Release/PluginCheck "$plugin" early-taps | tee build/mixer-taps/early.log
+build/PluginCheck_artefacts/Release/PluginCheck "$plugin" curve-taps | tee build/mixer-taps/curve.log
+"$python" test_mixer_profile.py "$plugin" | tee build/mixer-taps/profile.log
 "$python" test_taper_taps.py | tee build/mixer-taps/early-results.log
 "$python" prepare_mixer_taps.py
 "$python" test_mixer_capture.py >build/mixer-taps/capture.log
