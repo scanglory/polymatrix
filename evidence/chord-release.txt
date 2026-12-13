@@ -1,0 +1,89 @@
+b2104ceb4e09042386e47e4f0a7980e0235dd367d381f6d80df5cce18d1a41d3  build/Bentriarch-0.44.0-Apple-Silicon.zip
+dd1496a5dab92dbec5f4e64ea2b521db6269a4355027e3bd8bf215d8b9a21f78  build/Bentriarch-Lift.zip
+20783dac9675d04c185d707e0d3ca40704871d4a0bfadecc7d92df06941da87a  build/Bentriarch-Reference.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.44.0
+SUCCESS
+9944 release permutations across mono, duo, four notes, all allocation policies and up to two steals PASS
+2 voices, update 0, recall 0, note order, steals, release and 10000 transitions PASS
+2 voices, update 1, recall 0, note order, steals, release and 10000 transitions PASS
+2 voices, update 0, recall 1, note order, steals, release and 10000 transitions PASS
+2 voices, update 1, recall 1, note order, steals, release and 10000 transitions PASS
+4 voices, update 0, recall 0, note order, steals, release and 10000 transitions PASS
+4 voices, update 1, recall 0, note order, steals, release and 10000 transitions PASS
+4 voices, update 0, recall 1, note order, steals, release and 10000 transitions PASS
+4 voices, update 1, recall 1, note order, steals, release and 10000 transitions PASS
+Duo and four-note rotation, steal, restore, reset and paired allocation PASS
+44100 Hz route 0 peak 0.109793 tone 1000 Hz PASS
+44100 Hz route 1 peak 0.0548964 tone 1000 Hz PASS
+44100 Hz route 2 peak 0.109793 tone 1000 Hz PASS
+48000 Hz route 0 peak 0.109791 tone 1000 Hz PASS
+48000 Hz route 1 peak 0.0548966 tone 1000 Hz PASS
+48000 Hz route 2 peak 0.109793 tone 1000 Hz PASS
+96000 Hz route 0 peak 0.109797 tone 1000 Hz PASS
+96000 Hz route 1 peak 0.0548983 tone 1000 Hz PASS
+96000 Hz route 2 peak 0.109796 tone 1000 Hz PASS
+Duo Reset order difference 0.0
+Duo Reset + recall order difference 0.0
+Duo Paired + update order difference 0.0
+Duo Update + recall order difference 0.0
+Duo block-aligned pedal up matches direct release PASS
+Four notes Reset order difference 0.0
+Four notes Reset + recall order difference 0.0
+Four notes Paired + update order difference 0.0
+Four notes Update + recall order difference 0.0
+Four notes block-aligned pedal up matches direct release PASS
+44100 127 fifth-key steal with reversed release PASS
+44100 512 fifth-key steal with reversed release PASS
+48000 127 fifth-key steal with reversed release PASS
+48000 512 fifth-key steal with reversed release PASS
+96000 127 fifth-key steal with reversed release PASS
+96000 512 fifth-key steal with reversed release PASS
+Osc 1 tail Hz 523 expected note 72
+Osc 2 tail Hz 196 expected note 55
+Osc 3 tail Hz 262 expected note 60
+Osc 4 tail Hz 330 expected note 64
+One sample earlier still closes the individual mixer gate PASS
+MIDI pitch at steal, chord tail, steal, restored, restored tail, pedal tail
+Oscillator 1 72 72 72 48 48 72
+Oscillator 2 55 55 55 55 55 55
+Oscillator 3 60 60 60 60 60 60
+Oscillator 4 64 64 64 64 64 64
+Oscillator 1 72 72 72 48 - 72
+Oscillator 2 55 - 55 55 - -
+Oscillator 3 60 - 60 60 - -
+Oscillator 4 64 - 64 64 64 -
+Grouped chord, early fifth-key release, sustain and legacy negative control PASS
+First change at sample 45052 after release at 45000
+Separate Beat -20.0 LUFS -6.91 dBTP
+Together Beat -20.0 LUFS -7.0 dBTP
+Blind test audio SHA-256 d96551af2daa186216ff7942dbd82f7d74d4ba3d885474c91c0b11acdba1c1c8
+Beat blind audio and PCM16 loudness PASS [(-20.0, -6.91), (-20.0, -7.0)]
+Separate Solo -20.01 LUFS -11.61 dBTP
+Together Solo -20.01 LUFS -11.75 dBTP
+Blind test audio SHA-256 907d72c2d1122ae0c9cacab7bb839903ba7cfe67d1fd53a13fa1a2d776981062
+Solo blind audio and PCM16 loudness PASS [(-20.01, -11.61), (-20.01, -11.75)]
+CoreMIDI remaining ports 0
+Virtual MIDI input and output, transport restart, clock only, internal 24 PPQN, offline and port cleanup PASS
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

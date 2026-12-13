@@ -34,6 +34,8 @@ struct MixPanel final : Component {
   State::ComboBoxAttachment modelLink;
   std::unique_ptr<State::ComboBoxAttachment> unisonLink;
   State::ButtonAttachment expandLink, offsetLink, noiseLink;
+  ToggleButton chord{"Release chord"};
+  State::ButtonAttachment chordLink;
   Slider gateHold;
   std::array<Slider, 5> dials;
   std::vector<std::unique_ptr<State::SliderAttachment>> links;
@@ -49,7 +51,10 @@ struct MixPanel final : Component {
         expandLink(s, "syncExpand", expand),
         offsetLink(s, "offsetPulses", offset),
         noiseLink(s, "filterNoiseOut", noiseOut),
+        chordLink(s, "releaseChord", chord),
         drive(s.getRawParameterValue("drive")) {
+    addAndMakeVisible(chord);
+    chord.setTooltip("Keep the sounding chord through the shared release when all keys lift together.");
     addAndMakeVisible(scale);
     scale.setTitle("Tuning table");
     scale.addItemList(tuningNames(), 1);
@@ -161,7 +166,8 @@ struct MixPanel final : Component {
     offset.setBounds(24, 244, 220, 32);
     model.setBounds(27, 40, 210, 34);
     noiseOut.setBounds(675, 180, 256, 28);
-    gateHold.setBounds(680, 241, 244, 31);
+    chord.setBounds(675, 211, 254, 28);
+    gateHold.setBounds(750, 241, 174, 31);
     for (int i = 0; i < 5; i++)
       dials[i].setBounds((i < 3 ? 279 + 125 * i : 670 + 130 * (i - 3)), i < 3 ? 93 : 62, 124,
                          i < 3 ? 110 : 114);
@@ -185,7 +191,7 @@ struct MixPanel final : Component {
                            "Instrument"};
     for (int i = 0; i < 5; i++)
       text(names[i], dials[i].getX(), i < 3 ? 69 : 36, 124, ink);
-    text("Mixer gate hold", 664, 211, 276, mint);
+    text("Gate hold", 672, 244, 78, mint);
     g.setColour(base);
     g.fillRoundedRectangle(18, 86, 228, 125, 6);
     g.setColour(ink.withAlpha(.16f));

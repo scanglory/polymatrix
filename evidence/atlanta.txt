@@ -7,7 +7,7 @@ Clock menu, 14 PPQN choices, external rate and return to internal PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.43.0
+Found Bentriarch 0.44.0
 After Hours 808 VST3 preset, six-second stereo recall, peak error 8.9407e-08, relative RMS 1.30838e-07
 After Hours 808 preset recall PASS
 808 127 vs 512 frames sample-identical PASS
@@ -24,9 +24,9 @@ Haze MIDI and stereo render PASS
 Sub 30.0 s, RMS -14.95 dBFS
 Bell 30.0 s, RMS -24.24 dBFS
 Air 30.0 s, RMS -28.25 dBFS
-Chords 30.0 s, RMS -24.6 dBFS
+Chords 30.0 s, RMS -24.34 dBFS
 Kick 30.0 s, RMS -15.79 dBFS
 Clap 30.0 s, RMS -31.32 dBFS
 Hats 30.0 s, RMS -37.06 dBFS
-After Hours 30.0 s, RMS -11.02 dBFS
-Eight bars 15.0 s, RMS -10.57 dBFS
+After Hours 30.0 s, RMS -10.94 dBFS
+Eight bars 15.0 s, RMS -10.5 dBFS

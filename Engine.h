@@ -196,6 +196,7 @@ struct Engine {
     }
   }
 
+  bool releaseChord = true;
   float gateHoldMs = 0;
   std::array<int, 4> gateTail{};
   int voiceLimit() const noexcept { return voicesMode; }
@@ -207,6 +208,7 @@ struct Engine {
     if (policy == allocation)
       return;
     gateTail = {};
+    firstLift.valid = false;
     allocation = policy;
     rebuildSlots();
     if (held)
@@ -222,6 +224,7 @@ struct Engine {
     if (mode != 1 && mode != 2 && mode != 4)
       return;
     gateTail = {};
+    firstLift.valid = false;
     voicesMode = mode;
     rebuildSlots();
     if (held)
@@ -230,6 +233,7 @@ struct Engine {
   void on(int midi) noexcept {
     if (midi < 0 || midi > 127)
       return;
+    firstLift.valid = false;
     if (!held)
       gateTail = {};
     if (!held || multiTrigger) {
@@ -261,6 +265,11 @@ struct Engine {
   void off(int midi) noexcept {
     if (!held)
       return;
+    // MIDI note-offs and pedal lifts at one sample are a single release
+    // when they empty the keyboard. Keep ordinary partial releases immediate.
+    if (releaseChord && held > 1 && !firstLift.valid)
+      firstLift = {true, trackingNote, assigned, gateTail, remainingGlide,
+                   duration, curve, pitch, glidePitch, origin, increment};
     std::array<bool, 4> before{};
     for (int i = 0; i < 4; i++)
       before[i] = voiceActive(i);
@@ -286,6 +295,19 @@ struct Engine {
         if (before[i] && !voiceActive(i))
           gateTail[i] = int(std::lround(rate * gateHoldMs * .001));
     } else {
+      if (firstLift.valid) {
+        trackingNote = firstLift.tracking;
+        assigned = firstLift.slots;
+        gateTail = firstLift.tails;
+        remainingGlide = firstLift.remaining;
+        duration = firstLift.length;
+        curve = firstLift.shape;
+        pitch = firstLift.notes;
+        glidePitch = firstLift.current;
+        origin = firstLift.from;
+        increment = firstLift.step;
+        firstLift.valid = false;
+      }
       // Slots still ringing when the last key lifts share the VCA release.
       if (cv.trigger[1] == CV::keys)
         amp.stop(dt);
@@ -331,6 +353,7 @@ struct Engine {
     } else {
       arp.tick(*this, rate, edge, reset, hz);
     }
+    firstLift.valid = false; // Include sequencer events on this sample.
     // Division and swing affect the steps, not the master pulse output.
     // In Free mode one step represents a sixteenth note.
     double quarters = arpDivision ? arp.stepHz * arpDurations[arpDivision]
@@ -868,6 +891,12 @@ private:
         return;
       }
   }
+  struct ReleaseFrame {
+    bool valid = false;
+    int tracking;
+    std::array<int, 4> slots, tails, remaining, length, shape;
+    std::array<float, 4> notes, current, from, step;
+  } firstLift{};
   int allocation = 0, rotation = 0;
   std::array<int, 4> assigned{-1, -1, -1, -1};
   bool paired() const noexcept { return allocation >= 7 && voicesMode > 1; }

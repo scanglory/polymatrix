@@ -292,6 +292,8 @@ State::ParameterLayout parameters() {
       ParameterID{"midiClockIn", 35}, "MIDI clock input", midiClockInModes, 0));
   result.add(std::make_unique<AudioParameterChoice>(
       ParameterID{"midiClockOut", 35}, "MIDI clock output", midiClockOutModes, 0));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"releaseChord", 36}, "Release chord", true));
   return result;
 }
 #include "MidiSync.h"
@@ -301,6 +303,7 @@ class Instrument final : public AudioProcessor {
 public:
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
+  std::atomic<float> *releaseChord = state.getRawParameterValue("releaseChord");
   MidiSync syncPorts{state};
   double clockRate = 48000;
   bool localRun = false;
@@ -566,7 +569,8 @@ public:
         for (String id : {"linkCutoff", "filterNoiseOut", "extendAux", "cvMirror",
                           "sendChannel", "sendKeys", "sendPattern", "velocityCurve",
                           "sendWheels", "sendProgram", "tuningTable",
-                          "sendPanel", "readPanel", "midiClockIn", "midiClockOut"}) {
+                          "sendPanel", "readPanel", "midiClockIn", "midiClockOut",
+                          "releaseChord"}) {
           if (!tree.getChildWithProperty("id", id).isValid())
             tree.appendChild(ValueTree("PARAM", {{"id", id}, {"value", 0.f}}),
                              nullptr);
@@ -731,6 +735,7 @@ public:
       tempo = ar[9]->load();
     e.arp.repeatEnds = ar[7]->load() > .5f;
     e.arp.swing = std::clamp(double(ar[8]->load()) * .01, .22, .78);
+    e.releaseChord = releaseChord->load() > .5f;
     e.gateHoldMs = ar[10]->load();
     e.arp.order = int(ar[0]->load());
     e.arp.octaves = int(ar[1]->load()) + 1;

@@ -20,8 +20,8 @@ def vlq(value):
     return bytes(data)
 
 
-def clip(name, notes):
-    events = []
+def clip(name, notes, controls=()):
+    events = list(controls)
     for pitch, start, end in notes:
         events.extend([(start, 144, pitch, 96), (end, 128, pitch, 0)])
     cursor = 0
@@ -39,6 +39,26 @@ clip("Four", [(48,960,5760),(55,1440,3840),(63,1920,5280),(70,2400,4800),
               (77,2880,4320),(60,6720,7680)])
 clip("Pairs", [(48,960,6240),(55,1440,3840),(60,1920,5280),(64,2400,4800),
                (72,2880,4320),(48,7200,8640),(55,7680,9600)])
+clip("Chord-release", [(key, (1+5*bar)*960+i*240, (3+5*bar)*960 -
+                        (480 if bar==1 and i==4 else 0) -
+                        ((5-i)*96 if bar==2 else 0))
+                       for bar in range(3) for i,key in enumerate((48,55,60,64,72))],
+     [(11568,176,64,127),(12480,176,64,0)])
+(folder/"Chord release.txt").write_text("""Chord release | 120 BPM | 4 solo passes
+Play Chord-release.mid without quantization. Preserve leading silence and record
+at least 14 seconds. Use a fixed gain. Save 48 or 96 kHz WAV files named
+Lift-1.wav through Lift-4.wav, one oscillator audible at a time via the mixer.
+Use triangle waves, all 8 ft, tuned to A440, detune and glide zero. Use low
+mixer levels, filters open, no modulation, effects or patch cables. Set fast
+attack, full sustain and about 1 s of amplifier release.
+Select Four notes, Round-Robin On with Reset, Unison Off, Restore Stolen
+Voices On. Log firmware, MIDI interface and settings. The last phrase uses
+sustain CC64. Log whether your MIDI path handles it. Do not edit release
+timing. MIDI events at a shared timestamp may be serialized in transit.
+The first chord lifts together at 3 s. The second drops the fifth note
+early at 7.5 s before the other keys lift at 8 s. The final chord lifts
+under sustain and releases on pedal up at 13 s.
+""")
 clip("Glide", [(60,960,2016),(72,1920,3936),(60,3840,5856),
                (66,5760,7776),(60,7680,9600)])
 clip("Rotation", [(48,960,1920),(55,1440,2880),(63,2400,3360),(70,3840,4320)])
@@ -107,6 +127,6 @@ for mode in ("Four","Duo"):
                               "on" if i in (1,4,5) else "off","",""]))
 (folder/"Voice checklist.csv").write_text("\n".join(rows)+"\n")
 with ZipFile("build/Bentriarch-Reference.zip","w",ZIP_DEFLATED) as z:
-    for name in ("Voice probe.txt","Voice checklist.csv","Probe-Duo.mid","Probe-Four.mid","three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Rotation.mid","Glide.mid","Mixer.mid","Mixer-Taps.mid",
+    for name in ("Chord-release.mid","Chord release.txt","Voice probe.txt","Voice checklist.csv","Probe-Duo.mid","Probe-Four.mid","three-A3.mid","Duo.mid","Four.mid","Pairs.mid","Rotation.mid","Glide.mid","Mixer.mid","Mixer-Taps.mid",
                  "Mixer taps.txt","Mixer checklist.csv","Read me.txt"):
         z.write(folder/name,name)

@@ -7,7 +7,7 @@ Clock menu, 14 PPQN choices, external rate and return to internal PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.43.0
+Found Bentriarch 0.44.0
 Night Shift 808 VST3 preset, six-second stereo recall, peak error 0, relative RMS 0
 Night Shift 808 preset recall PASS
 808 127 vs 512 frames sample-identical PASS
@@ -25,7 +25,7 @@ MIDI 24 at step 49: 32.78 Hz, target 32.70 Hz
 Mono sub, octave slide landing and bass/pad release PASS
 808: 15.33s, RMS -10.2 dBFS
 Glass: 15.33s, RMS -18.3 dBFS
-Dusk: 15.33s, RMS -12.7 dBFS
+Dusk: 15.33s, RMS -12.8 dBFS
 Drums: 15.33s, RMS -17.4 dBFS
-Night Shift: 15.33s, RMS -11.5 dBFS
+Night Shift: 15.33s, RMS -11.7 dBFS
 Sync comparison: 6.92s, RMS -11.2 dBFS

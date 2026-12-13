@@ -49,7 +49,11 @@ for preset in presets:
     if "midi_clock_input" in b.parameters:
         b.midi_clock_input = "MIDI in - Clock + Run"
         b.midi_clock_output = "MIDI out - Clock + Run"
+    if "release_chord" in b.parameters:
+        b.release_chord = True
     b.load_preset(str(preset))
+    if "release_chord" in b.parameters:
+        assert b.release_chord == getattr(a, "release_chord", False)
     if "midi_clock_input" in b.parameters:
         assert b.midi_clock_input == getattr(a, "midi_clock_input", "MIDI in - Off")
         assert b.midi_clock_output == getattr(a, "midi_clock_output", "MIDI out - Off")

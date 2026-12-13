@@ -1,4 +1,6 @@
-Bentriarch 0.43.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.44.0 | Apple Silicon Mac | Pre-beta development test
+
+In Mix, Release chord keeps the sounding notes together through the shared envelope when you lift all keys at the same instant. Try a four-note chord in Flow > Reset + recall. Keep it held, add a fifth note, then release everything together. The fifth note should ring out with the three surviving notes. Lift the fifth earlier to hear the stolen note return. Older saved patches retain the earlier release behavior until you switch this on.
 
 For MIDI timing, open I/O. MIDI in and MIDI out each offer Off, Clock or Clock + Run. Clock follows or sends 24 pulses per quarter. Clock + Run adds Start and Stop. Connect a single direction to the virtual Mac port named Bentriarch Clock followed by a short ID and In or Out. Avoid routing the output back to the input. Port IDs change on reopening an instance. These ports carry timing only. Choose Off to use internal or host tempo. An audio Step clock overrides MIDI input. Always send keeps clock pulses running when the pattern stops. Offline renders use internal or host tempo.
 

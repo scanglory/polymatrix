@@ -7,7 +7,7 @@ Clock menu, 14 PPQN choices, external rate and return to internal PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.43.0
+Found Bentriarch 0.44.0
 Steps VST3 preset, six-second stereo recall, peak error 0, relative RMS 0
 Steps preset recall PASS
 Dusk MIDI and stereo render PASS
@@ -20,7 +20,7 @@ Clock menu, 14 PPQN choices, external rate and return to internal PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.43.0
+Found Bentriarch 0.44.0
 Steps in motion VST3 preset, six-second stereo recall, peak error 0, relative RMS 0
 Steps in motion preset recall PASS
 Dusk MIDI and stereo render PASS
