@@ -100,6 +100,8 @@ int linkSource(int choice) {
 
 // One menu, multiple parameters. The original normalized choice range stays intact
 // for DAW automation. A return takes precedence until Direct is restored.
+String multGateId(int i) { return "multGate" + String(i+1); }
+const StringArray multGateChoices{"Off","Filter trigger","Amp trigger"};
 struct SourceMenu {
   ComboBox &box;
   int size, input = 0, tap = 0;
@@ -117,6 +119,15 @@ struct SourceMenu {
       box.addItem(names[i], rowBase + i);
     clockPatch = std::make_unique<ParameterAttachment>(*s.getParameter(linkId(index)),
         [this](float v) { row = int(v); refresh(); });
+    clockPatch->sendInitialUpdate();
+  }
+  void addTriggers(State &s, int index) {
+    rowBase=box.getNumItems();
+    box.addSectionHeading("Envelope destinations");
+    for(int i=1;i<multGateChoices.size();++i)
+      box.addItem(multGateChoices[i],rowBase+i);
+    clockPatch=std::make_unique<ParameterAttachment>(*s.getParameter(multGateId(index)),
+        [this](float v) { row=int(v); refresh(); });
     clockPatch->sendInitialUpdate();
   }
   void addClockRows(State &s, int index) {
@@ -270,7 +281,8 @@ struct CVPanel final : Component {
       }
       sources.push_back(std::make_unique<SourceMenu>(box,s,multId(i),multWaveId(i),
                                                     multWaveChoices,"Oscillator destinations"));
-      box.setTooltip("Oscillator destinations replace the selected FM or PWM source while connected. Set Linear FM or Width in Audio.");
+      sources.back()->addTriggers(s,i);
+      box.setTooltip("A source on this mult replaces the selected trigger, FM or PWM input. Remove the source to restore the previous input.");
     }
     addAndMakeVisible(mirror);
     mirror.setTitle("Keyboard and pattern CV mirroring");
@@ -420,11 +432,23 @@ struct CVPanel final : Component {
         label(signalName(i), 0, 7 + i * 65, 217, mint);
     } else {
       label("ENVELOPE GATES", 0, 10, 217, mint);
-      label("Filter trigger", 0, 49, 217, ink);
-      label("Amp trigger", 0, 140, 217, ink);
-      label(menus[0].getSelectedId() == 3 ? "Filter loop" : "", 0, 114, 217,
-            mint);
-      label(menus[1].getSelectedId() == 4 ? "Amp loop" : "", 0, 205, 217, mint);
+      for(int i=0;i<2;++i) {
+        int groups=0;
+        for(int group=0;group<2;++group) {
+          bool driven=false,linked=false;
+          for(int j=4*group;j<4*group+4;++j) {
+            int id=socket[j].getSelectedId()-1;
+            driven |= id>0 && id<=ControlVoltage::rows;
+            linked |= id==ControlVoltage::gateBase+1+i;
+          }
+          if (driven && linked) groups|=1<<group;
+        }
+        label(cvName(i),0,49+91*i,217,ink);
+        String status=groups==3 ? "Mult 1 + 2 active" : groups==2 ? "Mult 2 active" :
+                      groups==1 ? "Mult 1 active" : menus[i].getSelectedId()==3+i ?
+                      (i ? "Amp loop" : "Filter loop") : "";
+        label(status,0,114+91*i,217,mint);
+      }
       label("MIDI IN", 10, 246, 90, mint);
     }
     label("INPUT", 257, 10, 137, gold);

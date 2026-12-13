@@ -142,6 +142,9 @@ clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined wave_p
 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined mult_test.cpp -o "$scratch/mult-test"
 "$scratch/mult-test" | tee "$scratch/mult-engine.log"
 "$python" test_mult_host.py "$plugin" | tee "$scratch/mult-host.log"
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined gate_mult_test.cpp -o "$scratch/gate-mult"
+"$scratch/gate-mult" | tee "$scratch/gate-mult.log"
+"$python" test_mult_triggers.py "$plugin" | tee -a "$scratch/gate-mult.log"
 "$python" test_utility_audio.py "$plugin" | tee "$scratch/utility-audio.log"
 cp "$scratch/utility-audio.log" evidence/utility-audio.txt
 "$python" test_ring_host.py "$plugin" | tee "$scratch/ring-host.log"

@@ -1,6 +1,10 @@
-# Bentriarch Sound Lab · PM0.71 · 2026-12-13
+# Bentriarch Sound Lab · PM0.72 · 2026-12-13
 
-## Bentriarch 0.71 · Apple Silicon · Pre-beta
+## Bentriarch 0.72 · Apple Silicon · Pre-beta
+
+[Relay trap beat](build/Relay-Beat.wav) · [Bells](build/Relay-Bells.wav) · [Blind listening](build/Relay-Bells-ABX.html) · [MIDI, audio and presets](build/Bentriarch-Relay.zip)
+
+At 3.75 seconds the same notes repeat with the mults connected. In **CV → Mults**, send Route 1 to Filter trigger and Amp trigger to articulate both envelopes together. The second mult adds movement to the filter. [Routing and tests](docs/TESTING.md#shared-envelope-triggers)
 
 [Native panel at 2×](build/Panel-2x.png) · [Colour](build/Colour-Panel-2x.png) · [Printed scales study](build/Bentriarch-Scales.png) · [Blender material study](build/Bentriarch-Panel.png) · [Editable scene](build/Bentriarch-Panel.blend) · [Performance controls](evidence/lettering.txt)
 
@@ -176,7 +180,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.71.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.72.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

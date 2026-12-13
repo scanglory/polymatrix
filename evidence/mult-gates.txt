@@ -1,0 +1,58 @@
+Bentriarch 0.72.0 Apple Silicon
+24 row / gate / mult combinations, threshold, duplicate and polarity PASS
+44100 Hz 1024 live repatches, silent end input and idle recovery PASS
+44100 Hz silent override, held restore, release and full self-loop attacks PASS
+48000 Hz 1024 live repatches, silent end input and idle recovery PASS
+48000 Hz silent override, held restore, release and full self-loop attacks PASS
+96000 Hz 1024 live repatches, silent end input and idle recovery PASS
+96000 Hz silent override, held restore, release and full self-loop attacks PASS
+44100 Hz both mults, filter/amp/both, direct routing, 127/512 recall and 256 disconnect exact PASS
+48000 Hz both mults, filter/amp/both, direct routing, 127/512 recall and 256 disconnect exact PASS
+96000 Hz both mults, filter/amp/both, direct routing, 127/512 recall and 256 disconnect exact PASS
+Duplicate source stays below gate threshold, two rows open it, inverted row cancels PASS
+1x: 168 unique source/destination pairs with repeated sockets PASS
+4x: 168 unique source/destination pairs with repeated sockets PASS
+Both mults, three-source sum, mixed branches, cascade, duplicates and disconnect PASS
+44100 Hz repatch every 37 samples with feedback and quality switching, peak 0.3687 PASS
+48000 Hz repatch every 37 samples with feedback and quality switching, peak 0.5082 PASS
+96000 Hz repatch every 37 samples with feedback and quality switching, peak 0.3788 PASS
+96 mult assignments, override, deduplicated sum, saturation and smooth unplug PASS
+44100 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+48000 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+96000 Hz six utility/direct nulls, shared FM and PWM, cascade break/restore, eight-jack feedback stress PASS
+1x split, stereo pitch, 8-socket recall, idle, silence and sum PASS
+4x split, stereo pitch, 8-socket recall, idle, silence and sum PASS
+Osc 1 FM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 1 PWM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 2 FM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 2 PWM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 3 FM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 3 PWM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 4 FM sum, recall, duplicate, 127/512 and restored utility PASS
+Osc 4 PWM sum, recall, duplicate, 127/512 and restored utility PASS
+Two mults, eight sockets, 45 choices and page return PASS
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+SUCCESS
+0.71 to 0.72 preset comparisons
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored

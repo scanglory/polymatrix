@@ -350,6 +350,10 @@ State::ParameterLayout parameters() {
         String(i%4+1) + " oscillator", multWaveChoices, 0));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"hqDrive",51},"HQ drive",false));
+  for(int i=0;i<8;++i)
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{multGateId(i),52}, "Mult " + String(i/4+1) + " jack " +
+        String(i%4+1) + " trigger", multGateChoices, 0));
   return result;
 }
 #include "MidiSync.h"
@@ -441,7 +445,7 @@ public:
   std::array<std::atomic<float> *, 16> fx{};
   std::array<std::atomic<float> *, 7> jacks{};
   std::array<std::atomic<float> *, 16> signals{};
-  std::array<std::atomic<float> *, 8> sockets{}, multWaves{};
+  std::array<std::atomic<float> *, 8> sockets{}, multWaves{}, multGates{};
   std::array<std::atomic<float> *, 6> utilityAudio{};
   std::array<std::atomic<float> *, 12> returns{}, utilityLinks{};
   std::array<std::atomic<float> *, 14> utilities{};
@@ -482,6 +486,7 @@ public:
     static_assert(ControlVoltage::waveBase == ControlVoltage::audioBase + UtilityAudio::count - 1);
     for (int i = 0; i < 8; ++i) {
       sockets[i] = state.getRawParameterValue(multId(i));
+      multGates[i] = state.getRawParameterValue(multGateId(i));
       multWaves[i] = state.getRawParameterValue(multWaveId(i));
     }
     jassert(utilityAudioChoices.size() == UtilityAudio::count);
@@ -762,7 +767,8 @@ public:
     std::array<int, 8> connections{};
     for (int i = 0; i < 8; ++i) {
       const int wave = int(multWaves[i]->load());
-      connections[i] = wave ? ControlVoltage::waveBase + wave : int(sockets[i]->load());
+      const int gate = int(multGates[i]->load());
+      connections[i] = gate ? ControlVoltage::gateBase + gate : wave ? ControlVoltage::waveBase + wave : int(sockets[i]->load());
     }
     e.cv.connectMults(connections);
     e.hqDrive = hqDrive->load() > .5f;

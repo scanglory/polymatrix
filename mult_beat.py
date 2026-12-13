@@ -7,10 +7,15 @@ from blind_test import player
 from phrase_compare import export, phrase
 from rack_compare import compare, measure, np, rate, root, wavfile
 
+gate = "--gate" in sys.argv
+if gate:
+    sys.argv.remove("--gate")
 osc = "--osc" in sys.argv
+if gate and osc:
+    raise ValueError("Choose one mult demo")
 if osc:
     sys.argv.remove("--osc")
-title="Filament" if osc else "Prism"
+title="Relay" if gate else "Filament" if osc else "Prism"
 plugin = str(Path(sys.argv[1]).resolve())
 folder = Path(sys.argv[2]) if len(sys.argv)>2 else Path(plugin).parent/"Factory sounds"
 dest = root/title.lower()
@@ -30,7 +35,18 @@ def render(p, block):
 p = load_plugin(plugin)
 p.load_preset(str(original))
 sockets=[f"mult_{i}_socket_{j}" for i in (1,2) for j in range(1,5)]
-if osc:
+if gate:
+    # Eighth-note main LFO and sixteenth-note auxiliary square at 128 BPM.
+    p.parameters["aux_rate"].raw_value=((128/15-.07)/(520-.07))**.2
+    p.main_rate=128/30
+    p.filter_amount,p.filter_attack,p.filter_decay=3.2,8.,65.
+    p.filter_release,p.release=35.,55.
+    p.route_1_input,p.route_1_control,p.route_1_amount="Key gate","Aux square",0.
+    p.route_2_input,p.route_2_amount="Main LFO",.48
+    sockets=[sockets[0],"mult_1_jack_2_trigger","mult_1_jack_3_trigger",sockets[3],
+             sockets[4],"mult_2_jack_2_trigger",sockets[6],sockets[7]]
+    values=["Route 1","Filter trigger","Amp trigger","Off","Route 2","Filter trigger","CV Cutoff 1","Off"]
+elif osc:
     p.osc_1_waveform,p.osc_3_waveform="Square","Square"
     p.osc_1_linear_fm,p.osc_3_linear_fm=465.,195.
     p.osc_1_pulse_depth,p.osc_3_pulse_depth=.26,.19
@@ -48,7 +64,7 @@ else:
     p.route_2_input,p.route_2_amount="Osc 3",.46
     values=["Atten 1","CV Cutoff 1","CV Cutoff 2","CV Delay mix",
             "Route 1","Route 2","Audio VCF 1","Audio VCF 2"]
-plain = dest/(title+" direct.vstpreset" if osc else "Glass direct.vstpreset")
+plain = dest/(title+" direct.vstpreset" if osc or gate else "Glass direct.vstpreset")
 plain.write_bytes(p.preset_data)
 dry = render(p,127)
 for name,value in zip(sockets,values):
@@ -86,7 +102,7 @@ with ZipFile(root/("Bentriarch-"+title+".zip"),"w",ZIP_DEFLATED) as z:
         z.write(file,file.name)
     for tag,pair,metrics in (("Bells",bells,levels),("Beat",*compare(mixes))):
         name=title+"-"+tag
-        export(dest,name,(("Direct " if osc else "Glass ")+tag,title+" "+tag),pair,metrics)
+        export(dest,name,(("Direct " if osc or gate else "Glass ")+tag,title+" "+tag),pair,metrics)
         audio=root/(name+".wav")
         page=root/(name+"-ABX.html")
         sr,pcm=wavfile.read(audio)
@@ -98,7 +114,14 @@ with ZipFile(root/("Bentriarch-"+title+".zip"),"w",ZIP_DEFLATED) as z:
         print(tag,"blind player and matched PCM16 PASS",measured)
         for file in (audio,page):
             z.write(file,file.name)
-    z.writestr("Play.txt","""Filament | Bentriarch 0.67 | 128 BPM
+    z.writestr("Play.txt","""Relay | Bentriarch 0.72 | 128 BPM
+Load Relay direct in a fresh instance and play Relay.mid. Then load Relay.
+Both presets replace the sequence bank. The mults enter at 3.75 seconds.
+Mult 1 sends a key gate shaped by the auxiliary square to both triggers.
+Mult 2 adds the main LFO to the filter trigger and cutoff.
+Use CV > Mults to disconnect the sources and restore the original gates.
+Both blind comparisons use the VST3.
+""" if gate else """Filament | Bentriarch 0.67 | 128 BPM
 Use a fresh instance. Both presets replace the sequence bank.
 Play Filament.mid with Filament direct and then Filament.
 At 3.75 seconds the delay and beat stay fixed while both mults connect.

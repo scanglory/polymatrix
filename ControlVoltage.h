@@ -80,7 +80,8 @@ struct ControlVoltage {
     utility3,
     route1,
     route2,
-    route3
+    route3,
+    multFilter, multAmp
   };
   struct Utility {
     int source = dc, cv = dc, target = open;
@@ -94,7 +95,9 @@ struct ControlVoltage {
   // Six sources, then CV destinations, then audio destinations.
   static constexpr int rows = 6, audioBase = rows + targetCount - 1;
   static constexpr int waveBase = audioBase + 11;
+  static constexpr int gateBase = waveBase + 8;
   struct Mult {
+    std::array<unsigned, 2> gates{}; // Each connected row contributes once.
     std::array<unsigned, 8> wave{}; // FM/PWM jack -> unique source rows
     std::array<unsigned, rows> cv{}, audio{};
     bool tapped = false;
@@ -102,7 +105,7 @@ struct ControlVoltage {
   void connectMults(const std::array<int, 8> &sockets) noexcept {
     mult = {};
     for (int group : {0, 4}) {
-      unsigned sources = 0, control = 0, sound = 0, wave = 0;
+      unsigned sources = 0, control = 0, sound = 0, wave = 0, gates = 0;
       for (int j = group; j < group + 4; ++j) {
         int id = sockets[j];
         if (id <= 0)
@@ -113,9 +116,14 @@ struct ControlVoltage {
           control |= 1u << (id - rows);
         else if (id <= waveBase)
           sound |= 1u << (id - audioBase);
-        else if (id <= waveBase + 8)
+        else if (id <= gateBase)
           wave |= 1u << (id - waveBase - 1);
+        else if (id <= gateBase + 2)
+          gates |= 1u << (id - gateBase - 1);
       }
+      for (int i=0; i<2; ++i)
+        if (gates & (1u<<i))
+          mult.gates[i] |= sources;
       while (wave) {
         mult.wave[std::countr_zero(wave)] |= sources;
         wave &= wave - 1;
@@ -131,13 +139,25 @@ struct ControlVoltage {
   unsigned audioMask(int i) const noexcept {
     return mult.audio[i] | (audio[i] ? 1u << audio[i] : 0u);
   }
+  int gateFor(int i) const noexcept {
+    return mult.gates[i] ? multFilter+i : trigger[i];
+  }
+  float gateSum(int i, bool excludeOwnEnd=false) const noexcept {
+    float sum=0;
+    for (unsigned mask=mult.gates[i]; mask; mask &= mask-1) {
+      int row=std::countr_zero(mask);
+      if (!excludeOwnEnd || atten[row].source!=filterEnd+i)
+        sum+=output[row];
+    }
+    return sum;
+  }
   bool firstToOsc = false, firstToClock = false;
   bool firstUsed() const noexcept {
     for (const auto &row : atten)
       if (row.source == rowOut1 || row.cv == rowOut1)
         return true;
-    return mult.tapped || firstToOsc || firstToClock || audio[0] != 0 || atten[0].target != open || trigger[0] == utility1 ||
-           trigger[1] == utility1;
+    return mult.tapped || firstToOsc || firstToClock || audio[0] != 0 || atten[0].target != open || gateFor(0) == utility1 ||
+           gateFor(1) == utility1;
   }
   std::array<float, 6> output{};
   std::array<float, targetCount> values{};
@@ -175,6 +195,9 @@ struct ControlVoltage {
   }
   bool high(int gate, const Inputs &in) const noexcept {
     switch (gate) {
+    case multFilter:
+    case multAmp:
+      return gateSum(gate-multFilter) > .2875f;
     case fromFilterEnd:
       return in[filterEnd] > 0;
     case fromAmpEnd:

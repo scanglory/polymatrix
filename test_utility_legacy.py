@@ -66,6 +66,9 @@ for preset in presets:
         b.resonance_boost = True
     sockets = [name for name in b.parameters if name.startswith("mult_") and "_socket_" in name]
     wave_sockets = [name for name in b.parameters if name.startswith("mult_") and name.endswith("_oscillator")]
+    trigger_sockets = [name for name in b.parameters if name.startswith("mult_") and name.endswith("_trigger")]
+    for name in trigger_sockets:
+        setattr(b,name,"Amp trigger")
     for name in wave_sockets:
         setattr(b,name,"Osc 4 PWM")
     for name in sockets:
@@ -108,7 +111,7 @@ for preset in presets:
         assert b.independent_delay_tap == getattr(a,"independent_delay_tap",False)
         assert b.long_delay == getattr(a,"long_delay",False)
         assert b.delay_tempo == getattr(a,"delay_tempo",120.)
-    for name in sockets + wave_sockets:
+    for name in sockets + wave_sockets + trigger_sockets:
         assert getattr(b,name)==getattr(a,name,"Off")
     if "mixer_taper" in b.parameters:
         assert b.mixer_taper == getattr(a, "mixer_taper", 3.)

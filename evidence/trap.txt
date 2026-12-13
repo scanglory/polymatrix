@@ -1,7 +1,11 @@
+Native editor snapshots at 1400x690 and 2800x1380 PASS
 Eight rotary controls, arrow steps, fixed caps and 2x index travel PASS
 Panel colours, editor reopen and byte-identical patch state PASS
 Native editor expansion and 72 zero-depth defaults PASS
+Panel lettering DIN Condensed and DIN Alternate, 71 captions, 49 key presses and releases, both wheel endpoints PASS
+Panel lens off, red, amber and green at native scale PASS
 48 Blender plug tiles, transparent pose boundaries and lift range PASS
+27 cable positions, continuous tangent and sleeve alignment PASS
 Delay free, sync, independent tap, 150 BPM lights, left 300 / right 200 ms, Ping Pong and utility source PASS
 Panel bounds, shared cutoff, signed cable, tap, trigger and clock lights PASS
 Source drag, signed depth, state restore, fan-out and occupied socket protection PASS
@@ -19,13 +23,13 @@ Asymmetric mixer taper visibility and host value PASS
 HQ drive editor, default and automation PASS
 Native MIDI PC 1-12, offset 67, channel, out-of-range, recording lock and panel send PASS
 Panel UI, split 14-bit pairs by channel, reverse order, input disable PASS
-Two mults, eight sockets, 43 choices and page return PASS
+Two mults, eight sockets, 45 choices and page return PASS
 CV mirroring, all channels and MIDI 1 to 16 PASS
 Clock menu, 14 PPQN choices, external rate and return to internal PASS
 Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
 Rack neutral null, octave divider, automation and hot-switch checks PASS
 12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
-Found Bentriarch 0.69.0
+Found Bentriarch 0.72.0
 Night Shift 808 VST3 preset, six-second stereo recall, peak error 0, relative RMS 0
 Night Shift 808 preset recall PASS
 808 127 vs 512 frames sample-identical PASS

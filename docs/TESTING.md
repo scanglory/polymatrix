@@ -696,3 +696,20 @@ The two offline renders use the same Dusk notes, four-times oversampling, asymme
 ## Panel proof images
 
 PluginCheck draws the native editor at 1× and 2×. Compare [the full panel](../build/Panel-2x.png), [controls](../build/Controls-2x.png) and [keyboard](../build/Keyboard-2x.png) at 100% image scale. These renders do not test a DAW's display scaling. The editor still uses fixed layouts. Use `-P filter_panel.py -- --print-study` in Blender for the separate printed scale study.
+
+## Shared envelope triggers
+
+Every socket offers Filter trigger and Amp trigger. A mult with a source replaces the direct trigger selection. A source set to zero still holds the gate closed. Removing the last source or destination restores the underlying choice. Check the label below each trigger selector for an active mult. An empty mult has no effect.
+
+When both mults drive one trigger, Bentriarch sums distinct rows and compares the result with 0.2875 once per sample. Repeated connections to the same row count once. Opposite polarities can cancel. An envelope end pulse that opens its own gate holds through attack. Direct menu choices, FM and PWM automation keep their earlier normalized ranges. Each socket adds a separate trigger selector. A nonzero trigger takes precedence over the oscillator selector, which takes precedence over the original socket selector.
+
+The following checks run as part of `qa-mac.sh`. To run the focused tests from the repository root, set `plugin` to the extracted VST3 bundle and run
+
+```sh
+clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined gate_mult_test.cpp -o build/gate-mult
+build/gate-mult
+build/qa/venv/bin/python test_mult_triggers.py "$plugin"
+build/qa/venv/bin/python mult_beat.py --gate "$plugin"
+```
+
+Relay needs the Atlanta stems and the Factory sounds folder next to the bundle. In the first two bars the Glass-based sound plays through the direct gates. The repeat sends the keyboard gate through an auxiliary square wave into both triggers. A slower sine on the second mult feeds the filter trigger and first cutoff. [Matched listening results](../evidence/relay.txt) compare software patches only.

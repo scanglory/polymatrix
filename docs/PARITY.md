@@ -1,4 +1,4 @@
-# Bentriarch vs Matriarch · 0.71.0 · Pre-beta
+# Bentriarch vs Matriarch · 0.72.0 · Pre-beta
 
 **Overall equivalence is unmeasured.** Beta requires 99% functional coverage. The original 68-task inventory is too broad to establish that on its own. An available task means that a playing action is possible. It does not certify matching range, defaults, patch behavior or sound.
 
@@ -18,6 +18,8 @@ Run python3 audit_inventory.py to verify row counts and identifiers. Classificat
 [Trill](TRILL.md) tests the held-chord example from manual section 4.5. The [VST3 measurements](../evidence/trill.txt) track MIDI 54, 57 and 61 relative to their initial levels at six points in the phrase. After two voices are stolen and the upper notes lift, Reset retains only 61. Reset + recall restores all three. Hardware comparison remains open.
 
 ## Findings and fixes
+
+- **Shared envelope gates, 0.72.** Either mult can feed the filter trigger, amp trigger or both. The [tests](../evidence/mult-gates.txt) check source summing, gate thresholds, self-triggering, silent connections and removal. The digital threshold and attack latch are software choices. Hardware voltage and timing equivalence remain unmeasured.
 
 - **Mixer aliasing, 0.69.** Optional [HQ drive](MIXER.md#hq-drive) reduces measured off-grid energy on driven chords. Matching the Matriarch saturation curve remains open.
 

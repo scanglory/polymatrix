@@ -1,4 +1,7 @@
-Bentriarch 0.71.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.72.0 | Apple Silicon Mac | Pre-beta development test
+
+Shared triggers
+Open CV and set Attenuator 1 to Key gate at 100%. In Mults choose Atten 1, Filter trigger and Amp trigger on the same mult. Play a held note. Turn the amount to zero to close both gates. Unplug Atten 1 to restore both original trigger selections. Try Aux LFO instead of Key gate for repeating attacks, then disconnect to stop them.
 
 Panel appearance
 The front panel uses installed DIN fonts when available. Hold notes across the keyboard to check key travel, then release the pitch wheel and check that the marker returns to centre. Mod should stay where you leave it. The two Sustain faders have white position marks.

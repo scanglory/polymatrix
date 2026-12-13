@@ -50,7 +50,7 @@ struct Engine {
     return arp.stepHz * arpDurations[arpDivision] / arpDurations[dest];
   }
   std::array<int, 2> previousTrigger{};
-  std::array<bool, 2> gateHigh{};
+  std::array<bool, 2> gateHigh{}, multAttack{};
   std::array<float, 2> droneCV{};
   float separateFeedback = 0;
   bool offsetPulses = false;
@@ -269,9 +269,9 @@ struct Engine {
     if (!held || multiTrigger) {
       if (resetPhase && amp.stage == ADSR::idle)
         phase = {};
-      if (cv.trigger[1] == CV::keys)
+      if (cv.gateFor(1) == CV::keys)
         amp.start(dt);
-      if (cv.trigger[0] == CV::keys)
+      if (cv.gateFor(0) == CV::keys)
         contour.start(dt);
     }
     tuningSeed = 1664525u * tuningSeed + 1013904223u;
@@ -342,9 +342,9 @@ struct Engine {
       // automation changes the voice count before the next attack.
       for (int i = 0; i < 4; ++i)
         releasedVoices[i] = slotActive(i);
-      if (cv.trigger[1] == CV::keys)
+      if (cv.gateFor(1) == CV::keys)
         amp.stop(dt);
-      if (cv.trigger[0] == CV::keys)
+      if (cv.gateFor(0) == CV::keys)
         contour.stop(dt);
     }
   }
@@ -492,9 +492,11 @@ struct Engine {
     audioBus.process(cv, signals, alpha, tau * 7 * dt, first);
     for (int i = 0; i < 2; i++) {
       auto &eg = i == 0 ? contour : amp;
-      int gate = cv.trigger[i];
+      int gate = cv.gateFor(i);
       bool changed = previousTrigger[i] != gate;
       previousTrigger[i] = gate;
+      if (changed || eg.stage != ADSR::rise)
+        multAttack[i] = false;
       if (gate == CV::keys) {
         if (changed) {
           if (held)
@@ -511,11 +513,14 @@ struct Engine {
       if (eg.stage == ADSR::rise && !changed) {
         const bool routedLoop = gate >= CV::route1 && gate <= CV::route3 &&
             cv.atten[gate - CV::utility1].source == CV::filterEnd + i;
-        if (gate == CV::fromFilterEnd + i || routedLoop)
+        if (gate == CV::fromFilterEnd + i || routedLoop || multAttack[i])
           high = true;
       }
-      if (high && (changed || !gateHigh[i]))
+      if (high && (changed || !gateHigh[i])) {
+        // Only stretch an edge that depended on the envelope's own end pulse.
+        multAttack[i] = gate == CV::multFilter+i && cv.gateSum(i,true)<=.2875f;
         eg.start(dt);
+      }
       if (!high && (changed || gateHigh[i]) && eg.stage != ADSR::idle &&
           eg.stage != ADSR::tail)
         eg.stop(dt);
@@ -588,7 +593,7 @@ struct Engine {
       // Before the first keyboard note, Drone and external gates still
       // need a source. Open the first key group only, never a stolen key.
       bool idleSource = !held && !played &&
-                        (vcaMode == 2 || cv.trigger[1] != CV::keys) &&
+                        (vcaMode == 2 || cv.gateFor(1) != CV::keys) &&
                         (paired() || i < 4 / voicesMode);
       bool active = voiceActive(i) || idleSource;
       if (active)
