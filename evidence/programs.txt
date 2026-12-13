@@ -1,0 +1,74 @@
+d09ee14a22a1d22a2e9c38b011373fe40efb274457dd5934f4194bf40a4d1490  build/Bentriarch-0.40.0-Apple-Silicon.zip
+1f5c49f2d204866aebea98e8a8bc0dde1d41bfff269eb60112dd31102ff36dd4  build/Bentriarch-Switch.zip
+Result: 47 tests passed, 0 tests failed
+Strictness level: 10
+Bentriarch: Bentriarch v0.40.0
+SUCCESS
+Native editor expansion and 72 zero-depth defaults PASS
+21 factory entries, A/B project recall, held 808 tone sweep and sequence preservation PASS
+Native MIDI PC 1-12, offset 67, channel, out-of-range, recording lock and panel send PASS
+CV mirroring, all channels and MIDI 1 to 16 PASS
+Clock menu, 14 PPQN choices, external rate and return to internal PASS
+Tap and host tempo, swing timing, endpoint order and recorded velocity PASS
+Rack neutral null, octave divider, automation and hot-switch checks PASS
+12-slot and 256-step recall, four-note recording, rests, ties, ratchets and transposition PASS
+Found Bentriarch 0.40.0
+127 frames VST3 raw program at sample 43 and state recall PASS
+127 frames host programs, receive/send filters, no echo, queued PC before note PASS
+512 frames VST3 raw program at sample 43 and state recall PASS
+512 frames host programs, receive/send filters, no echo, queued PC before note PASS
+44100 / 127 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+44100 / 127 key overlap, reroute, shared pitch, arp, receiver audio PASS
+44100 / 512 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+44100 / 512 key overlap, reroute, shared pitch, arp, receiver audio PASS
+48000 / 127 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+48000 / 127 key overlap, reroute, shared pitch, arp, receiver audio PASS
+48000 / 512 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+48000 / 512 key overlap, reroute, shared pitch, arp, receiver audio PASS
+96000 / 127 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+96000 / 127 key overlap, reroute, shared pitch, arp, receiver audio PASS
+96000 / 512 velocity 1-127 x 4 curves, bend, CC1 and neutral resets PASS
+96000 / 512 key overlap, reroute, shared pitch, arp, receiver audio PASS
+Underpass / 127 8 balanced notes PASS
+Underpass / 512 8 balanced notes PASS
+Afterglow / 127 17 balanced notes PASS
+Afterglow / 512 17 balanced notes PASS
+44100 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+48000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+96000 Hz silent master, sparse Clock Out at 24 PPQN, straight tempo through swing and division changes, 8 follower gates and 127/512 recall PASS
+44100 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+48000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+96000 Hz 24 PPQN, tempo change, L/R isolation, stop, 127/512 state recall and step bypass PASS
+After Hours 808 six seconds sample-identical PASS
+Asymmetric 808 six seconds sample-identical PASS
+Dusk detuned six seconds sample-identical PASS
+Dusk in motion six seconds sample-identical PASS
+Dusk pulse six seconds sample-identical PASS
+Dusk six seconds sample-identical PASS
+Glass Alloy six seconds sample-identical PASS
+Glass Return six seconds sample-identical PASS
+Glass dark echo six seconds sample-identical PASS
+Glass in orbit six seconds sample-identical PASS
+Glass six seconds sample-identical PASS
+Haze wide six seconds sample-identical PASS
+Haze six seconds sample-identical PASS
+Night Shift 808 six seconds sample-identical PASS
+Night Shift pad six seconds sample-identical PASS
+Night Shift pluck six seconds sample-identical PASS
+Steps in motion six seconds sample-identical PASS
+Steps six seconds sample-identical PASS
+Weight 808 six seconds sample-identical PASS
+Wide Body 808 six seconds sample-identical PASS
+20 legacy presets and all six audio destinations restored
+Immediate first change at sample 67500 versus receive off, identical 127/512 PASS
+Queued first change at sample 90111 versus receive off, identical 127/512 PASS
+Early queued change matches on-beat MIDI sample for sample PASS
+Immediate bass -19.98 LUFS -11.27 dBTP
+Queued bass -20.0 LUFS -11.25 dBTP
+Blind test audio SHA-256 909ae2d755c9c726e8fca428cd62e9d33eb8b27431a3da20d2f8fa78e85c7bfe
+Immediate beat -19.99 LUFS -8.26 dBTP
+Queued beat -19.99 LUFS -8.15 dBTP
+Blind test audio SHA-256 c7dad1bc5afc4b83e35c28f11cb5bfbf22c8624a31b55a6890da356ffa239a48
+Beat PCM16 blind file and loudness PASS [(-19.99, -8.26), (-19.99, -8.15)]
+Bass PCM16 blind file and loudness PASS [(-19.98, -11.27), (-20.0, -11.25)]
+Archive MIDI and two-slot preset replay at 256 frames within PCM16 rounding PASS

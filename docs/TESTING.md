@@ -4,7 +4,7 @@ Run from the project root on Apple Silicon with Xcode tools, Git, CMake, Python 
 
 ```sh
 bash qa-mac.sh --setup
-bash qa-mac.sh build/Bentriarch-0.39.0-Apple-Silicon.zip
+bash qa-mac.sh build/Bentriarch-0.40.0-Apple-Silicon.zip
 ```
 
 Setup downloads pinned test tools into build/qa. Repeat only the second command for each build. The script extracts the package into a fresh folder, verifies the signature and runs the [Steinberg SDK validator](https://github.com/steinbergmedia/vst3sdk) and [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 with seed 1742 and buffers from 32 to 1024 frames. The tools stay outside the release. See [results and package hash](../evidence/independent-hosts.txt).
@@ -256,3 +256,19 @@ build/qa/venv/bin/python touch_beat.py "$plugin" --replay
 ```
 
 [Host tests](../MidiOutCheck.h) sweep 127 velocities per curve across three sample rates and two block sizes. [Native recording](../SequenceCheck.h) checks that velocity 64 recorded on Hard produces 32 on the keyboard CV and stored step, then plays back as 32 after switching to Soft. [Touch](../touch_beat.py) independently computes input velocities and compares them through a Linear preset against the same phrase through each curve. The archive test checks both blind pages and replays the MIDI and presets at 256 frames. [Results](../evidence/expression.txt)
+
+## Sequence program changes
+
+The Pattern control still selects Arpeggio or any of 12 sequence slots. For program changes, raw MIDI 0–11 selects populated slots 1–12 on the listening channel. Host programs 1–12 do the same. The additional host entry Arpeggio distinguishes the idle selection from Sequence 1. Raw MIDI values 12–127 are ignored. Host program choices have no MIDI channel. Hosts that convert MIDI into program selections determine the conversion and timing. Empty slots and changes during recording are ignored. Run, the sound and the current keyboard mode stay under their existing controls.
+
+With Send programs enabled, selecting a saved sequence via the editor or Pattern automation sends on the MIDI OUT channel. A pending selection waits until the actual change. On that frame an old pattern releases, the program change goes out and the new pattern attacks. Incoming program changes and project recall do not echo. Keep the receiver out of the return path.
+
+```sh
+check=build/PluginCheck_artefacts/Release/PluginCheck
+"$check" "$plugin" sequence-seeds
+"$check" "$plugin" programs
+build/qa/venv/bin/python switch_beat.py "$plugin"
+build/qa/venv/bin/python switch_beat.py "$plugin" --replay
+```
+
+[Native tests](../SequenceCheck.h) exercise all twelve slots, input filtering, recording protection, range and panel binding. [VST3 tests](../ProgramCheck.h) check the host list, a raw program event at sample 43, send and receive switches, state recall and queued output order. [Switch](../switch_beat.py) sends a single early change via Pedalboard. It compares against disabled reception and an independent change exactly on the downbeat. Audio may take several samples to diverge from a different pitch. The on-beat control must match the entire queued render exactly. [Results](../evidence/programs.txt)

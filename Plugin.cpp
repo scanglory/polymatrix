@@ -276,6 +276,10 @@ State::ParameterLayout parameters() {
       ParameterID{"velocityCurve", 31}, "Velocity curve", velocityCurves, 0));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"sendWheels", 31}, "Send wheels", false));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"receiveProgram", 32}, "Receive program changes", true));
+  result.add(std::make_unique<AudioParameterBool>(
+      ParameterID{"sendProgram", 32}, "Send program changes", false));
   return result;
 }
 #include "TonePair.h"
@@ -342,6 +346,11 @@ public:
   std::atomic<float> *fxOn = nullptr;
   std::atomic<float> *anchor = state.getRawParameterValue("fxAnchor");
   MidiNoteOut output;
+  std::atomic<float> *receiveProgram = state.getRawParameterValue("receiveProgram"),
+                     *sendProgram = state.getRawParameterValue("sendProgram");
+  std::atomic<int> incomingSlot{-1};
+  int lastSelection = 0, waitingProgram = -1;
+  unsigned seenState = 0;
   std::atomic<float> *sendChannel = state.getRawParameterValue("sendChannel"),
                      *sendKeys = state.getRawParameterValue("sendKeys"),
                      *velocityCurve = state.getRawParameterValue("velocityCurve"),
@@ -431,10 +440,28 @@ public:
   bool acceptsMidi() const override { return true; }
   bool producesMidi() const override { return true; }
   double getTailLengthSeconds() const override { return 36; }
-  int getNumPrograms() override { return 1; }
-  int getCurrentProgram() override { return 0; }
-  void setCurrentProgram(int) override {}
-  const String getProgramName(int) override { return "Bentriarch"; }
+  // Programs 1..12 select the saved slots. The host-only final entry
+  // represents the arpeggiator, so a first switch to slot 1 is observable.
+  int getNumPrograms() override { return 13; }
+  int getCurrentProgram() override {
+    const int selected = int(pattern->load());
+    return selected ? selected - 1 : 12;
+  }
+  void setCurrentProgram(int index) override {
+    if (index < 0 || index > 12 || receiveProgram->load() < .5f ||
+        sequences.recording.load() >= 0 ||
+        (index < 12 && !sequences.slots[index].length.load()))
+      return;
+    const int selected = index == 12 ? 0 : index + 1;
+    if (int(pattern->load()) == selected)
+      return;
+    incomingSlot.store(selected);
+    auto *param = state.getParameter("sequence");
+    param->setValueNotifyingHost(param->convertTo0to1(float(selected)));
+  }
+  const String getProgramName(int index) override {
+    return index == 12 ? String("Arpeggio") : "Sequence " + String(index + 1);
+  }
   void changeProgramName(int, const String &) override {}
   bool hasEditor() const override { return true; }
   AudioProcessorEditor *createEditor() override;
@@ -458,6 +485,10 @@ public:
     listening = int(inputChannel->load());
     bridge.sink = nullptr;
     bridge.release(*engine);
+    lastSelection = int(pattern->load());
+    seenState = stateGeneration.load();
+    waitingProgram = -1;
+    incomingSlot.store(-1);
     output.restarting = true;
     output.events.ensureSize(2048 * 9);
     bridge.sink = &output;
@@ -494,13 +525,18 @@ public:
         // Loading a pre-0.38 preset must also close both MIDI sends.
         for (String id : {"linkCutoff", "filterNoiseOut", "extendAux", "cvMirror",
                           "sendChannel", "sendKeys", "sendPattern", "velocityCurve",
-                          "sendWheels"}) {
+                          "sendWheels", "sendProgram"}) {
           if (!tree.getChildWithProperty("id", id).isValid())
             tree.appendChild(ValueTree("PARAM", {{"id", id}, {"value", 0.f}}),
                              nullptr);
           if (other.isValid() && !other.hasProperty(id))
             other.setProperty(id, 0.f, nullptr);
         }
+        if (!tree.getChildWithProperty("id", "receiveProgram").isValid())
+          tree.appendChild(ValueTree("PARAM", {{"id", "receiveProgram"},
+                                                {"value", 1.f}}), nullptr);
+        if (other.isValid() && !other.hasProperty("receiveProgram"))
+          other.setProperty("receiveProgram", 1.f, nullptr);
         for (int i = 0; i < 6; ++i) {
           auto id = utilityAudioId(i);
           if (!tree.getChildWithProperty("id", "utilityOversampling")
@@ -761,8 +797,22 @@ public:
     e.arp.resumeKeys = resumeKeys->load() > .5f;
     e.arp.queueChanges = queueChanges->load() > .5f;
     e.arp.avoidRepeats = avoidRepeats->load() > .5f;
-    e.arp.configure(e, int(pattern->load()) - 1, run, int(seqKeys->load()),
-                    arpCVOnly->load() > .5f);
+    auto selectPattern = [&] {
+      const unsigned generation = stateGeneration.load();
+      const int selected = int(pattern->load());
+      if (generation != seenState || sendProgram->load() < .5f || recording ||
+          !selected || selected == incomingSlot.load())
+        waitingProgram = -1;
+      else if (selected != lastSelection)
+        waitingProgram = sequences.slots[selected-1].length.load() ? selected-1 : -1;
+      if (selected != lastSelection || generation != seenState)
+        incomingSlot.store(-1);
+      seenState = generation;
+      lastSelection = selected;
+      e.arp.configure(e, selected - 1, run, int(seqKeys->load()),
+                      arpCVOnly->load() > .5f);
+    };
+    selectPattern();
     bridge.drain(e);
     auto *l = buffer.getWritePointer(0);
     auto *r = buffer.getWritePointer(1);
@@ -783,6 +833,10 @@ public:
                               : std::array<float, 2>{};
         auto x = e.tick();
         output.position = pos;
+        if (waitingProgram >= 0 && waitingProgram == e.arp.slot) {
+          output.program(waitingProgram);
+          waitingProgram = -1;
+        }
         output.follow(e.arp);
         for (int i = 0; i < 14; i++)
           if (taps[i])
@@ -800,6 +854,14 @@ public:
       }
     };
     for (auto event : midi) {
+      if (event.numBytes == 2 && (event.data[0] & 240) == 192) {
+        if (event.data[1] < 12 && (!listening || (event.data[0] & 15) + 1 == listening)) {
+          render(std::clamp(event.samplePosition, 0, buffer.getNumSamples()));
+          setCurrentProgram(event.data[1]);
+          selectPattern();
+        }
+        continue;
+      }
       if (event.numBytes != 3 &&
           !(event.numBytes == 2 && (event.data[0] & 240) == 208))
         continue;

@@ -17,8 +17,8 @@ Setting,Manual control,Status,Source,Scope or difference
 1.6,MIDI Clock Output,Missing,Plugin.cpp,No clock message output
 1.7,Local Control (Keyboard),Hardware,Plugin.cpp,Physical keybed local control
 1.8,Local Control (Arp / Seq),Available,MidiNoteOut.h,CV only keeps pattern CV and MIDI while live keys play directly
-1.9,Receive Program Change,Missing,MidiBridge.h,No sequence selection by program change
-1.10,Send Program Change,Missing,Plugin.cpp,No program change output
+1.9,Receive Program Change,Available,Plugin.cpp,Raw MIDI 0 to 11 or VST3 programs select saved patterns. Empty and recording slots protected
+1.10,Send Program Change,Available,MidiNoteOut.h,Opt-in saved sequence changes through the host event bus. Queue waits for the cycle boundary
 2.1,Arp / Seq Clock Input Mode,Available,PulseClock.h,Step or follow. Defaults to step versus clock
 2.2,Arp / Seq Clock Output,Available,ClockOutput.h,Playback only or continuous pulses on optional Clock Out bus
 2.3,Arp / Seq MIDI Output,Available,MidiNoteOut.h,Generated notes via VST3 event bus. Opt in versus default on

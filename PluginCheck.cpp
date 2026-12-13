@@ -11,6 +11,7 @@ void check(bool pass, const char *label) {
 #include "PulseClockCheck.h"
 #include "ClockOutCheck.h"
 #include "MidiOutCheck.h"
+#include "ProgramCheck.h"
 #include "TrapCheck.h"
 void checkSequenceEditor();
 void sequenceSeeds(AudioPluginFormatManager &, const PluginDescription &);
@@ -119,6 +120,10 @@ int main(int argc, char **argv) try {
   if (argc == 3 && String(argv[2]) == "velocity-seeds") {
     velocitySeeds(manager, *list[0],
                   File::getCurrentWorkingDirectory().getChildFile(argv[1]));
+    return 0;
+  }
+  if (argc == 3 && String(argv[2]) == "programs") {
+    programCheck(manager, *list[0]);
     return 0;
   }
   if (argc == 3 && String(argv[2]) == "midi-out") {

@@ -40,7 +40,12 @@ for preset in presets:
         b.midi_output_channel = "Channel 16"
     if "velocity_curve" in b.parameters:
         b.velocity_curve, b.send_wheels = "Soft", True
+    if "send_program_changes" in b.parameters:
+        b.send_program_changes, b.receive_program_changes = True, False
     b.load_preset(str(preset))
+    if "send_program_changes" in b.parameters:
+        assert b.send_program_changes == getattr(a, "send_program_changes", False)
+        assert b.receive_program_changes == getattr(a, "receive_program_changes", True)
     if "velocity_curve" in b.parameters:
         assert b.velocity_curve == getattr(a, "velocity_curve", "Linear")
         assert b.send_wheels == getattr(a, "send_wheels", False)

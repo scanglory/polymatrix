@@ -1,4 +1,8 @@
-Bentriarch 0.39.0 | Apple Silicon Mac | Pre-beta development test
+Bentriarch 0.40.0 | Apple Silicon Mac | Pre-beta development test
+
+To switch patterns, first record two sequences in Arp. Start playback and use the host program selector to choose Sequence 1 or Sequence 2. Turn on Queue to finish the current cycle before switching. In I/O, Receive programs starts on. Empty slots and changes during recording are ignored. Host program 13 returns to Arpeggio. The program list changes patterns, leaving the sound unchanged. Hosts vary in whether they map incoming MIDI program changes to this list.
+
+Send programs starts off. Turn it on to transmit MIDI program changes 1-12 when selecting a saved pattern from the Pattern menu or its automation. A queued change sends at the switch. Received program changes and project recall do not echo. Use a separate destination, with no route back. If a host lacks program support, automate Pattern directly.
 
 In Mod choose Key curve. Linear passes the incoming velocity unchanged. Base adds a gentle S curve. Hard needs a firmer strike, Soft makes gentle strikes stronger. To hear the difference, try Glass with Cutoff around 500 Hz, Velocity set to Cutoff and depth at 75%. Curves apply to new strikes. Recorded steps retain the velocity captured at recording time.
 

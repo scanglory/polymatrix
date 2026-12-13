@@ -1,8 +1,12 @@
-# Bentriarch Sound Lab · PM0.39 · 2026-12-12
+# Bentriarch Sound Lab · PM0.40 · 2026-12-12
 
-## Bentriarch 0.39 · Apple Silicon · Pre-beta
+## Bentriarch 0.40 · Apple Silicon · Pre-beta
 
 Overall Matriarch equivalence is unmeasured. The [audit](docs/PARITY.md) separates 68 broad playing tasks, 55 global settings and 90 patch points. The 99% beta threshold is still open.
+
+[Switch beat](build/Switch-Beat.wav) · [Bass alone](build/Switch-Bass.wav) · [Blind listening](build/Switch-Beat-ABX.html) · [Two saved sequences, MIDI and audio](build/Bentriarch-Switch.zip)
+
+Select saved sequences 1–12 with MIDI or host programs. **I/O → Receive programs** starts on. Enable **Send programs** to control another instrument when switching saved patterns. In Switch a program message arrives one beat before bar two. The first pass changes immediately. At 3.75 seconds the phrase repeats with **Queue** on so the first pattern finishes its bar. [Details](docs/TESTING.md#sequence-program-changes) · [Verification](evidence/programs.txt)
 
 [Touch beat](build/Touch-Beat.wav) · [Bells alone](build/Touch-Bells.wav) · [Blind listening](build/Touch-Beat-ABX.html) · [Four Glass presets, MIDI and comparisons](build/Bentriarch-Touch.zip)
 
@@ -34,7 +38,7 @@ Load Wide Body 808 and open Mod. The same two bars play first with Pitch bend at
 
 In CV, Link cutoff CV sends Cutoff 1 to both filters when Cutoff 2 is empty. Any Cutoff 2 connection breaks the link. Projects saved through 0.32 keep the inputs independent. [Verified renders](evidence/cutoff-link.txt).
 
-[Apple Silicon VST3 development package](build/Bentriarch-0.39.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
+[Apple Silicon VST3 development package](build/Bentriarch-0.40.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 
 [Independent host tests](docs/TESTING.md) · [Measured results](evidence/independent-hosts.txt)
 

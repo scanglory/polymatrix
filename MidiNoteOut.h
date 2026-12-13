@@ -80,6 +80,13 @@ struct MidiNoteOut final : MidiBridge::NoteSink {
     keys = k;
     pattern = p;
   }
+  void program(int slot) {
+    if (budget) {
+      --budget;
+      stopPattern();
+      events.addEvent(juce::MidiMessage::programChange(channel, slot), position);
+    }
+  }
   void follow(const Arpeggiator &arp) {
     if (!pattern || (serial == arp.attackSerial && count == arp.noteCount()))
       return;

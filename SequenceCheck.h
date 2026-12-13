@@ -40,6 +40,71 @@ void checkSequenceEditor() {
     source.processBlock(audio,messages);
     require(messages.getNumEvents()==1 && (*messages.begin()).getMessage().getVelocity()==32);
   }
+  {
+    Instrument seq;
+    seq.prepareToPlay(48000,128);
+    Editor ui(seq);
+    auto &io=ui.jackPanel;
+    require(io.receivePC.getToggleState() && !io.sendPC.getToggleState());
+    io.sendPC.setToggleState(true,sendNotificationSync);
+    require(seq.sendProgram->load()==1);
+    for(int i=0;i<12;++i)
+      seq.sequences.slots[i].append(49+i);
+    auto set=[&](String id,float value) {
+      seq.state.getParameter(id)->setValueNotifyingHost(value);
+    };
+    set("inputChannel", 4.f/16);
+    set("arpOn",1);
+    set("seqKeys",1);
+    set("sendPattern",1);
+    AudioBuffer<float> audio(2,128);
+    MidiBuffer midi;
+    auto select=[&](int ch,int index) {
+      midi.clear();
+      midi.addEvent(MidiMessage::programChange(ch,index),67);
+      audio.clear();
+      seq.processBlock(audio,midi);
+    };
+    select(3,0);
+    require(midi.isEmpty() && seq.pattern->load()==0);
+    for(int i=0;i<12;++i) {
+      select(4,i);
+      require(seq.pattern->load()==i+1 && seq.getCurrentProgram()==i);
+      int starts=0;
+      for(auto event:midi){
+        auto msg=event.getMessage();
+        require(!msg.isProgramChange());
+        if(msg.isNoteOn()){
+          ++starts;
+          require(event.samplePosition==67 && msg.getNoteNumber()==48+i);
+        }
+      }
+      require(starts==1);
+    }
+    for (int value : {12, 13, 127}) {
+      select(4,value);
+      require(seq.getCurrentProgram()==11);
+    }
+    io.receivePC.setToggleState(false,sendNotificationSync);
+    select(4,1);
+    require(seq.getCurrentProgram()==11);
+    io.receivePC.setToggleState(true,sendNotificationSync);
+    seq.sequences.recording.store(11);
+    select(4,1);
+    require(seq.getCurrentProgram()==11 && seq.sequences.recording.load()==11);
+    seq.sequences.recording.store(-1);
+    ui.arpPanel.pattern.setSelectedId(3,sendNotificationSync);
+    midi.clear();
+    seq.processBlock(audio,midi);
+    int sent=0;
+    for(auto event:midi)
+      if(event.getMessage().isProgramChange()){
+        require(event.getMessage().getProgramChangeNumber()==1);
+        ++sent;
+      }
+    require(sent==1);
+    std::cout<<"Native MIDI PC 1-12, offset 67, channel, out-of-range, recording lock and panel send PASS"<<std::endl;
+  }
   Instrument processor;
   processor.prepareToPlay(48000, 512);
   Editor editor(processor);
@@ -505,7 +570,7 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
       File::getCurrentWorkingDirectory().getChildFile("build/independent");
   if (!dir.createDirectory().wasOk())
     throw std::runtime_error("sequence folder");
-  for (int type : {0, 1, 2}) {
+  for (int type : {0, 1, 2, 3}) {
     Instrument source;
     Editor editor(source);
     auto &panel = editor.arpPanel;
@@ -543,7 +608,7 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
       set("arpGate", 80);
       for (int i = 1; i <= 4; ++i)
         set("osc" + String(i) + "Level", .45f);
-    } else if (type == 1) {
+    } else if (type == 1 || type == 3) {
       editor.strip.load(3);
       set("voices", 1);
       set("allocation", 3);
@@ -554,10 +619,19 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
       set("osc4Range", 2);
       set("arpGate", 86);
       set("tapBpm", 128);
-      for (int k :
-           {30, -2, -2, -2, -2, -2, -2, -2, -1, -1, 30, -2, -1, 42, 30, -2,
-            30, -2, -2, -2, -1, -1, 33, -2, -1, -1, 31, -2, 30, -2, -2, -1})
-        add(k);
+      if (type == 3) {
+        for (int note : {30,-2,-2,-2,-2,-2,-2,-2,-1,-1,30,-2,-1,42,30,-2})
+          add(note);
+        for (int note : {33,-2,30,-2,-1,-1,33,-2,-1,-1,31,-2,30,-2,-2,-1})
+          source.sequences.slots[1].append(note == -2 ? Sequence::tie :
+              note == -1 ? 0 : uint64_t(note+1) | (uint64_t(100)<<41));
+        set("queueChanges", 1);
+      } else {
+        for (int k :
+             {30, -2, -2, -2, -2, -2, -2, -2, -1, -1, 30, -2, -1, 42, 30, -2,
+              30, -2, -2, -2, -1, -1, 33, -2, -1, -1, 31, -2, 30, -2, -2, -1})
+          add(k);
+      }
     } else {
       editor.strip.load(14);
       set("tapBpm", 128);
@@ -613,7 +687,7 @@ void sequenceSeeds(AudioPluginFormatManager &manager,
     p->prepareToPlay(48000, 512);
     p->setStateInformation(state.getData(), int(state.getSize()));
     auto preset = p->getVST3Client()->getPreset();
-    auto name = type == 0 ? "Trace" : type == 1 ? "Underpass" : "Afterglow";
+    auto name = type == 0 ? "Trace" : type == 1 ? "Underpass" : type == 2 ? "Afterglow" : "Switch";
     if (preset.getSize() < 48 ||
         !dir.getChildFile(String(name) + ".vstpreset")
              .replaceWithData(preset.getData(), preset.getSize()))
