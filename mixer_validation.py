@@ -33,20 +33,52 @@ def capture(path, rate, scale):
     return (data/scale).T
 
 
+def tone_bands(signal, frequencies, window):
+    # One second gives 1 Hz bins. Measure the two mixing products relative
+    # to both fundamentals together. These are diagnostics, not a noise test.
+    power = abs(np.fft.rfft(signal*window))**2
+    def band(f):
+        return power[f-4:f+5].sum()
+    a, b = frequencies
+    reference = band(a)+band(b)
+    if reference <= 0:
+        return None
+    def db(f):
+        return float(10*np.log10(max(1e-16,band(f)/reference)))
+    return dict(difference_db=db(b-a), sum_db=db(a+b))
+
+
 def compare_recording(path, report, gains):
     x, y, actual = capture(path, report["sample_rate"], report["direct_peak"])
     linear = gains[0]*x + gains[1]*y
-    predicted = transfer(linear, 1., -report["negative_limit"],
-                         report["positive_limit"], report["knee_fraction"])
-    predicted -= predicted.mean()
+    curve = (-report["negative_limit"],report["positive_limit"],report["knee_fraction"])
+    shared = transfer(linear, 1., *curve)
+    separate = transfer(x,gains[0],*curve)+transfer(y,gains[1],*curve)
+    window = np.hanning(len(x))
+    frequencies = [int(np.argmax(abs(np.fft.rfft(v*window)))) for v in (x,y)]
     rms = np.std(actual)
-    def error(z):
-        return float(np.std(actual-z)/rms)
-    # Do not adjust gain or timing against held-out audio. Only DC is removed.
-    return dict(relative_rms=error(predicted), linear_relative_rms=error(linear),
-                level_error_db=float(20*np.log10(np.std(predicted)/rms)),
-                peak_residual=float(np.max(abs(predicted-actual))),
-                sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+
+    def score(model):
+        model = model-model.mean()
+        residual = model-actual
+        # The projection only diagnoses level mismatch. Never use it to
+        # correct the primary score or reward inverted polarity.
+        scale = np.mean(model*actual)/np.mean(model**2)
+        return dict(relative_rms=float(np.std(residual)/rms),
+                    level_error_db=float(20*np.log10(np.std(model)/rms)),
+                    peak_residual=float(np.max(abs(residual))),
+                    projected_gain_db=float(20*np.log10(scale)) if scale>0 else None,
+                    shape_relative_rms=float(np.std(actual-max(scale,0)*model)/rms),
+                    bands=tone_bands(model,frequencies,window))
+
+    models = dict(shared=score(shared), separate=score(separate), linear=score(linear))
+    # Preserve original fields for previous consumers.
+    return dict(relative_rms=models["shared"]["relative_rms"],
+                linear_relative_rms=models["linear"]["relative_rms"],
+                level_error_db=models["shared"]["level_error_db"],
+                peak_residual=models["shared"]["peak_residual"],
+                frequencies_hz=frequencies, measured_bands=tone_bands(actual,frequencies,window),
+                models=models, sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 
 def validate_taper(folder, report, seen):

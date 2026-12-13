@@ -17,12 +17,14 @@ def reject(folder, reason):
         raise AssertionError(reason)
 
 
-def generate(folder, sr, linear=False):
+def generate(folder, sr, linear=False, variation=False):
     rng = np.random.default_rng(31)
     for prefix in ("Fit","Check"):
         for mark, gain in zip(MARKS, gains):
             phase = np.arange(sr*2)*(220+rng.uniform(-.05,.05))/sr + rng.random()
             x = 4*abs(phase%1-.5)-1
+            if variation and mark=="17":
+                x *= .96 if prefix=="Check" else .98
             z = gain*x
             # Independent piecewise expression for known asymmetric saturation.
             y = z.copy()
@@ -48,6 +50,11 @@ with TemporaryDirectory() as tmp:
         worst=max(row["check_relative_rms"] for row in report["settings"].values())
         assert worst<.01
         print(rate,"Hz synthetic gain and knee recovery, held-out max relative RMS",round(worst,6),"PASS")
+        generate(folder,rate,variation=True)
+        report=fit(folder)
+        error=report["settings"]["17"]["check_relative_rms"]
+        print(rate,"Hz fixed rails with oscillator variation, relative RMS",round(error,6))
+        assert error < .001 and abs(report["negative_limit"]+.78)<.005
     # Held-out audio must affect the validation error without refitting.
     path = folder/"Check-17.wav"
     rate, audio = wavfile.read(path)

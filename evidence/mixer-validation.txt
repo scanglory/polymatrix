@@ -21,7 +21,9 @@ Found Bentriarch 0.32.0
 48000 Hz synthetic slope and extrema, silence, overload, latency, polarity, gain movement and unrelated tone PASS
 96000 Hz synthetic slope and extrema, silence, overload, latency, polarity, gain movement and unrelated tone PASS
 48000 Hz synthetic gain and knee recovery, held-out max relative RMS 0.00139 PASS
+48000 Hz fixed rails with oscillator variation, relative RMS 9.2e-05
 96000 Hz synthetic gain and knee recovery, held-out max relative RMS 0.00139 PASS
+96000 Hz fixed rails with oscillator variation, relative RMS 0.000101
 Held-out gain error detected without changing fitted limit PASS
 Reused WAV and unidentified knees rejected PASS
 48000 Hz 24 software captures. Fitted exponent 2.999899 worst relative RMS pair 0.001173 intermediate 0.000492 PASS
@@ -35,6 +37,8 @@ Cross-11 relative RMS 0.000712 linear 0.028623 level error dB -0.00078
 Cross-13 relative RMS 0.000729 linear 0.000963 level error dB -0.00065
 Cross-15 relative RMS 0.00039 linear 0.028747 level error dB -0.00014
 Cross-17 relative RMS 0.000252 linear 0.264052 level error dB -0.0
+48000 Hz Pair-17 shape error {'shared': 0.00102, 'separate': 0.302354, 'linear': 0.307498} measured products dB {'difference_db': -17.422152256677755, 'sum_db': -17.42219658871382}
+48000 Hz separate saturation and linear controls distinguished despite gain error, polarity checked PASS
 48000 Hz rejected invalid and duplicate inputs, detected wrong gain and swap PASS
 96000 Hz 24 software captures. Fitted exponent 2.999962 worst relative RMS pair 0.000412 intermediate 0.000174 PASS
 Pair-09 relative RMS 0.000261 linear 0.000261 level error dB -7e-05
@@ -47,4 +51,6 @@ Cross-11 relative RMS 0.000254 linear 0.02885 level error dB -0.00022
 Cross-13 relative RMS 0.000259 linear 0.000775 level error dB -6e-05
 Cross-15 relative RMS 0.000139 linear 0.02887 level error dB 3e-05
 Cross-17 relative RMS 9.6e-05 linear 0.264172 level error dB 4e-05
+96000 Hz Pair-17 shape error {'shared': 0.000349, 'separate': 0.302535, 'linear': 0.307696} measured products dB {'difference_db': -17.422198492354866, 'sum_db': -17.422208237861064}
+96000 Hz separate saturation and linear controls distinguished despite gain error, polarity checked PASS
 96000 Hz rejected invalid and duplicate inputs, detected wrong gain and swap PASS

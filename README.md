@@ -1,6 +1,8 @@
 # Bentriarch Sound Lab · PM0.32 · 2026-12-12
 
-## Bentriarch 0.32 · Apple Silicon
+## Bentriarch 0.32 · Apple Silicon · Pre-beta
+
+Beta requires at least 99% on the [functional checklist](docs/PARITY.md). Both open tasks need physical reference evidence. Sound similarity is assessed separately.
 
 [Apple Silicon VST3 development package](build/Bentriarch-0.32.0-Apple-Silicon.zip) · [Host tests](evidence/package-check.txt) · [Matriarch comparison](docs/PARITY.md)
 

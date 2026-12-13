@@ -48,6 +48,18 @@ def run(rate):
               "linear",round(entry["linear_relative_rms"],6),
               "level error dB",round(entry["level_error_db"],5))
 
+    full = pairs["Pair-17"]
+    models = full["models"]
+    assert full["frequencies_hz"] == [220,337]
+    assert models["shared"]["shape_relative_rms"] < .002
+    assert min(models[k]["shape_relative_rms"] for k in ("separate","linear")) > .25
+    for key, measured in full["measured_bands"].items():
+        assert -19 < measured < -16
+        assert abs(models["shared"]["bands"][key]-measured)<.05
+        assert models["separate"]["bands"][key]<-70
+    print(rate,"Hz Pair-17 shape error", {k:round(v["shape_relative_rms"],6)
+          for k,v in models.items()}, "measured products dB",full["measured_bands"])
+
     with TemporaryDirectory() as tmp:
         test = Path(tmp)
         for path in folder.glob("*.wav"):
@@ -65,6 +77,28 @@ def run(rate):
         altered = validate(test,taper=True)
         assert altered["settings"]==gain and altered["taper"]==taper
         assert altered["two_oscillators"]["Pair-17"]["relative_rms"] > .24
+        scaled = altered["two_oscillators"]["Pair-17"]["models"]["shared"]
+        original = models["shared"]
+        assert abs(scaled["shape_relative_rms"]-original["shape_relative_rms"])<1e-7
+        assert abs(scaled["projected_gain_db"]-original["projected_gain_db"]-20*np.log10(.8))<1e-6
+        high = (gain["17"]["gain"],)*2
+        wavfile.write(file,rate,x*[1,1,-1])
+        inverted = compare_recording(file,report,high)["models"]["shared"]
+        assert inverted["projected_gain_db"] is None and inverted["shape_relative_rms"]==1
+        # Simulate both competing topologies, including a recording gain error.
+        peak = report["direct_peak"]
+        a,b,_ = capture(folder/file.name,rate,peak)
+        def clip(z):
+            limit = np.where(z<0,.4,.9)
+            return np.where(abs(z)<.72*limit,z,np.sign(z)*limit*(
+                .72+.28*np.tanh((abs(z)/limit-.72)/.28)))
+        for name,mix in (("separate",clip(.8*a)+clip(.8*b)),("linear",.8*(a+b))):
+            wavfile.write(file,rate,peak*np.column_stack((a,b,.65*mix)))
+            scores = compare_recording(file,report,high)["models"]
+            assert scores[name]["relative_rms"] > .5
+            assert scores[name]["shape_relative_rms"] < .003
+            assert min(v["shape_relative_rms"] for k,v in scores.items() if k!=name)>.1
+        print(rate,"Hz separate saturation and linear controls distinguished despite gain error, polarity checked PASS")
         # Reversing which knob is up must fail the actual waveform prediction.
         swapped = compare_recording(test/"Cross-09.wav",report,
                                     (gain["17"]["gain"],gain["09"]["gain"]))

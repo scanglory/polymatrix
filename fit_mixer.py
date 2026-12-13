@@ -28,7 +28,8 @@ def read(path):
     data = data[start:start+rate]
     if data.dtype.kind == "i":
         data = data.astype(float)/(np.iinfo(data.dtype).max+1)
-    x, y = (data.astype(float)-data.mean(axis=0)).T / meta[4]
+    data = data.astype(float)
+    x, y = (data-data.mean(axis=0)).T / meta[4]
     # Check that both polarities cover the center and the outer portions.
     counts = np.histogram(x, bins=np.linspace(-.95, .95, 39))[0]
     if counts.min() < rate*.002:
@@ -47,11 +48,15 @@ def fit(folder):
     levels = np.array([row[4] for row in metadata])
     if np.ptp(levels) > .05*np.mean(levels):
         raise ValueError("Reference gain changed across takes")
-    training, check = pairs
+    # Rails stay fixed in interface units even if oscillator amplitude moves.
+    # Only training recordings may determine the common reference.
+    reference = float(np.median([meta[4] for meta, _, _ in pairs[0]]))
+    training, check = [[(meta, x*(meta[4]/reference), y*(meta[4]/reference))
+                        for meta, x, y in series] for series in pairs]
     # Use uniformly populated triangle bins for a small, robust fit.
     bins = []
     for meta, x, y in training:
-        ix = np.clip(((x+1)*64).astype(int),0,127)
+        ix = np.clip(np.floor((x*(reference/meta[4])+1)*64).astype(int),0,127)
         centers = np.array([(np.median(x[ix==i]), np.median(y[ix==i]))
                             for i in np.unique(ix)])
         bins.append(centers.T)
@@ -78,7 +83,7 @@ def fit(folder):
         raise ValueError("Non-increasing mixer gain across clock positions")
     report = {"units":"relative to direct oscillator peak", "fit_condition":float(condition),
               "sample_rate":metadata[0][2],
-              "direct_peak":float(np.median([row[0][4] for row in training])),
+              "direct_peak":reference,
               "negative_limit":-values[5], "positive_limit":values[6],
               "knee_fraction":values[7], "settings":{}}
     for i, (meta, x, y) in enumerate(check):
