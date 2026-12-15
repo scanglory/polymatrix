@@ -280,6 +280,28 @@ struct CVPanel final : Component {
   std::vector<std::unique_ptr<State::SliderAttachment>> sliders;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
   std::vector<std::unique_ptr<SourceMenu>> sources;
+  String rowHelp(int row) const {
+    const int i = row < 3 ? 2 + 4 * row : 4 * (row - 2);
+    const auto* boxes = row < 3 ? menus.data() : signal.data();
+    const auto target = boxes[i + 2].getText();
+    const auto gain = boxes[i + 1].getText();
+    const auto out = audio[row].getText();
+    String text = boxes[i].getText();
+    if (gain.isNotEmpty() && gain != "Off") text += " × " + gain;
+    text += " → " + target;
+    if (target.startsWith("Cutoff")) text += ". Sweep filter brightness.";
+    else if (target.startsWith("VCA")) text += ". Change loudness for swells or rhythmic gating.";
+    else if (target.startsWith("Pitch")) text += ". Bend oscillator pitch for vibrato or FM.";
+    else if (target.startsWith("Time")) text += ". Move delay time for pitch bends in the repeats.";
+    else if (target.startsWith("Feedback")) text += ". Change how long echoes repeat.";
+    else if (target == "Env amount") text += ". Change the depth of the filter sweep.";
+    else if (target == "Delay mix") text += ". Bring echoes forward or fade them away.";
+    else if (target == "Arp speed") text += ". Change the pace of the pattern.";
+    else if (target.endsWith("rate")) text += ". Speed up or slow down modulation.";
+    else text += ". Choose a destination to send control voltage.";
+    if (out.isNotEmpty() && out != "Off") text += " Audio also feeds " + out + ".";
+    return text + " Negative amount inverts the signal.";
+  }
   CVPanel(State &s) {
     addAndMakeVisible(mult);
     mult.setClickingTogglesState(true);
@@ -340,6 +362,8 @@ struct CVPanel final : Component {
         auto &k = amount[more ? 2 + i / 4 : (i - 2) / 4];
         addAndMakeVisible(k);
         k.setTitle(name);
+        const int row = more ? 2 + i / 4 : (i - 2) / 4;
+        k.routeTip = [this, row] { return rowHelp(row); };
         k.setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
         k.setTextBoxStyle(Slider::TextBoxRight, false, 66, 23);
         k.setColour(Slider::rotarySliderFillColourId, gold);

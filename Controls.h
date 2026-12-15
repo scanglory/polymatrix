@@ -41,6 +41,8 @@ inline void modulePlate(Graphics &g, Rectangle<float> r, Colour finish) {
   g.drawRoundedRectangle(r.reduced(.65f), 4, 1.3f);
 }
 struct PanelDial final : Slider {
+  std::function<String()> routeTip;
+  String getTooltip() override { return routeTip ? routeTip() : Slider::getTooltip(); }
   bool lightPlate = false;
   int detents = 0;
   void onLightPlate(bool light) {

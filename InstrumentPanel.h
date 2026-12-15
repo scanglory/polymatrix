@@ -1,7 +1,8 @@
 #pragma once
 // Fixed physical coordinates in the 1400 x 690 reference layout.
 // All controls share the processor's existing parameters and patch history.
-struct InstrumentPanel final : Component {
+struct InstrumentPanel final : Component, public TooltipClient {
+  String getTooltip() override { return bay.routeHelp(hit(getMouseXYRelative().toFloat())); }
   Instrument &s;
   PatchPanel &bay;
   ArpPanel &arp;
@@ -113,6 +114,7 @@ struct InstrumentPanel final : Component {
   struct Port final : Button {
     InstrumentPanel &front;
     int id;
+    String getTooltip() override { return front.bay.jackHelp(id < 6 ? id : id-6, id < 6, front.pending); }
     Port(InstrumentPanel &f,int i) : Button(i<6 ? f.bay.src[i] : f.bay.dst[i-6]),front(f),id(i) {
       setTitle((i<6 ? "Modulation source " : "Modulation destination ")+getName());
       onClick=[this] { front.patch(id); };
@@ -548,6 +550,7 @@ struct InstrumentPanel final : Component {
       last=bay.values;
       if (!depth.isMouseButtonDown()) depth.setValue(last[k]*100,dontSendNotification);
       depth.setColour(Slider::trackColourId,bay.colors[bay.source]);
+      depth.setTooltip(bay.routeHelp(k));
       disconnect.setEnabled(last[k]!=0);
       repaint(0,0,getWidth(),223);
     }

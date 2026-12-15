@@ -36,6 +36,18 @@ int main(int argc, char **argv) try {
     std::unique_ptr<AudioProcessor> native(createPluginFilter());
     std::unique_ptr<AudioProcessorEditor> editor(
         native->createEditorIfNeeded());
+    int helpCount = 0;
+    std::function<void(Component&)> visit = [&](Component& c) {
+      if (auto* dial = dynamic_cast<Slider*>(&c)) {
+        ++helpCount;
+        if (dial->getTooltip().isEmpty())
+          throw std::runtime_error("Missing help for " + dial->getTitle().toStdString());
+      }
+      for (auto* child : c.getChildren()) visit(*child);
+    };
+    visit(*editor);
+    check(helpCount >= 152, "incomplete slider help coverage");
+    std::cout << helpCount << " slider controls with help PASS" << std::endl;
     auto snapshotPanel = [&](String prefix) {
       for(auto* child:editor->getChildren())
         if(auto* b=dynamic_cast<TextButton*>(child); b && b->getButtonText()=="Panel") {

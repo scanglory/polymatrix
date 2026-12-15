@@ -355,9 +355,16 @@ Reproduce the 15 s listening example with the PluginCheck command below followed
 
 Open **Sound** in the VST3 for individual waveform, octave range, cents and mixer level on each oscillator. Global follows the main wave menu. The filter and amplitude envelopes each have four stages. Raise filter Amount from zero to hear the filter contour. Ember adds its own contour and oscillator offsets. Edits to these controls are host parameters.
 
-Open **Patch** in the VST3 or **Studio** in the standalone. Drag a top plug to a lower jack or click the two in turn. New routes start at 25%. Drag a cable vertically for depth, hold Shift for fine adjustment or type a percentage. Negative routes carry a minus mark. Zero disconnects. Undo and Redo cover up to 128 cable edits in this editor session. Preset changes clear standalone history. The six sources and twelve destinations provide 72 control routes. Ember's built-in modulation is separate. Only the VST3 has the Sound page.
+Open **Patch** in the VST3 or full standalone, or **Studio** in the legacy preview. Drag a top plug to a lower jack or click the two in turn. New routes start at 25%. Drag a cable vertically for depth, hold Shift for fine adjustment or type a percentage. Negative routes carry a minus mark. Zero disconnects. Undo and Redo cover up to 128 cable edits in this editor session. Preset changes clear standalone history. The six sources and twelve destinations provide 72 control routes. Ember's built-in modulation is separate. The VST3 and full standalone both include the Sound page.
 
 ## Play on Mac
+
+The full standalone instrument uses the same editor and processor as the VST3. It opens on Panel. Use the standalone Options menu to configure audio and MIDI.
+
+    cmake --build build --config Release --target BentriarchSynth_Standalone -j 6
+    open build/BentriarchSynth_artefacts/Release/Standalone/Bentriarch.app
+
+### Legacy eight-knob preview
 
     cmake --build build --config Release --target BentriarchApp -j 6
     open build/BentriarchApp_artefacts/Release/Bentriarch.app

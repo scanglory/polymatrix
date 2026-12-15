@@ -4,6 +4,7 @@
 #include "Tuning.h"
 #include <thread>
 #include "PatchPanel.h"
+#include "SoundHelp.h"
 using namespace juce;
 #include "FactorySounds.h"
 namespace {
@@ -1417,6 +1418,7 @@ struct Editor final : AudioProcessorEditor,
     plateSwitch.setToggleState(synth.colourPanels, dontSendNotification);
     plateSwitch.onClick = [this] { updatePlates(); };
     updatePlates();
+    SoundHelp::install(*this);
     panelButton.setToggleState(true, sendNotificationSync);
     startTimerHz(30);
   }

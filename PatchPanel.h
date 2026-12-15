@@ -3,7 +3,7 @@
 #include "Matrix.h"
 
 namespace {
-struct PatchPanel final : Component, private Timer {
+struct PatchPanel final : Component, public TooltipClient, private Timer {
   struct Edit {
     int id;
     float before, after;
@@ -130,10 +130,51 @@ struct PatchPanel final : Component, private Timer {
   }
   Slider amount;
   TextButton remove{"Disconnect"}, invert{"Invert"};
+  String routeHelp(int id) const {
+    if (!isPositiveAndBelow(id, 72)) return {};
+    const int from = id / 12, to = id % 12;
+    const char* motion[] = {
+      "Main rate sets the pulse speed.", "Aux rate sets an independent rhythm.",
+      "The filter envelope shapes each sweep.", "The volume envelope shapes the movement.",
+      "Raise the mod wheel to hear the change.", "Bend upward to hear the change. Bending down reverses it."};
+    const char* up[] = {
+      "raises this oscillator's pitch", "widens the pulse on Pulse waves", "adds mixer grit",
+      "raises cutoff for a brighter low-pass sound", "raises the first cutoff relative to the second",
+      "emphasizes the first filter peak", "emphasizes the second filter peak",
+      "brings out the echoes", "makes echoes last longer"};
+    const char* down[] = {
+      "lowers this oscillator's pitch", "narrows the pulse on Pulse waves", "cleans up the mixer",
+      "lowers cutoff for a darker low-pass sound", "lowers the first cutoff relative to the second",
+      "softens the first filter peak", "softens the second filter peak",
+      "fades the echoes", "shortens the echo tail"};
+    const int index = jmax(0, to - 3);
+    const float v = values[id];
+    const String header = src[from] + " → " + dst[to];
+    if (!v) return header + "\n" + motion[from] + " A rising signal " + up[index]
+        + " at positive depth and " + down[index] + " at negative depth.";
+    return header + "  " + (v > 0 ? "+" : "") + String(v * 100, 1) + "%\n"
+        + motion[from] + " A rising signal " + (v > 0 ? up[index] : down[index])
+        + ". Drag the cable vertically to adjust depth. Zero disconnects.";
+  }
+  String jackHelp(int index, bool output, int pendingSource = -1) const {
+    const int existing = cableAt(index, output);
+    if (!output && pendingSource >= 0) return routeHelp(pendingSource * 12 + index);
+    if (existing >= 0) return routeHelp(existing);
+    if (!output) return routeHelp(source * 12 + index);
+    const char* tips[] = {"Repeat a sweep or pulse at Main rate. Try Cutoff for a pulsing chord.",
+      "Add a second rhythm. Try a slow sweep of Spacing for stereo movement.",
+      "Shape a target with the filter attack, decay, sustain and release.",
+      "Make another control follow the volume envelope of each note.",
+      "Move a control by hand as you play. Try Delay mix for echoes on demand.",
+      "Move another control while bending pitch. Try Drive for grit on bends."};
+    return src[index] + " - " + tips[index] + " Select a destination to patch.";
+  }
+  String getTooltip() override { return routeHelp(hitCable(getMouseXYRelative().toFloat())); }
   struct Jack final : Button {
     PatchPanel &panel;
     int index;
     bool output;
+    String getTooltip() override { return panel.jackHelp(index, output) + " " + Button::getTooltip(); }
     Jack(PatchPanel &p, int i, bool out)
         : Button((out ? p.src[i] : p.dst[i])), panel(p), index(i), output(out) {
       setMouseClickGrabsKeyboardFocus(false);
@@ -442,6 +483,7 @@ struct PatchPanel final : Component, private Timer {
     if (!amount.isMouseButtonDown())
       amount.setValue(v * 100, dontSendNotification);
     amount.setColour(Slider::trackColourId, colors[source]);
+    amount.setTooltip(routeHelp(slot()));
     remove.setEnabled(v != 0);
     invert.setEnabled(v != 0);
     repaint();

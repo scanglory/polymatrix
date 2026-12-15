@@ -9,6 +9,8 @@ events = [(bytes([144, 57, 100]), .01)]
 
 def make(path):
     p = load_plugin(path)
+    # Match 0.32 so oscillator allocation cannot mask a cutoff routing fault.
+    p.voice_allocation = "Stack all"
     p.spacing = p.resonance = p.detune = p.delay = 0.
     p.cutoff = 420.
     p.attenuator_1_input = "DC"

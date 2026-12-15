@@ -7,7 +7,7 @@ folder="$stage/$name"
 mkdir "$folder"
 plugin="$folder/Bentriarch.vst3"
 source_plugin="${PLUGIN_BUILD:-build-universal}/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3"
-for source in artwork/Dial.png artwork/Socket.png artwork/Plugs.png artwork/Finish.png artwork/Lens0.png artwork/Lens1.png artwork/Lens2.png artwork/Lens3.png artwork/Wheel.png artwork/Ivory.png artwork/Ebony.png artwork/Fader.png Controls.h UtilityAudio.h WavePatch.h ClockOutput.h InstrumentPanel.h Modulation.h PatchPanel.h Arpeggiator.h ArpPanel.h Sequence.h MidiBridge.h MidiNoteOut.h TonePair.h RackPanel.h SoundStrip.h CVPanel.h FlowPanel.h DelayClock.h ControlVoltage.h OscillatorDrift.h MixerModel.h MixPanel.h Filter.h Engine.h Plugin.cpp FactorySounds.h StereoDelay.h BucketDelay.h; do
+for source in artwork/Dial.png artwork/Socket.png artwork/Plugs.png artwork/Finish.png SoundHelp.h artwork/Lens0.png artwork/Lens1.png artwork/Lens2.png artwork/Lens3.png artwork/Wheel.png artwork/Ivory.png artwork/Ebony.png artwork/Fader.png Controls.h UtilityAudio.h WavePatch.h ClockOutput.h InstrumentPanel.h Modulation.h PatchPanel.h Arpeggiator.h ArpPanel.h Sequence.h MidiBridge.h MidiNoteOut.h TonePair.h RackPanel.h SoundStrip.h CVPanel.h FlowPanel.h DelayClock.h ControlVoltage.h OscillatorDrift.h MixerModel.h MixPanel.h Filter.h Engine.h Plugin.cpp FactorySounds.h StereoDelay.h BucketDelay.h; do
   if [[ "$source" -nt "$source_plugin/Contents/MacOS/Bentriarch" ]]; then
     echo "Rebuild the plugin after changes to $source" >&2
     exit 1
@@ -102,6 +102,7 @@ build/PluginCheck_artefacts/Release/PluginCheck "$plugin" returns > "$stage/retu
 cp "$stage/returns.log" evidence/returns.txt
 cp build/Return-Beat.wav build/Return-Bell.wav build/Return-ABX.html "$folder/"
 python3 factory_pack.py "$folder"
+build/qa/venv/bin/python verify_factory_state.py "$folder" > "$stage/factory-state.log"
 build/qa/venv/bin/python test_anchor_host.py "$plugin" "$folder/Factory sounds" >> "$stage/anchor.log"
 .venv/bin/python anchor_compare.py >> "$stage/anchor.log"
 .venv/bin/python blind_test.py build/anchor/Wide.wav build/anchor/Anchor.wav build/Anchor-ABX.html >> "$stage/anchor.log"

@@ -2,6 +2,20 @@ Bentriarch 0.77.0 | Apple Silicon Mac | Pre-beta development test
 
 Open First session/Start here.txt for a short test with one preset, a MIDI phrase and a reference WAV. Installation steps are below under the FL Studio instructions.
 
+Hearing the controls
+Hover over a knob for a moment to see what changes in the sound. On Panel
+or Patch, hover over a cable to see both ends, the depth and what happens
+as the source rises. Drag vertically to change depth. Negative flips the
+movement. Zero disconnects the cable. On CV, hover over the amount knob
+to see what the current row controls.
+
+Try a pulsing chord
+Select Initial saw and Four notes. Set cutoff near 500 Hz. Connect Main
+LFO to Cutoff and raise cable depth to about +60%. Set Main rate to 5 Hz.
+Hold C, E-flat and G together. Listen for five pulses a second. That is
+the speed of eighth notes at 150 BPM. A free LFO can start between beats.
+Lower Main rate to slow the pulse. Reduce cable depth to soften it.
+
 Front panel
 The upper row of stepped oscillator dials sets the octave range. The lower row chooses the waveform. Global follows the waveform at the top. Drag or use the arrow keys to move one step. Direction, Octaves, VCA mode and Voices have three direct positions each. Hover over a control for help.
 

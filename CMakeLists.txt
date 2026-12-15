@@ -18,7 +18,7 @@ juce_add_plugin(BentriarchSynth
     BUNDLE_ID "studio.bentriarch.instrument"
     PLUGIN_MANUFACTURER_CODE Bntr
     PLUGIN_CODE Bnth
-    FORMATS VST3
+    FORMATS VST3 Standalone
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT TRUE

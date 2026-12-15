@@ -294,6 +294,19 @@ void checkCableMove(bool frames) {
   checkInstrumentPanel();
   if(frames) renderFrontGesture();
   auto &bay = ui.bay;
+  for (int id=0; id<72; ++id) {
+    const auto empty = bay.routeHelp(id);
+    require(empty.contains(bay.src[id/12]) && empty.contains(bay.dst[id%12]));
+    bay.values[id] = .5f;
+    const auto positive = bay.routeHelp(id);
+    bay.values[id] = -.5f;
+    const auto negative = bay.routeHelp(id);
+    bay.values[id] = 0;
+    require(positive.contains("+50.0%") && negative.contains("-50.0%"));
+    require(positive.fromFirstOccurrenceOf("\n",false,false) !=
+            negative.fromFirstOccurrenceOf("\n",false,false));
+  }
+  std::cout << "72 patch routes with both polarities and unpatched previews PASS" << std::endl;
   bay.source = 2;
   bay.target = 5;
   bay.change(.38f);
