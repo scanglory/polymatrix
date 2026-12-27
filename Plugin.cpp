@@ -1228,8 +1228,8 @@ public:
         continue;
       render(std::clamp(event.samplePosition, 0, buffer.getNumSamples()));
       output.position = std::max(0, std::min(pos, buffer.getNumSamples() - 1));
-      if (type == 144 && event.data[2]) played.press(key & 127);
-      else if (type == 144 || type == 128) played.lift(key & 127);
+      if (type == 144 && event.data[2]) played.press(event.data[0] & 15, key & 127);
+      else if (type == 144 || type == 128) played.lift(event.data[0] & 15, key & 127);
       else if (type == 176 && (key == 120 || key == 123)) played.clear();
       bridge.handleIncomingMidiMessage(nullptr, event.getMessage());
       bridge.drain(e);

@@ -453,13 +453,28 @@ inline bool Panel::Print::colouredFor(const Component &c) {
 // reads. A strike is kept until it has been seen, however short the note.
 struct PlayedKeys {
   std::array<std::atomic<uint64_t>, 2> held{}, struck{};
+  // Overlapping notes each hold their key, as in MidiBridge. Audio thread only.
+  std::array<std::array<uint16_t, 128>, 16> depth{};
+  std::array<uint32_t, 128> holders{};
   static uint64_t bit(int n) { return uint64_t(1) << (n & 63); }
-  void press(int n) noexcept {
+  void press(int channel, int n) noexcept {
+    if (depth[size_t(channel)][size_t(n)] == UINT16_MAX) return;
+    ++depth[size_t(channel)][size_t(n)];
+    ++holders[size_t(n)];
     held[size_t(n >> 6)].fetch_or(bit(n));
     struck[size_t(n >> 6)].fetch_or(bit(n));
   }
-  void lift(int n) noexcept { held[size_t(n >> 6)].fetch_and(~bit(n)); }
-  void clear() noexcept { for (auto &w : held) w.store(0); }
+  void lift(int channel, int n) noexcept {
+    auto &d = depth[size_t(channel)][size_t(n)];
+    if (!d) return;
+    --d;
+    if (--holders[size_t(n)] == 0) held[size_t(n >> 6)].fetch_and(~bit(n));
+  }
+  void clear() noexcept {
+    depth = {};
+    holders = {};
+    for (auto &w : held) w.store(0);
+  }
   std::bitset<128> look() noexcept {
     std::bitset<128> all;
     for (size_t i = 2; i-- > 0;) all = (all << 64) | std::bitset<128>(held[i].load() | struck[i].exchange(0));

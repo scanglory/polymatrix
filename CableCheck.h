@@ -202,6 +202,15 @@ void checkLaptopKeys() {
     require(look(note) != up);
     send({MidiMessage::noteOff(3, note)});
     require(look(note) == up);
+    // Overlapping notes keep the key down until the last one ends.
+    for (int second : {1, 2}) {
+      send({MidiMessage::noteOn(1, note, .7f), MidiMessage::noteOn(second, note, .7f)});
+      send({MidiMessage::noteOff(second, note)});
+      send({MidiMessage::noteOff(5, note)});
+      require(look(note) != up);
+      send({MidiMessage::noteOff(1, note)});
+      require(look(note) == up);
+    }
     send({MidiMessage::noteOn(1, note, .7f), MidiMessage::noteOff(1, note)});
     require(look(note) != up);
     send({MidiMessage::noteOn(1, note, .7f)});
