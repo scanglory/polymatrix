@@ -7,3 +7,12 @@ evidence/*.wav
 evidence/listening.csv
 __pycache__/
 *.blend1
+
+# Local test logs and private distribution files
+/evidence/*.log
+*.pkg
+*.pkg.sha256
+*.dmg
+*.release
+*.vst3/
+*.app/
