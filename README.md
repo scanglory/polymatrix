@@ -62,6 +62,7 @@ In **CV**, use **Patch sources** in the input and gain menus to feed Clock Out o
 
 The window is one instrument: ten modules, 74 patch sockets and a 49-key keyboard, drawn at any size from 1000 to 3200 pixels wide.
 
+- **Keyboard.** Notes from the host press the drawn keys. In a host the laptop's keys go to the host, so its transport, shortcuts and letter-played notes keep working while this window is in front. The window takes only Cmd+Z and Shift+Cmd+Z when there is something to undo or redo, Delete when a cable is selected, Esc when a cable is held or selected, and typing in a value box. In the standalone app the letters A to K play notes.
 - **Cables.** Drag from one socket to another, or click each in turn. While you hold a cable, bright rings and yellow names mark the best places for it and pale ones also work. Drag a plug to move it, drop it in open space or double-click to unplug it, hold Alt while dragging to run a second cable from the same output. Cable colours show what travels along them: white for sound, blue for movement, red for pulses, yellow for notes.
 - **Try a patch** loads a ready-made patch. **Undo** takes back any change, one hand movement at a time. **Cables** makes them solid, see-through or hidden.
 - **Knobs.** Drag to turn, hold Shift for fine steps, double-click to reset, right-click to type a value.

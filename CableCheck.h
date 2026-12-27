@@ -142,6 +142,75 @@ void checkCableHands() {
   }
   std::cout << "74 sockets: drag, move, copy, replace, unplug, click, undo, mults and attenuator menus PASS" << std::endl;
 }
+void checkLaptopKeys() {
+  auto require = [](bool ok, int line = __builtin_LINE()) { FrontCheck::require(ok, line); };
+  struct Host {
+    FrontCheck t;
+    Component holder;
+    Host() {
+      holder.setSize(t.window->getWidth(), t.window->getHeight());
+      holder.addAndMakeVisible(*t.window);
+      holder.addToDesktop(0); // Never made visible.
+    }
+    ~Host() { holder.removeFromDesktop(); }
+    bool takes(const KeyPress &k) { return holder.getPeer()->handleKeyPress(k); }
+  };
+  const KeyPress undo('z', ModifierKeys::commandModifier, 0);
+  {
+    Host h;
+    auto &c = h.t.cables();
+    // Transport, shortcuts and letter-played notes stay with the host.
+    for (int code : {int('a'), int('k'), int('z'), KeyPress::spaceKey, KeyPress::tabKey, KeyPress::returnKey, KeyPress::escapeKey,
+                     KeyPress::backspaceKey, KeyPress::deleteKey, KeyPress::leftKey, KeyPress::upKey})
+      require(!h.takes(KeyPress(code)));
+    require(!h.takes(undo) && !h.takes(KeyPress('s', ModifierKeys::commandModifier, 0)));
+    // Delete takes out a chosen cable, and undo brings it back.
+    h.t.drag("LFO triangle out", "Filter cutoff 1 in");
+    h.t.front().commit();
+    c.selected = 0;
+    require(h.takes(KeyPress(KeyPress::deleteKey)) && c.count() == 0);
+    h.t.front().commit();
+    require(h.takes(undo) && c.count() == 1);
+    require(!h.takes(KeyPress(KeyPress::deleteKey)));
+  }
+  AudioProcessor::setTypeOfNextNewPlugin(AudioProcessor::wrapperType_Standalone);
+  auto alone = std::make_unique<Host>();
+  AudioProcessor::setTypeOfNextNewPlugin(AudioProcessor::wrapperType_Undefined);
+  require(alone->takes(KeyPress('a')) && !alone->takes(KeyPress(KeyPress::spaceKey)));
+  // Notes from the host press the drawn keys, even ones shorter than a frame.
+  FrontCheck t;
+  auto &keys = t.window->keys;
+  auto send = [&](std::initializer_list<MidiMessage> list) {
+    t.audio.clear();
+    t.midi.clear();
+    for (auto &m : list) t.midi.addEvent(m, 0);
+    t.synth.processBlock(t.audio, t.midi);
+    t.window->timerCallback();
+  };
+  auto look = [&](int note) {
+    const auto image = keys.createComponentSnapshot(keys.getRectangleForKey(note).toNearestInt());
+    MemoryOutputStream out;
+    PNGImageFormat().writeImageToStream(image, out);
+    return out.getMemoryBlock();
+  };
+  for (int note : {60, 61}) {
+    send({});
+    const auto up = look(note);
+    send({MidiMessage::noteOn(3, note, .7f)});
+    require(look(note) != up);
+    send({});
+    require(look(note) != up);
+    send({MidiMessage::noteOff(3, note)});
+    require(look(note) == up);
+    send({MidiMessage::noteOn(1, note, .7f), MidiMessage::noteOff(1, note)});
+    require(look(note) != up);
+    send({MidiMessage::noteOn(1, note, .7f)});
+    send({MidiMessage::allNotesOff(1)});
+    send({});
+    require(look(note) == up);
+  }
+  std::cout << "Laptop keys stay with the host, host notes press the drawn keys PASS" << std::endl;
+}
 // Each input must change the sound when a suitable cable reaches it.
 void checkCableSound() {
   auto render = [](const std::vector<std::pair<const char *, const char *>> &wires, const InstrumentPanel::Idea *idea, float seconds) {
@@ -349,6 +418,7 @@ void checkCableMove(bool frames) {
   ui.studio.setToggleState(true, sendNotificationSync);
   checkInstrumentPanel();
   checkCableHands();
+  checkLaptopKeys();
   auto &bay = ui.bay;
   for (int id=0; id<72; ++id) {
     const auto empty = bay.routeHelp(id);

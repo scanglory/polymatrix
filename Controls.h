@@ -449,6 +449,23 @@ inline bool Panel::Print::colouredFor(const Component &c) {
   auto *skin = dynamic_cast<Skin *>(&c.getLookAndFeel());
   return skin && !skin->graphite;
 }
+// Which keys the host is holding down. The audio thread writes, the window
+// reads. A strike is kept until it has been seen, however short the note.
+struct PlayedKeys {
+  std::array<std::atomic<uint64_t>, 2> held{}, struck{};
+  static uint64_t bit(int n) { return uint64_t(1) << (n & 63); }
+  void press(int n) noexcept {
+    held[size_t(n >> 6)].fetch_or(bit(n));
+    struck[size_t(n >> 6)].fetch_or(bit(n));
+  }
+  void lift(int n) noexcept { held[size_t(n >> 6)].fetch_and(~bit(n)); }
+  void clear() noexcept { for (auto &w : held) w.store(0); }
+  std::bitset<128> look() noexcept {
+    std::bitset<128> all;
+    for (size_t i = 2; i-- > 0;) all = (all << 64) | std::bitset<128>(held[i].load() | struck[i].exchange(0));
+    return all;
+  }
+};
 struct Keys final : MidiKeyboardComponent {
   const Image ebony=ImageCache::getFromMemory(InstrumentArt::BlackKey_png,InstrumentArt::BlackKey_pngSize);
   bool letters = false; // Print the computer keys that play each note.
@@ -467,7 +484,7 @@ struct Keys final : MidiKeyboardComponent {
     setColour(mouseOverKeyOverlayColourId, Colours::transparentBlack);
   }
   // A pressed black key moves its shadow, which reaches past the key.
-  std::bitset<128> held;
+  std::bitset<128> held, played;
   void timerCallback() override {
     std::bitset<128> now;
     for (int n = getRangeStart(); n <= getRangeEnd(); ++n) now[size_t(n)] = isNoteOn(n);
@@ -475,8 +492,16 @@ struct Keys final : MidiKeyboardComponent {
     held = now;
     MidiKeyboardComponent::timerCallback();
   }
+  // Notes that reach the instrument from the host move the keys too.
+  void follow(PlayedKeys &host) {
+    const auto now = host.look();
+    if (now != played) repaint();
+    played = now;
+  }
+  void letGo() { focusLost(focusChangedDirectly); }
   bool isNoteOn(int n) const { return notes.isNoteOnForChannels(getMidiChannelsToDisplay(), n); }
   void shift(int steps) {
+    letGo(); // A held letter would otherwise release a different note.
     octave = jlimit(-2, 2, octave + steps);
     setAvailableRange(36 + 12 * octave, 84 + 12 * octave);
     setLowestVisibleKey(36 + 12 * octave);
@@ -484,6 +509,7 @@ struct Keys final : MidiKeyboardComponent {
   }
   void drawWhiteNote(int n, Graphics &g, Rectangle<float> r, bool down,
                      bool over, Colour, Colour) override {
+    down |= played[size_t(n)];
     const float u = r.getWidth() / 112;
     g.setColour(Colour(0xff0d0d0e));
     g.fillRect(r);
@@ -516,6 +542,7 @@ struct Keys final : MidiKeyboardComponent {
   }
   void drawBlackNote(int n, Graphics &g, Rectangle<float> r, bool down,
                      bool over, Colour) override {
+    down |= played[size_t(n)];
     const float u = r.getWidth() / 60;
     // The render includes its own shadow around the key.
     auto sheet = Rectangle<float>(110 * u, r.getHeight() * 440 / 384).withCentre(r.getCentre());

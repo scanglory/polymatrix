@@ -1096,7 +1096,14 @@ struct InstrumentPanel final : Component, private AsyncUpdater, private AudioPro
     typing->setBounds(Rectangle<int>(240, 64).withCentre(c.getBounds().getCentre().translated(0, -84)).constrainedWithin(getLocalBounds()));
     typing->selectAll();
     typing->grabKeyboardFocus();
-    auto close = [this] { MessageManager::callAsync([safe = SafePointer<InstrumentPanel>(this)] { if (safe) safe->typing.reset(); }); };
+    auto close = [this] {
+      MessageManager::callAsync([safe = SafePointer<InstrumentPanel>(this)] {
+        if (!safe || !safe->typing) return;
+        // Otherwise JUCE hands the focus to some other knob.
+        if (safe->typing->hasKeyboardFocus(true)) unfocusAllComponents();
+        safe->typing.reset();
+      });
+    };
     typing->onReturnKey = [this, close, safe = SafePointer<Panel::Control>(&c)] {
       if (safe) type(*safe, typing->getText());
       close();
@@ -1157,10 +1164,11 @@ struct InstrumentPanel final : Component, private AsyncUpdater, private AudioPro
     future.clear();
     if (historyChanged) historyChanged();
   }
-  void replay(bool forward) {
+  // False when there is nothing to undo or redo.
+  bool replay(bool forward) {
     commit();
     auto &from = forward ? future : past;
-    if (from.empty()) return;
+    if (from.empty()) return false;
     auto step = std::move(from.back());
     from.pop_back();
     replaying = true;
@@ -1175,6 +1183,7 @@ struct InstrumentPanel final : Component, private AsyncUpdater, private AudioPro
     (forward ? past : future).push_back(std::move(step));
     refresh();
     if (historyChanged) historyChanged();
+    return true;
   }
   void forget() {
     cancelPendingUpdate();

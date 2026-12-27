@@ -455,6 +455,7 @@ public:
   std::atomic<float> *wide = nullptr;
   std::atomic<float> *pattern = nullptr;
   std::atomic<int> arpNote{-1};
+  PlayedKeys played;
   bool clockPatched() {
     return signals[1]->load() > 0 || clockRows[1]->load() > 0 ||
            state.getRawParameterValue("midiClockIn")->load() > 0;
@@ -644,6 +645,7 @@ public:
     listening = int(inputChannel->load());
     bridge.sink = nullptr;
     bridge.release(*engine);
+    played.clear();
     lastSelection = int(pattern->load());
     seenState = stateGeneration.load();
     waitingProgram = -1;
@@ -656,6 +658,7 @@ public:
   }
   void releaseResources() override {
     syncPorts.release();
+    played.clear();
     engine.reset();
     rack.reset();
   }
@@ -1078,6 +1081,7 @@ public:
       tunings.msb.fill(127);
       tunings.lsb.fill(127);
       bridge.releaseKeys(e);
+      played.clear();
       e.bendCents = e.mod.wheel = 0;
       listening = channel;
     }
@@ -1224,6 +1228,9 @@ public:
         continue;
       render(std::clamp(event.samplePosition, 0, buffer.getNumSamples()));
       output.position = std::max(0, std::min(pos, buffer.getNumSamples() - 1));
+      if (type == 144 && event.data[2]) played.press(key & 127);
+      else if (type == 144 || type == 128) played.lift(key & 127);
+      else if (type == 176 && (key == 120 || key == 123)) played.clear();
       bridge.handleIncomingMidiMessage(nullptr, event.getMessage());
       bridge.drain(e);
     }
@@ -1497,7 +1504,11 @@ struct Editor final : AudioProcessorEditor,
     updatePlates();
     SoundHelp::install(drawer);
     front.refresh();
-    setWantsKeyboardFocus(true);
+    setWantsKeyboardFocus(standalone);
+    keys.setWantsKeyboardFocus(standalone);
+    if (!standalone) keys.clearKeyMappings();
+    addMouseListener(&laptop, true);
+    synth.played.look(); // Forget strikes from before the window opened.
     setResizable(true, true);
     getConstrainer()->setFixedAspectRatio(double(baseWidth) / baseHeight);
     getConstrainer()->setSizeLimits(1000, 482, 3200, 1542);
@@ -1512,6 +1523,8 @@ struct Editor final : AudioProcessorEditor,
   }
   ~Editor() override {
     stopTimer();
+    laptop.attach(nullptr);
+    removeMouseListener(&laptop);
     state.allNotesOff(1);
     state.removeListener(this);
     setLookAndFeel(nullptr);
@@ -1568,7 +1581,9 @@ struct Editor final : AudioProcessorEditor,
     if (auto *k = dynamic_cast<Panel::Lamp *>(c)) return {k->getTitle(), k->hint()};
     if (auto *k = dynamic_cast<Panel::SyncLamp *>(c)) return {"SYNC " + k->getButtonText(), k->hint()};
     if (c == &front.cables) return front.cables.hint();
-    if (c == &keys) return {"Keyboard", "Click to play. The letters A to K on your computer keyboard play it too."};
+    if (c == &keys)
+      return {"Keyboard", standalone ? "Click to play. The letters A to K on your computer keyboard play it too."
+                                     : "Click to play. Notes from your track press the keys down too."};
     for (auto *p = c; p && p != this; p = p->getParentComponent())
       if (auto *tip = dynamic_cast<TooltipClient *>(p); tip && tip->getTooltip().isNotEmpty()) {
         auto *b = dynamic_cast<Button *>(p);
@@ -1585,13 +1600,52 @@ struct Editor final : AudioProcessorEditor,
     return n;
   }
   int shownUnseen = -1;
-  bool keyPressed(const KeyPress &k) override {
+  // Inside a host the laptop's keys belong to the host: its transport, its
+  // shortcuts and its own way of playing notes with letters. The instrument
+  // takes only the keys it acts on. On its own, letters play the keyboard.
+  const bool standalone = synth.wrapperType == AudioProcessor::wrapperType_Standalone;
+  bool shortcut(const KeyPress &k) {
     if (front.cables.key(k)) return true;
-    if (k == KeyPress('z', ModifierKeys::commandModifier, 0)) { front.replay(false); return true; }
-    if (k == KeyPress('z', ModifierKeys::commandModifier | ModifierKeys::shiftModifier, 0)) { front.replay(true); return true; }
-    return false;
+    if (k == KeyPress('z', ModifierKeys::commandModifier, 0)) return front.replay(false);
+    if (k == KeyPress('z', ModifierKeys::commandModifier | ModifierKeys::shiftModifier, 0)) return front.replay(true);
+    return standalone && keys.keyPressed(k);
   }
+  // Listens on the outermost component, so nothing in here needs the focus,
+  // which would claim Tab, Return and the arrows.
+  struct Laptop final : KeyListener, MouseListener {
+    Editor &editor;
+    SafePointer<Component> top;
+    explicit Laptop(Editor &e) : editor(e) {}
+    using KeyListener::keyPressed;
+    using KeyListener::keyStateChanged;
+    void attach(Component *c) {
+      if (c == top) return;
+      if (top) top->removeKeyListener(this);
+      top = c;
+      if (top) top->addKeyListener(this);
+    }
+    bool keyPressed(const KeyPress &k, Component *) override { return editor.shortcut(k); }
+    bool keyStateChanged(bool down, Component *) override { return editor.standalone && editor.keys.keyStateChanged(down); }
+    // A click outside a text box finishes the typing.
+    void mouseDown(const MouseEvent &e) override {
+      auto *text = dynamic_cast<TextEditor *>(getCurrentlyFocusedComponent());
+      if (text && editor.isParentOf(text) && e.eventComponent != text && !text->isParentOf(e.eventComponent))
+        unfocusAllComponents();
+    }
+  } laptop{*this};
+  // JUCE focuses some control whenever the window is opened or clicked. In a
+  // host only a text box, or a control reached with Tab from one, may keep it.
+  void focusOfChildComponentChanged(FocusChangeType cause) override {
+    if (standalone || cause == focusChangedByTabKey || !hasKeyboardFocus(true)) return;
+    MessageManager::callAsync([safe = SafePointer<Editor>(this)] {
+      if (safe && safe->hasKeyboardFocus(true) && !dynamic_cast<TextEditor *>(getCurrentlyFocusedComponent())) unfocusAllComponents();
+    });
+  }
+  void parentHierarchyChanged() override { laptop.attach(getTopLevelComponent()); }
   void timerCallback() override {
+    keys.follow(synth.played);
+    // Another app gets the key-up when the user leaves with a letter held.
+    if (standalone && !Process::isForegroundProcess()) keys.letGo();
     strip.refresh();
     front.refresh(); // Tells the arp page whether an outside clock is in charge.
     arpPanel.update(synth.arpNote.load(), synth.arpHz.load());
