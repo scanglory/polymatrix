@@ -60,24 +60,22 @@ struct RackPanel final : Component {
     power.setBounds(9, 3, 106, 30);
     anchor.setBounds(806, 3, 121, 29);
     for (int i = 0; i < 16; i++)
-      knobs[i].setBounds(6 + (i % 8) * 116, 57 + (i / 8) * 124, 116, 99);
+      knobs[i].setBounds((i < 8 ? 1 + (i / 4) * 10 : i < 11 ? 1 : i < 14 ? 6 : 11) + (i % 8) * 116, 69 + (i / 8) * 126, 116, 88);
   }
   void paint(Graphics &g) override {
-    faceplate(g, {0, 0, 940, 286});
-    g.setFont(FontOptions(14, Font::bold));
-    g.setColour(gold);
-    g.drawText("PERFORMANCE", 122, 3, 208, 30, Justification::centred);
-    g.setColour(mint);
-    g.drawText("BASS ANCHOR", 674, 3, 124, 30, Justification::centred);
-    g.setColour(base);
-    g.fillRect(469, 9, 2, 145);
-    g.fillRect(353, 165, 2, 112);
-    for (int i = 0; i < 16; i++) {
-      auto &k = knobs[i];
-      g.setColour(i < 4 ? gold : ink);
-      g.drawText(fxDials[i].label, k.getX(), k.getY() - 23, 116, 22,
-                 Justification::centred);
-    }
+    Panel::Print p{*this, g};
+    p.plate({0, 0, 940, 36});
+    // One plate per effect: four macros, then tone, movement and output.
+    p.plate({0, 42, 466, 118}, Panel::yellow);
+    p.plate({474, 42, 466, 118});
+    p.plate({0, 168, 350, 118}, Panel::blue);
+    p.plate({358, 168, 340, 118}, Panel::purple);
+    p.plate({706, 168, 234, 118});
+    p.knobs(*this);
+    p.text("PERFORMANCE", 122, 7, 190, 24);
+    p.text("BASS ANCHOR", 684, 7, 118, 24);
+    for (int i = 0; i < 16; i++)
+      p.text(fxDials[i].label, knobs[i].getX(), knobs[i].getY() - 23, 116, 23);
   }
 };
 const char *const jackNames[] = {"Noise input",  "VCF 1 input", "VCF 2 input",
@@ -182,45 +180,35 @@ struct JackPanel final : Component {
     notes.setBounds(522, 246, 115, 30);
     steps.setBounds(643, 246, 147, 30);
     wheels.setBounds(793, 246, 140, 30);
-    pulses.setBounds(20, 116, 195, 30);
+    pulses.setBounds(20, 118, 195, 29);
     always.setBounds(20, 147, 195, 29);
     locked.setBounds(20, 176, 195, 29);
     clockIn.setBounds(12, 208, 211, 30);
     clockOut.setBounds(12, 245, 211, 30);
     for (int i = 0; i < 7; i++)
       menus[i].setBounds(20 + ((i + 1) / 2) * 235,
-                         (i ? 57 : 52) + (i && !(i % 2) ? 79 : 0), 195, i ? 31 : 30);
+                         (i ? 57 : 46) + (i && !(i % 2) ? 79 : 0), 195, i ? 31 : 29);
   }
   void paint(Graphics &g) override {
+    Panel::Print p{*this, g};
     const char *titles[] = {"MIXER", "FILTERS", "AMPLIFIERS", "STEREO DELAY"};
     const char *normals[] = {"Noise level",   "Mixer",         "Mixer or VCF 1",
                              "Filter path L", "Filter path R", "VCA 1",
                              "VCA 2"};
-    for (int j = 0; j < 4; j++) {
-      faceplate(g, {j * 235.f + 2, 0, 231, j ? 197.f : 286.f});
-      g.setColour(j == 0 ? gold : j == 1 ? mint : j == 2 ? coral : violet);
-      g.setFont(FontOptions(15, Font::bold));
-      g.drawText(titles[j], j * 235, j ? 5 : 2, 235, 25, Justification::centred);
-    }
+    const Colour tints[]{Panel::black, Panel::green, Panel::black, Panel::purple};
+    for (int j = 0; j < 4; j++)
+      p.plate({j * 235.f + (j ? 2.f : 0.f), 0, j == 3 ? 233.f : j ? 227.f : 229.f, j ? 195.f : 286.f}, tints[j]);
+    p.plate({237, 203, 703, 83});
+    for (int j = 0; j < 4; j++)
+      p.title(titles[j], j * 235, j ? 5 : 1, 235, 26);
     for (int i = 0; i < 7; i++) {
       auto &m = menus[i];
-      g.setColour(ink);
-      g.setFont(FontOptions(15, Font::bold));
-      g.drawText(jackNames[i], m.getX(), m.getY() - (i ? 25 : 26), 195, 23,
-                 Justification::centred);
-      g.setColour(ink.withAlpha(.78f));
-      g.setFont(FontOptions(14));
-      g.drawText(String("Normal: ") + normals[i], m.getX(), m.getBottom() + (i ? 1 : 0),
-                 195, 20, Justification::centred);
+      p.text(jackNames[i], m.getX(), m.getY() - (i ? 24 : 21), 195, i ? 23 : 21);
+      p.note(String("Normally: ") + normals[i], m.getX(), m.getBottom() + (i ? 1 : 0), 195, i ? 19 : 17);
     }
-    g.setColour(gold);
-    g.setFont(FontOptions(14, Font::bold));
-    faceplate(g, {237, 201, 701, 85});
-    g.setColour(gold);
-    g.setFont(FontOptions(14, Font::bold));
-    g.drawText("PANEL CC", 242, 209, 89, 30,
-               Justification::centred);
-    g.drawText("MIDI OUT", 245, 246, 102, 30, Justification::centred);
-    g.drawText("CLOCK OUT", 0, 99, 235, 17, Justification::centred);
+    p.text("PANEL CC", 242, 212, 89, 26);
+    p.text("MIDI OUT", 245, 249, 102, 26);
+    p.rule(12, 95.5f, 217, 95.5f);
+    p.text("CLOCK OUT", 0, 97, 235, 21);
   }
 };

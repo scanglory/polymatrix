@@ -7,7 +7,7 @@ folder="$stage/$name"
 mkdir "$folder"
 plugin="$folder/Bentriarch.vst3"
 source_plugin="${PLUGIN_BUILD:-build-universal}/BentriarchSynth_artefacts/Release/VST3/Bentriarch.vst3"
-for source in artwork/Dial.png artwork/Socket.png artwork/Plugs.png artwork/Finish.png SoundHelp.h artwork/Lens0.png artwork/Lens1.png artwork/Lens2.png artwork/Lens3.png artwork/Wheel.png artwork/Ivory.png artwork/Ebony.png artwork/Fader.png Controls.h UtilityAudio.h WavePatch.h ClockOutput.h InstrumentPanel.h Modulation.h PatchPanel.h Arpeggiator.h ArpPanel.h Sequence.h MidiBridge.h MidiNoteOut.h TonePair.h RackPanel.h SoundStrip.h CVPanel.h FlowPanel.h DelayClock.h ControlVoltage.h OscillatorDrift.h MixerModel.h MixPanel.h Filter.h Engine.h Plugin.cpp FactorySounds.h StereoDelay.h BucketDelay.h; do
+for source in artwork/*.png artwork/*.ttf SoundHelp.h Controls.h UtilityAudio.h WavePatch.h ClockOutput.h InstrumentPanel.h Modulation.h PatchPanel.h Arpeggiator.h ArpPanel.h Sequence.h MidiBridge.h MidiNoteOut.h TonePair.h RackPanel.h SoundStrip.h CVPanel.h FlowPanel.h DelayClock.h ControlVoltage.h OscillatorDrift.h MixerModel.h MixPanel.h Filter.h Engine.h Plugin.cpp FactorySounds.h StereoDelay.h BucketDelay.h PanelParts.h PanelCables.h Sockets.h SoundPanel.h AudioPanel.h ModPanel.h; do
   if [[ "$source" -nt "$source_plugin/Contents/MacOS/Bentriarch" ]]; then
     echo "Rebuild the plugin after changes to $source" >&2
     exit 1

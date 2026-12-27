@@ -438,17 +438,12 @@ struct CVPanel final : Component {
     }
   }
   void paint(Graphics &g) override {
-
-    auto label = [&](String t, int x, int y, int w, Colour c) {
-      g.setColour(c);
-      g.setFont(FontOptions(14, Font::bold));
-      g.drawText(t, x, y, w, 24, Justification::centred);
-    };
+    Panel::Print p{*this, g};
     if (mult.getToggleState()) {
       for (int group = 0; group < 2; ++group) {
         int top = 107 * group;
-        faceplate(g, {0, float(top), 940, 103});
-        label("MULT " + String(group + 1), 0, top + 57, 112, gold);
+        p.plate({0, float(top), 940, 103});
+        p.title("MULT " + String(group + 1), 0, top + 57, 112, 26);
         int inputs = 0, outputs = 0;
         for (int j = 0; j < 4; ++j) {
           auto &box = socket[group * 4 + j];
@@ -456,23 +451,24 @@ struct CVPanel final : Component {
           bool source = id > 0 && id <= 6;
           inputs += source;
           outputs += id > 6;
-          label(id <= 0 ? "SOCKET " + String(j + 1) : source ? "SOURCE" : "DESTINATION",
-                box.getX(), top + 20, box.getWidth(), source ? gold : id > 6 ? mint : ink);
+          if (source) p.boxed("Source", box.getX(), top + 21, box.getWidth(), 24);
+          else p.text(id <= 0 ? "Socket " + String(j + 1) : "Destination", box.getX(), top + 21, box.getWidth(), 24);
         }
-        label(!inputs ? "No source" : !outputs ? "No output" : "Linked",
-              0, top + 20, 112, inputs && outputs ? mint : ink);
+        p.note(!inputs ? "No source" : !outputs ? "No output" : "Linked", 0, top + 21, 112, 24, 15);
       }
-      label("Choose a source and up to three destinations. Multiple sources sum.", 0, 246, 600, ink);
+      p.plate({0, 214, 940, 72});
+      p.note("Choose a source and up to three destinations. Sources in one mult add together.", 14, 246, 580, 24, 16);
       return;
     }
-    faceplate(g, {0, 0, 217, 286});
-    faceplate(g, {225, 0, 715, 286});
+    p.plate({0, 0, 217, 286}, Panel::blue);
+    p.plate({225, 0, 715, 286});
+    p.knobs(*this);
     bool more = page.getToggleState();
     if (more) {
       for (int i = 0; i < 4; i++)
-        label(signalName(i), 0, 7 + i * 65, 217, mint);
+        p.text(signalName(i), 0, 8 + i * 65, 217, 24);
     } else {
-      label("ENVELOPE GATES", 0, 10, 217, mint);
+      p.title("ENVELOPE GATES", 0, 9, 217, 26);
       for(int i=0;i<2;++i) {
         int groups=0;
         for(int group=0;group<2;++group) {
@@ -484,29 +480,28 @@ struct CVPanel final : Component {
           }
           if (driven && linked) groups|=1<<group;
         }
-        label(cvName(i),0,49+91*i,217,ink);
+        p.text(cvName(i),0,54+91*i,217,24);
         String status=groups==3 ? "Mult 1 + 2 active" : groups==2 ? "Mult 2 active" :
                       groups==1 ? "Mult 1 active" : menus[i].getSelectedId()==3+i ?
                       (i ? "Amp loop" : "Filter loop") : "";
-        label(status,0,114+91*i,217,mint);
+        p.note(status,0,115+91*i,217,22,15);
       }
-      label("MIDI IN", 10, 246, 90, mint);
+      p.text("MIDI IN", 10, 247, 90, 24);
     }
-    label("INPUT", 257, 10, 137, gold);
-    label("GAIN CV", 400, 10, 137, gold);
-    label("AMOUNT", 540, 10, 122, gold);
-    label("CV OUT", 666, 10, 128, gold);
-    label("AUDIO OUT", 800, 10, 128, mint);
+    p.text("Input", 257, 11, 137, 24);
+    p.text("Gain CV", 400, 11, 137, 24);
+    p.text("Amount", 540, 11, 122, 24);
+    p.boxed("CV out", 666, 11, 128, 24);
+    p.boxed("Audio out", 800, 11, 128, 24);
     for (int i = 0; i < 3; i++)
-      label(String(i + 1), 227, 59 + 64 * i, 29, gold);
+      p.title(String(i + 1), 227, 58 + 64 * i, 29, 26);
     if (more) {
-      label("CV", 228, 246, 39, mint);
-      label("Clock", 412, 246, 63, mint);
+      p.text("CV", 230, 247, 36, 24);
+      p.text("Clock", 414, 247, 60, 24);
       return;
     }
     bool sum = !firstTapped() && !firstToOsc && audio[0].getSelectedId() == 1 && menus[4].getSelectedId() == 1 &&
                menus[0].getSelectedId() != 9 && menus[1].getSelectedId() != 9;
-    label(sum ? "Attenuator 1 feeds 2" : "Attenuator 1 independent", 234, 248,
-          252, mint);
+    p.note(sum ? "Attenuator 1 feeds 2" : "Attenuator 1 independent", 234, 248, 252, 22, 15);
   }
 };

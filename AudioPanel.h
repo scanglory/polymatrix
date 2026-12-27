@@ -110,7 +110,7 @@ struct AudioPanel final : Component {
     freeWaves.setBounds(16, 254, 256, 29);
     for (int i = 0; i < 4; i++) {
       int y = 25 + 57 * i;
-      choices[i * 3].setBounds(461, y + 11, 118, 35);
+      choices[i * 3].setBounds(468, y + 11, 111, 35);
       choices[i * 3 + 1].setBounds(44, y + 11, 120, 35);
       choices[i * 3 + 2].setBounds(586, y + 11, 120, 35);
       pwm[i].setBounds(247, y + 11, 124, 35);
@@ -122,30 +122,26 @@ struct AudioPanel final : Component {
     }
   }
   void paint(Graphics &g) override {
-    faceplate(g, {0, 0, 454, 286});
-    faceplate(g, {458, 0, 482, 286});
-    auto label = [&](String name, int x, int y, int w, Colour c) {
-      g.setFont(FontOptions(14, Font::bold));
-      g.setColour(c);
-      g.drawText(name, x, y, w, 20, Justification::centred);
-    };
-    label("Osc 1 + 2 / 3 + 4", 262, 259, 174, ink);
-    label("Utility sources follow the Amount and Gain CV on the CV page", 462,
-          259, 474, ink);
-    label("Osc", 2, 5, 40, ink);
-    label("FM source", 44, 5, 120, violet);
-    label("Linear FM", 165, 5, 78, violet);
-    label("PWM source", 247, 5, 124, violet);
-    label("Width", 372, 5, 78, violet);
-    label("Mixer input", 461, 5, 118, gold);
-    label("Gain source", 586, 5, 120, gold);
-    label("Depth", 712, 5, 108, gold);
-    label("Level", 822, 5, 108, gold);
+    Panel::Print p{*this, g};
+    p.plate({0, 0, 454, 286}, Panel::blue);
+    p.plate({462, 0, 478, 286});
+    p.knobs(*this);
+    p.note("Oscillators 1 + 2 / 3 + 4", 268, 259, 180, 20);
+    p.note("Utility sources follow Amount and Gain CV on the Control voltages page", 466,
+           259, 470, 20);
+    p.text("OSC", 2, 4, 40, 22);
+    p.text("FM source", 44, 4, 120, 22);
+    p.text("Linear FM", 165, 4, 78, 22);
+    p.text("PWM source", 247, 4, 124, 22);
+    p.text("Width", 372, 4, 78, 22);
+    p.text("Mixer input", 465, 4, 114, 22);
+    p.text("Gain source", 586, 4, 120, 22);
+    p.text("Depth", 712, 4, 108, 22);
+    p.text("Level", 822, 4, 108, 22);
     for (int i = 0; i < 4; i++) {
-      label(String(i + 1), 2, 42 + 57 * i, 40, ink);
-      g.setColour(base);
-      g.drawHorizontalLine(24 + 57 * i, 9, 448);
-      g.drawHorizontalLine(24 + 57 * i, 465, 928);
+      p.title(String(i + 1), 2, 40 + 57 * i, 40, 26);
+      p.rule(9, 25.5f + 57 * i, 446, 25.5f + 57 * i);
+      p.rule(471, 25.5f + 57 * i, 930, 25.5f + 57 * i);
     }
   }
 };

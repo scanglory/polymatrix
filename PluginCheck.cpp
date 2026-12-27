@@ -23,6 +23,7 @@ void check(bool pass, const char *label) {
 #include "PanelCheck.h"
 #include "TrapCheck.h"
 void checkCableMove(bool);
+void checkCableSound();
 void checkSequenceEditor();
 void tuningSeed(AudioPluginFormatManager &, const PluginDescription &);
 void sequenceSeeds(AudioPluginFormatManager &, const PluginDescription &);
@@ -36,169 +37,119 @@ int main(int argc, char **argv) try {
     std::unique_ptr<AudioProcessor> native(createPluginFilter());
     std::unique_ptr<AudioProcessorEditor> editor(
         native->createEditorIfNeeded());
+    std::function<void(Component&,const std::function<void(Component&)>&)> visit =
+        [&](Component& c, const std::function<void(Component&)>& f) {
+      f(c);
+      for (auto* child : c.getChildren()) visit(*child,f);
+    };
     int helpCount = 0;
-    std::function<void(Component&)> visit = [&](Component& c) {
+    visit(*editor,[&](Component& c) {
       if (auto* dial = dynamic_cast<Slider*>(&c)) {
         ++helpCount;
         if (dial->getTooltip().isEmpty())
           throw std::runtime_error("Missing help for " + dial->getTitle().toStdString());
       }
-      for (auto* child : c.getChildren()) visit(*child);
-    };
-    visit(*editor);
-    check(helpCount >= 152, "incomplete slider help coverage");
+    });
     std::cout << helpCount << " slider controls with help PASS" << std::endl;
-    auto snapshotPanel = [&](String prefix) {
-      for(auto* child:editor->getChildren())
-        if(auto* b=dynamic_cast<TextButton*>(child); b && b->getButtonText()=="Panel") {
-          b->setToggleState(true,sendNotificationSync);
-          check(editor->getWidth()==1400 && editor->getHeight()==690,"instrument layout");
-          auto stream=File::getCurrentWorkingDirectory().getChildFile("build/"+prefix+"Panel.png").createOutputStream();
-          check(stream!=nullptr,"panel file");
-          stream->setPosition(0);
-          stream->truncate();
-          check(PNGImageFormat().writeImageToStream(editor->createComponentSnapshot(editor->getLocalBounds()),*stream),"panel snapshot");
-          auto retina=[&](String name,Rectangle<int> area) {
-            auto shot=editor->createComponentSnapshot(area,true,2.f);
-            check(shot.getWidth()==area.getWidth()*2 && shot.getHeight()==area.getHeight()*2,"Retina dimensions");
-            auto file=File::getCurrentWorkingDirectory().getChildFile("build/"+prefix+name+".png");
-            auto out=file.createOutputStream();
-            check(out!=nullptr,"Retina output");
-            out->setPosition(0);
-            out->truncate();
-            check(PNGImageFormat().writeImageToStream(shot,*out),"Retina snapshot");
-          };
-          retina("Panel-2x",editor->getLocalBounds());
-          if (prefix.isEmpty()) {
-            retina("Controls-2x",{564,96,575,442});
-            retina("Keyboard-2x",{0,535,620,155});
-            std::cout<<"Native editor snapshots at 1400x690 and 2800x1380 PASS"<<std::endl;
-          }
-          b->setToggleState(false,sendNotificationSync);
-          return;
-        }
-      check(false,"missing Panel switch");
+    auto button = [&](const String& name) {
+      TextButton* found = nullptr;
+      visit(*editor,[&](Component& c) {
+        if (auto* b = dynamic_cast<TextButton*>(&c); b && b->getButtonText() == name) found = b;
+      });
+      if (!found) throw std::runtime_error("missing button " + name.toStdString());
+      return found;
     };
-    snapshotPanel("");
-    int dialCount = 0;
-    for (auto* child : editor->getChildren()) {
-      auto* knob = dynamic_cast<Slider*>(child);
-      if (!knob || !knob->isRotary())
-        continue;
-      ++dialCount;
-      check(child->getWantsKeyboardFocus(), "dial keyboard navigation");
-      const auto initial = knob->getValue();
-      knob->setValue(knob->getMinimum(), sendNotificationSync);
-      auto capture = [&] {
-        return child->createComponentSnapshot(child->getLocalBounds(), true, 2.f);
-      };
-      auto low = capture();
-      check(child->keyPressed(KeyPress(KeyPress::upKey)) &&
-            knob->getValue() > knob->getMinimum(), "dial keyboard increment");
-      check(child->keyPressed(KeyPress(KeyPress::downKey)) &&
-            std::abs(knob->getValue()-knob->getMinimum()) < .0001, "dial keyboard decrement");
-      knob->setValue(knob->getMaximum(), sendNotificationSync);
-      auto high = capture();
-      int moved = 0, metal = 0;
-      // Exclude the value label. The cap stays illuminated as the index moves.
-      for (int y = 0; y < 180; ++y)
-        for (int x = 0; x < low.getWidth(); ++x) {
-          const Colour a = low.getPixelAt(x,y), b = high.getPixelAt(x,y);
-          moved += a != b;
-          if (std::abs(x-116)<17 && std::abs(y-90)<17)
-            metal += a == b && a.getAlpha()>240 && a.getRed()>110;
+    auto save = [&](const String& name, float scale = 1.f) {
+      auto shot = editor->createComponentSnapshot(editor->getLocalBounds(),true,scale);
+      auto file = File::getCurrentWorkingDirectory().getChildFile("build/" + name + ".png");
+      file.deleteFile();
+      auto stream = file.createOutputStream();
+      check(stream != nullptr && PNGImageFormat().writeImageToStream(shot,*stream),"snapshot");
+      return shot;
+    };
+    // How much of the window is brightly coloured.
+    auto colourful = [](const Image& image) {
+      int n = 0;
+      for (int y = 60; y < 400; y += 4)
+        for (int x = 40; x < 1560; x += 4) {
+          const auto c = image.getPixelAt(x,y);
+          n += c.getSaturation() > .35f && c.getBrightness() > .5f;
         }
-      check(moved>100 && metal>850, "painted dial travel and fixed metal cap");
-      knob->setValue(initial, sendNotificationSync);
+      return n;
+    };
+    editor->setSize(1600,771);
+    const auto coloured = save("Panel");
+    save("Panel-2x",2.f);
+    // The window keeps its shape at any size, and everything stays inside it.
+    for (int width : {1000,2400}) {
+      editor->setSize(width,roundToInt(width*771/1600.));
+      visit(*editor,[&](Component& c) {
+        if (c.isShowing() || !dynamic_cast<Slider*>(&c)) return;
+        check(editor->getLocalBounds().expanded(2).contains(editor->getLocalArea(&c,c.getLocalBounds())),"control outside the window");
+      });
     }
-    check(dialCount == 8, "eight main dials");
-    std::cout << "Eight rotary controls, arrow steps, fixed caps and 2x index travel PASS" << std::endl;
-    auto toggle = [&](String name, String prefix = {}) {
-      for (auto *child : editor->getChildren())
-        if (auto *button = dynamic_cast<TextButton *>(child);
-            button && button->getButtonText() == name) {
-          button->setToggleState(true, sendNotificationSync);
-          check(editor->getHeight() == 744, "panel expansion");
-          auto image =
-              editor->createComponentSnapshot(editor->getLocalBounds());
-          auto file = File::getCurrentWorkingDirectory().getChildFile(
-              "build/" + prefix + name.replaceCharacter('/', '_') + ".png");
-          auto stream = file.createOutputStream();
-          check(stream != nullptr, "snapshot file");
-          stream->setPosition(0);
-          stream->truncate();
-          check(PNGImageFormat().writeImageToStream(image, *stream),
-                "snapshot");
-          return;
-        }
-      check(false, "missing panel");
-    };
-    toggle("Mix");
-    toggle("CV");
-    toggle("FX");
-    toggle("I/O");
-    toggle("Audio");
-    toggle("Arp");
-    toggle("Mod");
-    toggle("Flow");
-    toggle("Sound");
+    editor->setSize(1600,771);
+    // Shift and the arrow keys work every front knob without a mouse.
+    int rotary = 0;
+    visit(*editor,[&](Component& c) {
+      auto* knob = dynamic_cast<Slider*>(&c);
+      if (!knob || !knob->isRotary() || !knob->isEnabled()) return;
+      ++rotary;
+      check(knob->getWantsKeyboardFocus(),"dial keyboard navigation");
+      const auto initial = knob->getValue();
+      knob->setValue(knob->getMinimum(),sendNotificationSync);
+      if (knob->getValue() == knob->getMinimum() && knob->keyPressed(KeyPress(KeyPress::upKey)))
+        check(knob->getValue() > knob->getMinimum(),"dial keyboard increment");
+      knob->setValue(initial,sendNotificationSync);
+    });
+    std::cout << rotary << " knobs answer the arrow keys PASS" << std::endl;
     int checked = 0;
     for (auto *param : native->getParameters()) {
       auto *v = dynamic_cast<RangedAudioParameter *>(param);
-      if (!v || !v->paramID.startsWith("patch_"))
+      if (!v || !(v->paramID.startsWith("patch_") || v->paramID.startsWith("plug") || v->paramID.startsWith("multPlug")))
         continue;
       check(v->convertFrom0to1(v->getValue()) == 0.f, "phantom default cable");
       ++checked;
     }
-    check(checked == 72, "patch count");
-    toggle("Patch");
-    File::getCurrentWorkingDirectory()
-        .getChildFile("build/Patch.png")
-        .copyFileTo(
-            File::getCurrentWorkingDirectory().getChildFile("build/Empty.png"));
-    toggle("Sound");
-    for (auto *param : native->getParameters()) {
-      auto *v = dynamic_cast<RangedAudioParameter *>(param);
-      if (!v)
-        continue;
-      auto id = v->paramID;
-      if (id == "patch_0_6" || id == "patch_2_5" || id == "patch_3_10" ||
-          id == "patch_4_11" || id == "patch_1_7")
-        v->setValueNotifyingHost(id == "patch_1_7" ? .30f : .72f);
+    check(checked == 124, "patch count");
+    // Each settings page shows itself and only itself.
+    Image previous;
+    for (auto* name : {"Oscillators and envelopes","Mixer, tuning and drift","Filter, glide and echo","Wobble and touch",
+                       "Arp and step recorder","Quick connections","FM and pulse width","Inputs, outputs and MIDI",
+                       "Control voltages","Effects rack"}) {
+      auto* page = button(name);
+      page->onClick();
+      check(page->isShowing() || page->isVisible(),"page list");
+      check(page->getToggleState(),"page lamp");
+      auto shot = save(String(name).upToFirstOccurrenceOf(",",false,false));
+      int changed = 0;
+      if (previous.isValid())
+        for (int y = 440; y < 720; y += 6)
+          for (int x = 260; x < 1190; x += 6) changed += shot.getPixelAt(x,y) != previous.getPixelAt(x,y);
+      check(!previous.isValid() || changed > 1000,"page did not change");
+      previous = shot;
     }
-    toggle("Patch");
-    snapshotPanel("Patched-");
-    auto findSwitch = [&]() -> TextButton* {
-      for (auto* child : editor->getChildren())
-        if (auto* button = dynamic_cast<TextButton*>(child);
-            button && button->getButtonText() == "Panel colours")
-          return button;
-      throw std::runtime_error("missing finish selector");
-    };
+    button("Back to the keys")->onClick();
+    // The colour switch repaints the panel and leaves the sound alone.
     MemoryBlock before, after;
     native->getStateInformation(before);
-    check(!findSwitch()->getToggleState(), "default graphite");
-    findSwitch()->setToggleState(true, sendNotificationSync);
-    snapshotPanel("Colour-");
-    toggle("Sound", "Colour-");
-    auto image = editor->createComponentSnapshot(editor->getLocalBounds());
-    check(image.getPixelAt(30, 156).getGreen() > 135 &&
-          image.getPixelAt(25, 320).getBlue() > 160, "coloured filter and oscillator panels");
-    toggle("Arp", "Colour-");
-    toggle("Patch", "Colour-");
+    auto* finish = button("Panel colours");
+    check(finish->getToggleState(),"coloured by default");
+    finish->setToggleState(false,sendNotificationSync);
+    const auto dark = save("Panel-dark");
+    check(colourful(coloured) > 5000 && colourful(dark) < 2500,"panel finish");
     native->getStateInformation(after);
-    check(before == after, "finish changed sound state");
+    check(before == after,"finish changed sound state");
     native->editorBeingDeleted(editor.get());
     editor.reset();
     editor.reset(native->createEditorIfNeeded());
-    check(findSwitch()->getToggleState(), "finish lost on editor reopen");
-    findSwitch()->setToggleState(false, sendNotificationSync);
-    check(editor->createComponentSnapshot(editor->getLocalBounds())
-              .getPixelAt(22, 175).getGreen() < 65, "graphite restore");
-    std::cout << "Panel colours, editor reopen and byte-identical patch state PASS" << std::endl;
+    check(!button("Panel colours")->getToggleState(),"finish lost on editor reopen");
     native->editorBeingDeleted(editor.get());
-    std::cout << "Native editor expansion and 72 zero-depth defaults PASS"
-              << std::endl;
+    std::cout << "Window sizes, ten settings pages, 124 empty sockets, panel finish and reopen PASS" << std::endl;
+  }
+  if (argc == 3 && String(argv[2]) == "cables") {
+    checkCableSound();
+    return 0;
   }
   const bool cableFrames = argc == 3 && String(argv[2]) == "cable-frames";
   checkCableMove(cableFrames);

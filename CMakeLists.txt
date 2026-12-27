@@ -34,7 +34,9 @@ target_sources(PluginCheck PRIVATE PluginCheck.cpp Plugin.cpp)
 target_compile_definitions(PluginCheck PRIVATE JUCE_PLUGINHOST_VST3=1)
 
 juce_add_binary_data(BentriarchArt NAMESPACE InstrumentArt HEADER_NAME InstrumentArt.h
-    SOURCES artwork/Dial.png artwork/Socket.png artwork/Plugs.png artwork/Finish.png artwork/Lens0.png artwork/Lens1.png artwork/Lens2.png artwork/Lens3.png artwork/Wheel.png artwork/Ivory.png artwork/Ebony.png artwork/Fader.png)
+    SOURCES artwork/Knob.png artwork/KnobShadow.png artwork/Selector.png artwork/Jack.png artwork/Toggle.png artwork/Button.png
+    artwork/SliderCap.png artwork/Plug.png artwork/BlackKey.png artwork/PitchWheel.png artwork/Grain.png
+    artwork/Barlow.ttf artwork/BebasNeue.ttf artwork/Michroma.ttf)
 foreach(app IN ITEMS BentriarchSynth PluginCheck BentriarchApp)
     target_link_libraries(${app} PRIVATE BentriarchArt)
 endforeach()

@@ -26,12 +26,6 @@ At 3.75 seconds the same MIDI repeats with **Mix → Organic drift** enabled. Bo
 
 At 3.75 seconds the same notes repeat with the mults connected. In **CV → Mults**, send Route 1 to Filter trigger and Amp trigger to articulate both envelopes together. The second mult adds movement to the filter. [Routing and tests](docs/TESTING.md#shared-envelope-triggers)
 
-[Native panel at 2×](build/Panel-2x.png) · [Colour](build/Colour-Panel-2x.png) · [Printed scales study](build/Bentriarch-Scales.png) · [Blender material study](build/Bentriarch-Panel.png) · [Editable scene](build/Bentriarch-Panel.blend) · [Performance controls](evidence/lettering.txt)
-
-The panel uses DIN Condensed for headings and DIN Alternate for the printed legends when installed, with a system fallback. The key tops, wheels and sustain caps use Blender artwork. Pressed keys cast shorter shadows.
-
-The live controls use Blender renders for the turned caps, fluted grips, pilot lamps and powder coat. The angled study shows those materials at a larger scale. The playable panel keeps its front view and existing signal indicators.
-
 [Analog research](docs/ANALOG-RESEARCH.md) · [Ladder beat](build/Ladder-Beat.wav) · [Isolated chords](build/Ladder-Keys.wav) · [Blind test](build/Ladder-Keys-ABX.html)
 
 The offline test adds compression between filter stages at 3.75 seconds. The shipping filter remains unchanged. [Listening test method](docs/TESTING.md#filter-stage-listening-test)
@@ -54,10 +48,6 @@ The 128 BPM arpeggio stays fixed. At 3.75 seconds the echoes start crossing betw
 
 In **Stereo Delay**, press **Sync/Tap** to follow a clock. Turn **Time** for the right division and **Spacing** for the left. Hold **Sync/Tap** for 0.8 seconds, release and tap three steady beats for an independent tempo. Hold again to exit. **Ping Pong** sends feedback across the stereo field. [Panel](build/Delay-Panel.png) · [Timing checks](evidence/delay-panel.txt)
 
-[Watch the cable flex](build/Bentriarch-Flex.mp4) · [Front panel gesture](build/Bentriarch-Plugs.mp4) · [Editable Blender scene](build/Bentriarch-Plugs.blend) · [Artwork](artwork/Plugs.png) · [Checks](evidence/blender-plugs.txt)
-
-Drag a plug slowly away from its socket in **Panel** or **Patch**. The barrel tips forward and the gold pin emerges. The cable bends below the sleeve. Release over a compatible socket to move the connection. The sound stays on the original route until release.
-
 [Staircase trap comparison](build/Staircase-Beat.wav) · [Solo chords](build/Staircase-Keys.wav) · [Blind test](build/Staircase-Beat-ABX.html) · [MIDI and patches](build/Bentriarch-Staircase.zip)
 
 **Steps** in Modulation now follows the arpeggiator clock. Listen for the filter accents moving later between beats at 3.75 seconds. The chord timing stays fixed. [Checks](docs/TESTING.md#staircase-timing)
@@ -66,13 +56,20 @@ Drag a plug slowly away from its socket in **Panel** or **Patch**. The barrel ti
 
 In **CV**, use **Patch sources** in the input and gain menus to feed Clock Out or any utility output into another row. Ripple turns a held chord into a sixteenth-note pulse at 3.75 seconds. [Routing and listening checks](docs/TESTING.md#utility-links-and-ripple)
 
-[Graphite](build/Patched-Panel.png) · [Colour panels](build/Colour-Panel.png) · [Patch bay](build/Patch.png) · [Front panel gesture](build/Bentriarch-Front.mp4) · [Watch a cable move](build/Bentriarch-Repatch.mp4)
+## The panel
 
-**Panel** opens the ten-module instrument with 49 keys. Click a source and destination to patch them, then adjust the signed depth above Output. Click Panel again for the compact layout. The same parameters appear on the detail pages.
+[Panel](build/Panel-2x.png) · [All black](build/Panel-dark.png)
 
-In **Patch**, drag across the top row to change a source. Drag down to add another destination. To change the other end, drag a lower plug to a new destination. The old route stays active while you drag. Release to move its signed depth and let the cable settle. Undo moves it back. Select the source first when several cables share the same socket. To adjust depth, drag the middle of the lead.
+The window is one instrument: ten modules, 74 patch sockets and a 49-key keyboard, drawn at any size from 1000 to 3200 pixels wide.
 
-Click the three bars beside Bentriarch for colour-coded panels. The finish lasts for the lifetime of the instrument instance. The eight main dials accept arrow keys when focused. [Editor tests](docs/TESTING.md#panel-and-cable-tests) cover both finishes and signed plug moves.
+- **Keyboard.** Notes from the host press the drawn keys. In a host the laptop's keys go to the host, so its transport, shortcuts and letter-played notes keep working while this window is in front. The window takes only Cmd+Z and Shift+Cmd+Z when there is something to undo or redo, Delete when a cable is selected, Esc when a cable is held or selected, and typing in a value box. In the standalone app the letters A to K play notes.
+- **Cables.** Drag from one socket to another, or click each in turn. While you hold a cable, bright rings and yellow names mark the best places for it and pale ones also work. Drag a plug to move it, drop it in open space or double-click to unplug it, hold Alt while dragging to run a second cable from the same output. Cable colours show what travels along them: white for sound, blue for movement, red for pulses, yellow for notes.
+- **Try a patch** loads a ready-made patch. **Undo** takes back any change, one hand movement at a time. **Cables** makes them solid, see-through or hidden.
+- **Knobs.** Drag to turn, hold Shift for fine steps, double-click to reset, right-click to type a value.
+- The line at the bottom explains whatever is under the pointer.
+- **More settings** opens ten pages over the keys for everything the front has no knob for. Connections made on **Quick connections** add to the cables on the panel.
+
+The parts are Blender renders. `artwork/source/render.sh` makes the frames from `parts.py`, and `pack.py` joins them into the images the plug-in loads. Lettering is Bebas Neue, Barlow and Michroma, under the Open Font Licence.
 
 [0.60 filter switching](evidence/filter-switch.txt) extends the six-millisecond fade to the individual filter outputs, including cables to the VCAs and delay.
 

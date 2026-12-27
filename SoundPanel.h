@@ -34,7 +34,7 @@ struct SoundPanel final : Component {
       auto &button = syncButtons[i];
       addAndMakeVisible(button);
       button.setTitle(syncLabels[i]);
-      button.setButtonText(i ? String(i) + String::fromUTF8(" → ") +
+      button.setButtonText(i ? String(i) + " > " +
                                    String(i + 1)
                              : String("Enable"));
       button.setClickingTogglesState(true);
@@ -108,34 +108,27 @@ struct SoundPanel final : Component {
       knobs[8 + i].setBounds(464 + (i % 5) * 94, 46 + 139 * (i / 5), 94, 94);
   }
   void paint(Graphics &g) override {
-    auto label = [&](String text, Colour color, int x, int y, int w) {
-      g.setColour(color);
-      g.setFont(FontOptions(14, Font::bold));
-      g.drawText(text, x, y, w, 20, Justification::centred);
-    };
-    const bool light = knobs[0].lightPlate;
-    const Colour lettering = light ? printInk : ink;
-    modulePlate(g, {0, 0, 454, 286}, light ? skyPlate : printInk);
-    modulePlate(g, {462, 0, 478, 286}, printInk);
-    label("SYNC", lettering, 373, 6, 78);
-    label("OSC", lettering, 2, 6, 33);
-    label("WAVEFORM", lettering, 36, 6, 102);
-    label("RANGE", lettering, 143, 6, 83);
-    label("TUNE", lettering, 227, 6, 73);
-    label("LEVEL", lettering, 300, 6, 73);
+    Panel::Print p{*this, g};
+    p.plate({0, 0, 454, 286}, Panel::blue);
+    p.plate({462, 0, 478, 286});
+    p.knobs(*this);
+    p.text("OSC", 2, 6, 33, 22);
+    p.text("WAVEFORM", 36, 6, 102, 22);
+    p.text("RANGE", 143, 6, 83, 22);
+    p.text("TUNE", 227, 6, 73, 22);
+    p.text("LEVEL", 300, 6, 73, 22);
+    p.text("SYNC", 373, 6, 78, 22);
     for (int i = 0; i < 4; ++i) {
-      label(String(i + 1), lettering, 2, 49 + i * 63, 33);
-      g.setColour(lettering.withAlpha(.48f));
-      g.drawHorizontalLine(28 + i * 63, 9, 445);
+      p.title(String(i + 1), 2, 47 + i * 63, 33, 26);
+      p.rule(9, 29.5f + i * 63, 445, 29.5f + i * 63);
     }
-    label("FILTER ENVELOPE", mint, 468, 4, 370);
-    label("AMPLIFIER ENVELOPE", gold, 468, 143, 370);
-    g.setColour(ink.withAlpha(.35f));
-    g.drawHorizontalLine(141, 470, 931);
-    g.drawVerticalLine(840, 10, 276);
+    p.title("FILTER ENVELOPE", 468, 4, 370, 24);
+    p.title("AMPLIFIER ENVELOPE", 468, 144, 370, 24);
+    p.rule(470, 141.5f, 931, 141.5f);
+    p.rule(840, 10, 840, 276);
     const char *titles[] = {"Attack", "Decay", "Sustain", "Release", "Amount",
                             "Attack", "Decay", "Sustain", "Release", "Noise"};
     for (int i = 0; i < 10; ++i)
-      label(titles[i], ink, 464 + 94 * (i % 5), 25 + 139 * (i / 5), 94);
+      p.text(titles[i], 464 + 94 * (i % 5), 26 + 139 * (i / 5), 94, 22);
   }
 };

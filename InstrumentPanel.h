@@ -1,765 +1,1316 @@
 #pragma once
-// Fixed physical coordinates in the 1400 x 690 reference layout.
-// All controls share the processor's existing parameters and patch history.
-struct InstrumentPanel final : Component, public TooltipClient {
-  String getTooltip() override { return bay.routeHelp(hit(getMouseXYRelative().toFloat())); }
+// The playing surface: a Matriarch-style front panel drawn in panel units and
+// shown at any size. Every control edits an existing host parameter, so the
+// settings pages, automation and saved sounds always agree with it.
+struct InstrumentPanel final : Component, private AsyncUpdater, private AudioProcessorListener {
+  using Knob = Panel::Knob;
+  using Lamp = Panel::Lamp;
+  Panel::SharedArt pictures;
   Instrument &s;
-  PatchPanel &bay;
   ArpPanel &arp;
   FlowPanel &flow;
   SoundPanel &sound;
-  static constexpr int left[]{10,117,227,307,569,667,841,923,1135,1293,1394};
-  static constexpr int top=100, bottom=532;
-  const StringArray titles{"ARP / SEQ","MODULATION","UTIL 1","OSCILLATORS",
-      "MIXER","FILTERS","UTIL 2","ENVELOPE GENERATORS","STEREO DELAY","OUTPUT"};
-  struct Caption { int section; String text; Rectangle<int> box; };
-  std::vector<Caption> labels;
-  struct LampKey final : TextButton {
-    Colour lamp;
-    bool glow=false,showPress=true;
-    LampKey(String name,Colour c) : TextButton(name),lamp(c) {}
-    void light(bool on) { if (on!=glow) { glow=on; repaint(); } }
-    void paintButton(Graphics &g,bool hover,bool down) override {
-      auto r=getLocalBounds().toFloat().reduced(2);
-      bool lit=glow || getToggleState() || (showPress && down);
-      g.setColour(Colours::black);
-      g.fillRoundedRectangle(r.expanded(1.5f),4);
-      // A dark skirt stays behind the translucent, spring-loaded key.
-      g.setColour(lamp.darker(3.2f));
-      g.fillRoundedRectangle(r,3);
-      auto face=r.withTrimmedBottom(down ? 1.f : 3.f).withTrimmedTop(down ? 2.f : 0.f);
-      auto c=lit ? lamp : lamp.darker(2.3f);
-      g.setGradientFill(ColourGradient(lit ? lamp.brighter(1.f) : c.brighter(.2f),
-                                      face.getCentreX(),face.getCentreY(),c,face.getRight(),face.getBottom(),true));
-      g.fillRoundedRectangle(face,3);
-      g.setGradientFill(ColourGradient(Colours::white.withAlpha(.45f),0,face.getY(),
-                                       Colours::white.withAlpha(0.f),0,face.getY()+5,false));
-      g.fillRoundedRectangle(face.reduced(1.f),2);
-      g.setColour(hasKeyboardFocus(true)||hover ? ink : lamp.withAlpha(.58f));
-      g.drawRoundedRectangle(face,3,1.2f);
-      g.setColour(lit ? printInk : ink);
-      g.setFont(panelType(13,.035f));
-      g.drawFittedText(getButtonText(),face.toNearestInt().reduced(1,0),Justification::centred,1);
+  PanelCables cables;
+
+  enum Section { arpeggio, modulation, utilityA, oscillators, mixer, filters, utilityB, envelopes, delay, output, sections };
+  struct Box { int left, right; Colour tint; };
+  static constexpr int top = 60, bottom = 858;
+  // The steel cheeks end here, just outside the first and last plates.
+  static constexpr float cheek = 84;
+  const std::array<Box, sections> boxes{{{39, 329, Panel::yellow}, {343, 679, Panel::black}, {693, 861, Panel::black},
+      {875, 1545, Panel::blue}, {1559, 1879, Panel::black}, {1893, 2349, Panel::green}, {2364, 2532, Panel::black},
+      {2546, 3201, Panel::black}, {3215, 3535, Panel::purple}, {3549, 3717, Panel::black}}};
+
+  bool coloured = true;
+  bool tinted(int m) const { return coloured && boxes[m].tint != Panel::black; }
+  Colour plateOf(int m) const { return tinted(m) ? boxes[m].tint : Panel::black; }
+  Colour inkOf(int m) const { return tinted(m) ? Panel::black : Panel::white; }
+  void finish(bool colour) {
+    coloured = colour;
+    plate.repaint();
+  }
+
+  // ---------------------------------------------------------------- Print --
+  // The printed panel never moves, so it is drawn once per window size.
+  struct Plate final : Component {
+    InstrumentPanel &front;
+    explicit Plate(InstrumentPanel &f) : front(f) {
+      setInterceptsMouseClicks(false, false);
+      setBufferedToImage(true);
+      setOpaque(true);
     }
-  };
-  // Each bank owns one discrete host parameter. All three positions stay
-  // visible and individually focusable, even on a compact panel.
-  struct Selector final : Component {
-    struct Position final : TextButton {
-      bool keyPressed(const KeyPress &key) override {
-        if (isEnabled() && key == KeyPress::spaceKey) {
-          triggerClick();
-          return true;
-        }
-        return TextButton::keyPressed(key);
+    void paint(Graphics &g) override { front.print(g); }
+  } plate{*this};
+
+  enum Style { plain, boxed, outlined };
+  static constexpr float titleSize = 31, nameSize = 29, jackSize = 21.5f, smallSize = 20;
+  struct Ink {
+    Graphics &g;
+    Colour ink, plate;
+    void text(String t, float x, float y, float size, Style style = plain, Colour box = {}) const {
+      const auto font = Panel::legend(size);
+      const auto c = Panel::at(x, y);
+      const float w = Panel::textWidth(font, t);
+      auto r = Rectangle<float>(w + size * .42f, size * .92f).withCentre(c);
+      const Colour fill = box.isTransparent() ? ink : box;
+      if (style == boxed) {
+        g.setColour(fill);
+        g.fillRect(r);
+      } else if (style == outlined) {
+        g.setColour(fill);
+        g.drawRect(r, 2.2f);
       }
-      void paintButton(Graphics &g, bool hover, bool down) override {
-        auto face=getLocalBounds().toFloat().reduced(.75f,1.5f);
-        bool on=getToggleState();
-        g.setColour(Colours::black);
-        g.fillRoundedRectangle(face.expanded(.6f),2);
-        face=face.withTrimmedBottom(on || down ? 1 : 3).translated(0,on || down ? 1.f : 0.f);
-        ColourGradient cap(on ? Colour(0xffffdf8d) : Colour(0xff46484a),0,2,
-                           on ? Colour(0xffdc9f49) : Colour(0xff202123),0,face.getBottom(),false);
-        cap.addColour(.18,on ? Colour(0xffffefb2) : Colour(0xff393a3c));
-        g.setGradientFill(cap);
-        g.fillRoundedRectangle(face,2);
-        g.setColour(on ? printInk : enamelInk);
-        g.setFont(panelType(12.5f,.01f));
-        g.drawFittedText(getButtonText(),face.toNearestInt().reduced(1,0),Justification::centred,1);
-        if(on) g.fillRect(getWidth()/2-3,getHeight()-6,6,2);
-        if(hasKeyboardFocus(true)||hover) {
-          g.setColour(Colours::white);
-          g.drawRoundedRectangle(face,2,1.5f);
-        }
+      g.setColour(style == boxed ? (box.isTransparent() ? plate : Panel::black) : style == outlined ? fill : ink);
+      g.setFont(font);
+      g.drawText(t, Rectangle<float>(w + 40, size * 1.4f).withCentre(c.translated(0, size * .045f)),
+                 Justification::centred, false);
+    }
+    void line(float x1, float y1, float x2, float y2, float w = 2.4f) const {
+      g.setColour(ink);
+      g.drawLine({Panel::at(x1, y1), Panel::at(x2, y2)}, w);
+    }
+    void ticks(float x, float y, float inner = 48, float outer = 59) const {
+      const auto c = Panel::at(x, y);
+      g.setColour(ink);
+      for (int i = 0; i <= 10; ++i) {
+        const float a = degreesToRadians(-150.f + 30 * i);
+        g.drawLine({c.getPointOnCircumference(inner, a), c.getPointOnCircumference(outer, a)}, 2.3f);
+      }
+    }
+    // Minus, zero and plus over a knob that rests in the middle.
+    void bipolar(float x, float y) const {
+      const auto c = Panel::at(x, y);
+      g.setColour(ink);
+      for (float side : {-1.f, 1.f}) {
+        Path arc;
+        arc.addCentredArc(c.x, c.y, 69, 69, 0, side * .22f, side * 1.02f, true);
+        g.strokePath(arc, PathStrokeType(2.2f));
+        const auto tip = c.getPointOnCircumference(69, side * 1.12f), back = c.getPointOnCircumference(69, side * .99f);
+        g.drawArrow({back, tip}, 0.1f, 9, 10);
+      }
+      text("0", x, y - 69, smallSize);
+      text("-", x - 70, y - 33, nameSize);
+      text("+", x + 70, y - 33, nameSize);
+    }
+    void knob(float x, float y, String name, bool centre = false, Style style = plain, Colour box = {}) const {
+      Panel::sprite(g, Panel::art().knobShadow, 0, 1, 256, 256, Panel::at(x, y), 200, 200);
+      ticks(x, y);
+      if (centre) bipolar(x, y);
+      text(name, x, y + 65, nameSize, style, box);
+    }
+    void wave(int shape, Point<float> c) const { waveform(g, shape, c, 1.f); }
+  };
+  enum Shape { sineShape, sawShape, rampShape, squareShape, stairShape, randomShape, triShape, pulseShape };
+  static void waveform(Graphics &g, int shape, Point<float> c, float scale) {
+    Path p;
+    auto points = [&](std::initializer_list<Point<float>> list) {
+      bool first = true;
+      for (auto q : list) {
+        if (first) p.startNewSubPath(c + q * scale);
+        else p.lineTo(c + q * scale);
+        first = false;
       }
     };
-    std::array<Position,3> keys;
-    ParameterAttachment binding;
-    Selector(RangedAudioParameter &param, const StringArray &labels)
-        : binding(param,[this](float v){
-            keys[roundToInt(v)].setToggleState(true,dontSendNotification);
-          }) {
-      jassert(param.getNumSteps()==3 && labels.size()==3);
-      for(int i=0;i<3;++i) {
-        auto &k=keys[i];
-        addAndMakeVisible(k);
-        k.setButtonText(labels[i]);
-        k.setRadioGroupId(1); // Each bank has its own parent.
-        k.setClickingTogglesState(true);
-        const auto full=param.getName(64)+" - "+param.getText(param.convertTo0to1(float(i)),64);
-        k.setTitle(full);
-        k.setTooltip(full);
-        k.setWantsKeyboardFocus(true);
-        k.onClick=[this,i]{
-          // Radio groups also notify the previously selected button.
-          if(keys[i].getToggleState()) binding.setValueAsCompleteGesture(float(i));
-        };
-      }
-      binding.sendInitialUpdate();
+    switch (shape) {
+    case sineShape:
+      p.startNewSubPath(c + Point<float>(-9, 0) * scale);
+      p.cubicTo(c + Point<float>(-6, -12) * scale, c + Point<float>(-3, -12) * scale, c);
+      p.cubicTo(c + Point<float>(3, 12) * scale, c + Point<float>(6, 12) * scale, c + Point<float>(9, 0) * scale);
+      break;
+    case sawShape: points({{-8, 8}, {-8, -8}, {8, 8}}); break;
+    case rampShape: points({{-8, 8}, {8, -8}, {8, 8}}); break;
+    case squareShape: points({{-9, 8}, {-9, -8}, {0, -8}, {0, 8}, {9, 8}, {9, -8}}); break;
+    case stairShape: points({{-10, 8}, {-10, 2}, {-5, 2}, {-5, -8}, {3, -8}, {3, 2}, {8, 2}, {8, 8}}); break;
+    case randomShape:
+      p.startNewSubPath(c + Point<float>(-12, 5) * scale);
+      p.cubicTo(c + Point<float>(-9, -3) * scale, c + Point<float>(-7, -3) * scale, c + Point<float>(-5, 5) * scale);
+      p.cubicTo(c + Point<float>(-3, 14) * scale, c + Point<float>(0, -18) * scale, c + Point<float>(3, -6) * scale);
+      p.cubicTo(c + Point<float>(5, 4) * scale, c + Point<float>(8, 2) * scale, c + Point<float>(12, -4) * scale);
+      break;
+    case triShape: points({{-8, 8}, {0, -8}, {8, 8}}); break;
+    case pulseShape: points({{-9, 8}, {-9, -8}, {-4, -8}, {-4, 8}, {9, 8}, {9, -8}}); break;
     }
-    void resized() override {
-      for(int i=0;i<3;++i)
-        keys[i].setBounds(i*getWidth()/3,0,(i+1)*getWidth()/3-i*getWidth()/3,getHeight());
-    }
-  };
-  OwnedArray<Selector> selectors;
-  void bank(String id,int module,String title,int x,int y,StringArray labels) {
-    auto* b=selectors.add(new Selector(*s.state.getParameter(id),labels));
-    b->setName(id);
-    caption(module,title,x,y,94);
-    b->setBounds(x-45,y+15,90,29);
-    addAndMakeVisible(b);
+    g.strokePath(p, PathStrokeType(2.6f * scale, PathStrokeType::mitered));
   }
-  struct Port final : Button {
-    InstrumentPanel &front;
-    int id;
-    String getTooltip() override { return front.bay.jackHelp(id < 6 ? id : id-6, id < 6, front.pending); }
-    Port(InstrumentPanel &f,int i) : Button(i<6 ? f.bay.src[i] : f.bay.dst[i-6]),front(f),id(i) {
-      setTitle((i<6 ? "Modulation source " : "Modulation destination ")+getName());
-      onClick=[this] { front.patch(id); };
+
+  static void grain(Graphics &g, Rectangle<float> r, float amount) { Panel::grain(g, r, amount, 1); }
+  static Point<float> legendAt(float x, float y, int frame, float r = 64) {
+    return Panel::at(x, y).getPointOnCircumference(r, degreesToRadians(-75.f + 30.f * frame)) -
+           Point<float>(Panel::dx, Panel::dy);
+  }
+  void socketPrint(const Ink &ink, Point<float> c, String text, bool out) const {
+    Panel::sprite(ink.g, Panel::art().jack, 0, 1, 168, 168, c, 70, 70);
+    ink.text(text, c.x - Panel::dx, c.y - Panel::dy + 33, text.length() > 10 ? 19.f : jackSize, out ? boxed : plain);
+  }
+  int sectionAt(float x) const {
+    for (int m = 0; m < sections; ++m)
+      if (x >= boxes[m].left && x <= boxes[m].right) return m;
+    return output;
+  }
+  void print(Graphics &g) {
+    const float w = Panel::width, h = Panel::height;
+    g.fillAll(Colour(0xff111113));
+    // Steel cheeks either side, panel between them.
+    g.setGradientFill(ColourGradient(Colour(0xff2c2c2f), 0, 0, Colour(0xff161618), 0, h, false));
+    g.fillRect(0.f, 0.f, w, h);
+    grain(g, {0, 0, w, h}, .15f);
+    const Rectangle<float> face(cheek, 0, w - 2 * cheek, 916);
+    g.setColour(Panel::black);
+    g.fillRect(face);
+    grain(g, face, .13f);
+    for (float x : {cheek, w - cheek}) {
+      g.setGradientFill(ColourGradient(Colours::black.withAlpha(.75f), x, 0, Colours::black.withAlpha(0.f), x + (x < 200 ? -18.f : 18.f), 0, false));
+      g.fillRect(x < 200 ? x - 18 : x, 0.f, 18.f, h);
+      g.setColour(Colours::white.withAlpha(.09f));
+      g.fillRect(x - 1, 0.f, 2.f, 990.f);
     }
-    void mouseDrag(const MouseEvent &e) override {
-      Button::mouseDrag(e);
-      if (e.getDistanceFromDragStart()>4 && front.bay.editing<0)
-        front.drag(id,e.getEventRelativeTo(&front).position);
-    }
-    void mouseUp(const MouseEvent &e) override {
-      if (front.origin<0) { Button::mouseUp(e); return; }
-      auto click=std::move(onClick);
-      onClick=nullptr;
-      Button::mouseUp(e);
-      onClick=std::move(click);
-      front.release(e.getEventRelativeTo(&front).position);
-    }
-    void paintButton(Graphics &g,bool hover,bool) override {
-      auto &b=front.bay;
-      float x=getWidth()*.5f;
-      g.setOpacity(1.f);
-      g.setImageResamplingQuality(Graphics::highResamplingQuality);
-      g.drawImage(b.socket,Rectangle<float>(x-11,1,22,22));
-      if (hover || hasKeyboardFocus(true) || (id<6 && front.pending==id)) {
-        g.setColour(hasKeyboardFocus(true) ? gold : Colour(0xffff8753));
-        g.drawEllipse(x-11,1,22,22,2);
+    for (int m = 0; m < sections; ++m) {
+      const auto r = Rectangle<float>::leftTopRightBottom(boxes[m].left + Panel::dx, top + Panel::dy,
+                                                          boxes[m].right + Panel::dx, bottom + Panel::dy);
+      if (tinted(m)) {
+        g.setColour(plateOf(m));
+        g.fillRect(r);
+        grain(g, r, .06f);
+      } else {
+        g.setColour(Panel::white.withAlpha(.92f));
+        g.drawRect(r, 3.2f);
       }
     }
-  };
-  struct CaptionDial { PanelDial *dial; int section; String id; };
-  OwnedArray<PanelDial> dials;
-  OwnedArray<ComboBox> menus;
-  OwnedArray<LampKey> buttons;
-  OwnedArray<Port> ports;
-  std::vector<CaptionDial> controls;
-  std::vector<std::unique_ptr<SourceMenu>> inputs;
-  Slider pitch, wheel, depth;
-  TextButton disconnect{"Unplug"};
-  std::vector<std::unique_ptr<State::SliderAttachment>> da;
-  std::vector<std::unique_ptr<State::ComboBoxAttachment>> ca;
-  std::vector<std::unique_ptr<State::ButtonAttachment>> ba;
-  LampKey *tap=nullptr,*delayTap=nullptr,*ping=nullptr,*multi=nullptr;
-  int pending=-1, lastSlot=-1;
-  const Image lenses[4]{
-    ImageCache::getFromMemory(InstrumentArt::Lens0_png,InstrumentArt::Lens0_pngSize),
-    ImageCache::getFromMemory(InstrumentArt::Lens1_png,InstrumentArt::Lens1_pngSize),
-    ImageCache::getFromMemory(InstrumentArt::Lens2_png,InstrumentArt::Lens2_pngSize),
-    ImageCache::getFromMemory(InstrumentArt::Lens3_png,InstrumentArt::Lens3_pngSize)};
-  unsigned lastLights=0;
-  std::array<float,72> last{};
-  double tapStart=0, delayStart=0;
-  bool armingTap=false;
-  int savedDivision=5;
-  ComboBox *freeMenu=nullptr, *clockMenu=nullptr;
-  String delayReadout;
-  PanelDial *freeTime=nullptr,*freeSpacing=nullptr,*syncTime=nullptr,*syncSpacing=nullptr;
-  static constexpr double holdMs=800;
-  static String rhythm(int index) {
-    static const char* names[]{"Free","1/16","1/8 T","1/8","1/8 D","1/4","1/4 D"};
-    return names[std::clamp(index,0,6)];
+    // Name strip, then the lip above the keys.
+    const auto strip = Rectangle<float>::leftTopRightBottom(boxes[arpeggio].left + Panel::dx, 836, boxes[output].right + Panel::dx, 916);
+    g.setColour(coloured ? Panel::blue : Panel::black);
+    g.fillRect(strip);
+    grain(g, strip, coloured ? .06f : .13f);
+    if (!coloured) {
+      g.setColour(Panel::white.withAlpha(.92f));
+      g.drawRect(strip.withTrimmedBottom(6), 3.2f);
+    }
+    signature(g, strip);
+    g.setGradientFill(ColourGradient(Colour(0xff39393c), 0, 916, Colour(0xff0b0b0c), 0, 990, false));
+    g.fillRect(0.f, 916.f, w, 74.f);
+    g.setColour(Colours::white.withAlpha(.16f));
+    g.fillRect(0.f, 917.f, w, 2.f);
+    g.setGradientFill(ColourGradient(Colour(0xff050506), 0, 1630, Colour(0xff2a2a2d), 0, h, false));
+    g.fillRect(0.f, 1630.f, w, h - 1630);
+    printModules(g);
+    printHands(g);
   }
-  bool isPing() const {
-    return raw("cross")==2 || (!raw("cross") && raw("ember")>.5f);
+  void signature(Graphics &g, Rectangle<float> strip) {
+    const Colour ink = coloured ? Panel::black : Panel::white;
+    g.setColour(ink);
+    auto outline = [&](const String &t, float size, float x, bool right) {
+      GlyphArrangement glyphs;
+      glyphs.addLineOfText(Font(FontOptions(Panel::art().michroma).withHeight(size)), t, 0, 0);
+      Path p;
+      glyphs.createPath(p);
+      const auto b = p.getBounds();
+      p.applyTransform(AffineTransform::translation(right ? x - b.getRight() : x - b.getX(), strip.getCentreY() - b.getCentreY()));
+      g.strokePath(p, PathStrokeType(2.4f));
+      return p.getBounds();
+    };
+    const auto name = outline("BENTRIARCH", 80, strip.getX() + 26, false);
+    g.setFont(Font(FontOptions(Panel::art().michroma).withHeight(27)));
+    g.drawText("SEMI-MODULAR", Rectangle<float>(name.getRight() + 18, strip.getCentreY() - 31, 520, 30), Justification::centredLeft);
+    g.drawText("ANALOG SYNTHESIZER", Rectangle<float>(name.getRight() + 18, strip.getCentreY() + 1, 520, 30), Justification::centredLeft);
+    outline("ben", 88, strip.getRight() - 30, true);
   }
-  bool tapped() const {
-    return raw("division") && raw("delayTapActive") && !raw(clockRowId(4));
-  }
-  void delayPress(double now,double held) {
-    int div=int(raw("division"));
-    if(div) savedDivision=div;
-    if(held>=holdMs) {
-      flow.lastHit=-1;
-      flow.intervals=0;
-      if(tapped()) {
-        set("division",0);
-        set("delayTapActive",0);
-        armingTap=false;
-      } else armingTap=!armingTap;
-    } else if(armingTap || tapped()) {
-      flow.tapAt(now);
-      if(tapped()) armingTap=false;
-    } else if(div) {
-      set("division",0);
+  void printModules(Graphics &g) {
+    std::vector<Ink> ink;
+    for (int m = 0; m < sections; ++m) ink.push_back({g, inkOf(m), plateOf(m)});
+    const char *titles[]{"ARP/SEQ", "MODULATION", "UTILITIES", "OSCILLATORS", "MIXER",
+                         "FILTERS", "UTILITIES", "ENVELOPE GENERATORS", "STEREO DELAY", "OUTPUT"};
+    for (int m = 0; m < sections; ++m)
+      ink[m].text(titles[m], (boxes[m].left + boxes[m].right) * .5f, 83, titleSize);
+
+    for (int n = 0; n < PanelCables::nodeCount; ++n) {
+      if (PanelCables::isMult(n)) continue;
+      const auto &k = PanelCables::socket(n);
+      socketPrint(ink[sectionAt(float(k.x))], PanelCables::place(n), k.label, PanelCables::isOut(n));
+    }
+    for (int i = 0; i < 2; ++i) {
+      const float x = i ? 2446.f : 775.f;
+      const auto &u = ink[i ? utilityB : utilityA];
+      u.g.setColour(u.ink);
+      u.g.drawRect(Rectangle<float>(76, 76).withCentre(Panel::at(x, 165)), 2.4f);
+      for (int j = 0; j < 4; ++j)
+        Panel::sprite(g, Panel::art().jack, 0, 1, 168, 168,
+                      PanelCables::place(outCount + inCount + i * 4 + j), 70, 70);
+      u.text("MULT", x, 236, 26);
+    }
+
+    const auto &a = ink[arpeggio];
+    a.knob(182, 325, "RATE / DIV");
+    a.text("ARP", 60, 475, smallSize); a.text("SEQ", 102, 475, smallSize); a.text("REC", 145, 475, smallSize, boxed);
+    a.text("MODE", 102, 497, 26);
+    a.text("ORD", 56, 573, smallSize); a.text("FW/BW", 102, 573, smallSize); a.text("RND", 148, 573, smallSize);
+    a.text("DIRECTION", 102, 595, 26);
+    a.text("1", 76, 672, smallSize); a.text("2", 102, 672, smallSize); a.text("3", 128, 672, smallSize);
+    a.text("OCT / BANK", 102, 694, 26);
+    for (int i = 0; i < 4; ++i) {
+      const auto p = legendAt(266, 537, 1 + i);
+      a.text(String(i + 1), p.x, p.y, 23);
+    }
+    a.text("SEQUENCE", 266, 600, nameSize);
+    a.text("REST", 97, 834, nameSize); a.text("TIE", 182, 834, nameSize); a.text("RATCHET", 267, 834, nameSize);
+
+    const auto &m = ink[modulation];
+    m.knob(509, 325, "RATE");
+    const int shapesInOrder[]{sineShape, sawShape, rampShape, squareShape, stairShape, randomShape};
+    for (int i = 0; i < 6; ++i) {
+      const auto p = legendAt(426, 534, i, 66);
+      g.setColour(m.ink);
+      m.wave(shapesInOrder[i], Panel::at(p.x, p.y));
+    }
+    { const auto p = legendAt(426, 534, 6, 66); m.text("S/H", p.x, p.y, 19); }
+    m.text("WAVEFORM", 426, 600, nameSize);
+    m.knob(592, 534, "PITCH AMT", false, boxed, Panel::blue);
+    m.line(552, 599, 509, 599); m.line(509, 599, 509, 618);
+    m.text("1 & 3", 466, 672, smallSize); m.text("ALL", 509, 672, smallSize); m.text("2 & 4", 552, 672, smallSize);
+    m.text("PITCH MOD ASSIGN", 509, 692, 24);
+    m.knob(426, 770, "CUTOFF AMT", false, boxed, Panel::green);
+    m.knob(592, 770, "PULSE WIDTH AMT", false, outlined, Panel::blue);
+
+    ink[utilityA].knob(775, 325, "ATTENUATOR", true);
+    ink[utilityA].knob(775, 633, "ATTENUATOR", true);
+    ink[utilityB].knob(2446, 325, "ATTENUATOR", true);
+    ink[utilityB].knob(2446, 633, "LFO RATE");
+
+    const auto &o = ink[oscillators];
+    for (int i = 0; i < 4; ++i) {
+      const float x = 958 + 167.f * i;
+      o.text(String(i + 1), x, 106, titleSize);
+      if (i) {
+        o.line(x - 84, 97, x - 84, 446);
+        o.line(x - 84, 648, x - 84, 841);
+        o.knob(x, 534, "FREQUENCY", true);
+        o.text(String(i), x - 60, 633, 22);
+        o.line(x - 50, 633, x - 24, 633);
+        g.drawArrow({Panel::at(x - 40, 633), Panel::at(x - 53, 633)}, .1f, 9, 10);
+        Path arc;
+        const auto c = Panel::at(x, 633);
+        arc.addCentredArc(c.x, c.y, 22, 22, 0, -2.2f, -.94f, true);
+        g.strokePath(arc, PathStrokeType(2.2f));
+      }
+      const char *feet[]{"32'", "16'", "8'", "4'", "2'"};
+      for (int j = 0; j < 5; ++j) {
+        const auto p = legendAt(x, 324, j, 63);
+        o.text(feet[j], p.x, p.y, 23);
+      }
+      o.text("OCTAVE", x, 390, nameSize);
+      const int order[]{sineShape, triShape, sawShape, squareShape, pulseShape};
+      for (int j = 0; j < 5; ++j) {
+        const auto p = legendAt(x, 770, j, 64);
+        const auto c = Panel::at(p.x, p.y);
+        const bool solid = j > 2;
+        g.setColour(o.ink);
+        if (solid) {
+          g.fillRect(Rectangle<float>(25, 24).withCentre(c));
+          g.setColour(o.plate);
+        }
+        waveform(g, order[j], c, solid ? .82f : .92f);
+      }
+      o.text("WAVEFORM", x, 834, nameSize);
+    }
+    o.text("SYNC", 958, 599, nameSize);
+    o.text("ENABLE", 958, 620, nameSize);
+    well(g, 958, 534, 1);
+
+    const auto &x = ink[mixer];
+    x.knob(1718, 325, "NOISE");
+    const int mx[]{1634, 1801, 1634, 1801}, my[]{534, 534, 770, 770};
+    for (int i = 0; i < 4; ++i) x.knob(float(mx[i]), float(my[i]), "OSCILLATOR " + String(i + 1), false, boxed, Panel::blue);
+
+    const auto &f = ink[filters];
+    {
+      const auto c = Panel::at(2119, 342);
+      Panel::sprite(g, Panel::art().knobShadow, 0, 1, 256, 256, c, 274, 274);
+      g.setColour(f.ink);
+      for (int i = 0; i <= 50; ++i) {
+        const bool major = i % 5 == 0;
+        const float angle = degreesToRadians(-150.f + 6 * i);
+        g.drawLine({c.getPointOnCircumference(major ? 70.f : 73.f, angle), c.getPointOnCircumference(83, angle)}, major ? 4.f : 2.f);
+      }
+      f.text("20Hz", 2057, 422, 22); f.text("200Hz", 2027, 285, 22);
+      f.text("2kHz", 2207, 285, 22); f.text("20kHz", 2186, 422, 22);
+      f.text("CUTOFF", 2119, 438, nameSize);
+    }
+    f.knob(1967, 436, "RESONANCE 1");
+    f.knob(2271, 436, "RESONANCE 2");
+    f.text("SERIES", 2070, 580, 20); f.text("STEREO", 2119, 580, 20); f.text("PARALLEL", 2173, 580, 20);
+    f.text("HP / LP", 2070, 595, 15); f.text("LP / LP", 2119, 595, 15); f.text("HP / LP", 2173, 595, 15);
+    f.text("FILTER MODE", 2119, 616, 26);
+    f.knob(1967, 633, "SPACING", true);
+    f.knob(2271, 633, "ENVELOPE AMT", true);
+    f.knob(2119, 770, "KB TRACKING");
+
+    const auto &e = ink[envelopes];
+    e.text("FILTER", 2732, 106, 28); e.text("AMPLITUDE", 3031, 106, 28);
+    e.line(2871, 97, 2871, 841);
+    for (int i = 0; i < 2; ++i) {
+      const float left = i ? 2948.f : 2621.f, slot = i ? 3115.f : 2788.f;
+      e.knob(left, 325, "ATTACK"); e.knob(left, 547, "DECAY"); e.knob(left, 770, "RELEASE");
+      for (int j = 0; j <= 35; ++j) {
+        const float y = 373 + 291.f * j / 35;
+        const bool major = j % 5 == 0;
+        g.setColour(e.ink.withAlpha(major ? 1.f : .6f));
+        const float reach = major ? 61.f : 50.f;
+        g.drawLine({Panel::at(slot - reach, y), Panel::at(slot + reach, y)}, major ? 3.f : 1.5f);
+      }
+      const auto c = Panel::at(slot, 518.5f);
+      g.setColour(e.plate);
+      g.fillRect(Rectangle<float>(26, 330).withCentre(c));
+      g.setColour(Colours::black);
+      g.fillRoundedRectangle(Rectangle<float>(13, 336).withCentre(c), 5);
+      g.setColour(Colours::white.withAlpha(.14f));
+      g.drawRoundedRectangle(Rectangle<float>(14, 337).withCentre(c), 5, 1.4f);
+      e.text("SUSTAIN", slot, 730, nameSize);
+    }
+
+    const auto &d = ink[delay];
+    d.knob(3373, 325, "TIME"); d.knob(3290, 479, "SPACING", true);
+    d.knob(3457, 479, "FEEDBACK"); d.knob(3373, 633, "MIX");
+    d.text("SYNC / TAP", 3329, 834, 25); d.text("PING PONG", 3419, 834, 25);
+
+    const auto &v = ink[output];
+    v.knob(3632, 325, "MAIN VOLUME");
+    v.text("AMP ENV", 3584, 517, smallSize); v.text("SPLIT", 3633, 517, smallSize); v.text("DRONE", 3681, 517, smallSize);
+    v.text("VCA MODE", 3632, 538, 26);
+    const auto box = Rectangle<float>(138, 132).withCentre(Panel::at(3632, 641));
+    if (coloured) {
+      g.setColour(Panel::blue);
+      g.fillRect(box);
+      grain(g, box, .06f);
     } else {
-      if(raw("delayTapActive")) set("delayTapActive",0);
-      if(!raw(clockRowId(4)) && !raw("echoClock") && !s.hasHostTempo.load())
-        set("echoClock",1);
-      set("division",float(savedDivision));
+      g.setColour(Panel::white);
+      g.drawRect(box, 2.4f);
+    }
+    const Ink b{g, coloured ? Panel::black : Panel::white, coloured ? Panel::blue : Panel::black};
+    b.text("PARAPHONY", 3632, 593, nameSize);
+    b.text("1", 3598, 670, smallSize); b.text("2", 3632, 670, smallSize); b.text("4", 3666, 670, smallSize);
+    b.text("VOICE MODE", 3632, 690, 25);
+    v.text("MULTI TRIG", 3632, 834, nameSize);
+    well(g, 182, 770, 3); well(g, 3373.5f, 770, 2); well(g, 3632, 770, 1);
+  }
+  // The dark cut-out a row of buttons sits in.
+  void well(Graphics &g, float x, float y, int buttons) const {
+    const auto r = Rectangle<float>(85.f * float(buttons) + 1, 88).withCentre(Panel::at(x, y));
+    g.setColour(Colour(0xff0a0a0b));
+    g.fillRoundedRectangle(r, 12);
+    g.setColour(Colours::white.withAlpha(.13f));
+    g.drawRoundedRectangle(r, 12, 1.6f);
+  }
+  // Glide, transport and wheels, left of the keys.
+  static constexpr float keysX = 536, keysY = 990, keysH = 640;
+  void printHands(Graphics &g) {
+    const Rectangle<float> r(cheek, 990, keysX - cheek, keysH);
+    g.setColour(Panel::black);
+    g.fillRect(r);
+    grain(g, r, .13f);
+    g.setGradientFill(ColourGradient(Colours::black.withAlpha(.7f), 0, 990, Colours::black.withAlpha(0.f), 0, 1030, false));
+    g.fillRect(r.withHeight(40));
+    const Ink ink{g, Panel::white, Panel::black};
+    auto t = [&](String s, float x, float y, float size, Style st = plain, Colour c = {}) {
+      ink.text(s, x - Panel::dx, y - Panel::dy, size, st, c);
+    };
+    Panel::sprite(g, Panel::art().knobShadow, 0, 1, 256, 256, {170, 1092}, 200, 200);
+    ink.ticks(170 - Panel::dx, 1092 - Panel::dy);
+    t("GLIDE", 170, 1163, nameSize, boxed, Panel::blue);
+    well(g, 393 - Panel::dx, 1084 - Panel::dy, 3);
+    t("[", 276, 1020, 21); t("KB ]", 317, 1020, 21); t("[ KEYS ]", 393, 1020, 21); t("[ KB", 469, 1020, 21); t("]", 510, 1020, 21);
+    for (float side : {-1.f, 1.f}) {
+      const float x = side < 0 ? 290.f : 496.f;
+      Path arrow;
+      arrow.addTriangle(x + side * 5, 1020, x - side * 4, 1015, x - side * 4, 1025);
+      g.fillPath(arrow);
+    }
+    g.setColour(coloured ? Panel::yellow : Panel::white);
+    g.fillRect(Rectangle<float>(262, 27).withCentre({393, 1148}));
+    const Ink dark{g, Panel::black, Panel::yellow};
+    int i = 0;
+    for (auto *name : {"PLAY", "HOLD", "TAP"}) dark.text(name, 308 + 85.f * i++ - Panel::dx, 1148 - Panel::dy, 26);
+    t("PITCH", 212, 1560, nameSize, boxed, Panel::blue);
+    t("MOD", 400, 1560, nameSize);
+  }
+
+  // -------------------------------------------------------------- Controls --
+  OwnedArray<Knob> knobs;
+  OwnedArray<Panel::Selector> selectors;
+  OwnedArray<Panel::Toggle> toggles;
+  OwnedArray<Panel::Led> leds;
+  OwnedArray<Lamp> lamps;
+  OwnedArray<Panel::SyncLamp> syncs;
+  Panel::Fader filterSustain, ampSustain;
+  Panel::Wheel pitch, wheel;
+  std::vector<std::unique_ptr<State::SliderAttachment>> sliderLinks;
+  std::vector<std::unique_ptr<State::ButtonAttachment>> buttonLinks;
+  Knob *arpFree = nullptr, *arpDivision = nullptr, *freeTime = nullptr, *freeSpacing = nullptr,
+       *syncTime = nullptr, *syncSpacing = nullptr, *resonance2 = nullptr, *cutoff = nullptr;
+  Lamp *tap = nullptr, *delayTap = nullptr, *ping = nullptr, *multi = nullptr, *syncAll = nullptr,
+       *rest = nullptr, *tie = nullptr, *ratchet = nullptr, *play = nullptr, *holdKey = nullptr;
+  Panel::Toggle *mode = nullptr, *bank = nullptr;
+  Panel::Selector *sequence = nullptr;
+  Panel::Led *arpLed, *modLed, *lfoLed, *delayLed;
+  TextButton lower{"Keyboard down an octave"}, higher{"Keyboard up an octave"};
+  Component *keyboard = nullptr;
+  std::function<void(int)> shiftKeys;
+
+  float raw(const String &id) const { return cables.raw(id); }
+  void set(const String &id, float v) { cables.set(id, v); }
+
+  static String seconds(double ms) {
+    return ms >= 1000 ? String(ms / 1000, 2) + " seconds" : String(roundToInt(ms)) + " ms";
+  }
+  String valueText(const String &id, double v) const {
+    if (id == "cutoff") {
+      const auto hz = cutoffHz(v, s.wide->load() > .5f);
+      return hz >= 1000 ? String(hz / 1000, 2) + " kHz" : String(roundToInt(hz)) + " Hz";
+    }
+    if (id.startsWith("osc") && id.endsWith("Tune")) {
+      const int i = id.substring(3, 4).getIntValue() - 1;
+      const auto cents = roundToInt(MixerModel::tune(float(v), sound.span(i), false, false));
+      if (cents % 100 == 0 && cents) return String(cents > 0 ? "+" : "") + String(cents / 100) + " semitones";
+      return String(cents > 0 ? "+" : "") + String(cents) + " cents";
+    }
+    if (id == "mainHz" || id == "auxRate" || id == "arpRate") return String(v, v >= 100 ? 0 : 2) + " Hz";
+    if (id == "timeMs" || id == "offsetMs") return String(roundToInt(v)) + " ms";
+    if (id == "glide") return v < 1 ? String("Off") : seconds(v);
+    if (id == "pitchAmt") return String(roundToInt(v)) + " cents";
+    if (id == "space" || id == "envDepth" || id == "cutAmt")
+      return String(v > 0 ? "+" : "") + String(v, 2) + " octaves";
+    if (id == "widthAmt") return String(roundToInt(v / .09 * 100)) + "%";
+    for (auto &d : details)
+      if (id == d.id && d.hi > 100)
+        return seconds(envelopeMs(v, d.hi, s.extended->load() > .5f));
+    return String(roundToInt(v * 100)) + "%";
+  }
+  // Common to every control: menu, readout and hint.
+  void adopt(Panel::Control &c, String label, String hint) {
+    c.label = label;
+    if (hint.isNotEmpty()) {
+      c.hint = [hint] { return hint; };
+      c.setTooltip(hint);
+    }
+    c.setTitle(label);
+    c.moved = [this](Panel::Control &k, bool held) { touch(k, held); };
+    c.asked = [this](Panel::Control &k) { showMenu(k); };
+    addAndMakeVisible(c);
+  }
+  void place(Component &c, float x, float y) { c.setCentrePosition(Panel::at(x, y).toInt()); }
+  Knob *knob(String id, float x, float y, String label, String hint, float size = 86) {
+    auto *k = knobs.add(new Knob(size));
+    adopt(*k, label, hint);
+    k->setName(id);
+    place(*k, x, y);
+    sliderLinks.push_back(std::make_unique<State::SliderAttachment>(s.state, id, *k));
+    k->textFromValueFunction = [this, id](double v) { return valueText(id, v); };
+    k->setTitle(s.state.getParameter(id)->getName(64));
+    return k;
+  }
+  Panel::Selector *selector(float x, float y, String label, String hint, int first, std::vector<int> choices) {
+    auto *k = selectors.add(new Panel::Selector(first, std::move(choices)));
+    adopt(*k, label, hint);
+    place(*k, x, y);
+    return k;
+  }
+  Panel::Toggle *toggle(float x, float y, int gap, String label, String hint) {
+    auto *k = toggles.add(new Panel::Toggle(gap));
+    adopt(*k, label, hint);
+    k->setTopLeftPosition(Panel::at(x, y).toInt() - Point<int>(k->getWidth() / 2, 55));
+    return k;
+  }
+  Lamp *lamp(float x, float y, String label, Lamp::Tint tint, String hint, String id = {}) {
+    auto *k = lamps.add(new Lamp(label, tint));
+    addAndMakeVisible(k);
+    k->setTitle(label);
+    k->hint = [hint] { return hint; };
+    k->setTooltip(hint);
+    k->setMouseClickGrabsKeyboardFocus(false);
+    place(*k, x, y);
+    if (id.isNotEmpty()) {
+      k->setClickingTogglesState(true);
+      buttonLinks.push_back(std::make_unique<State::ButtonAttachment>(s.state, id, *k));
+    }
+    return k;
+  }
+  Panel::Led *led(float x, float y) {
+    auto *k = leds.add(new Panel::Led);
+    addAndMakeVisible(k);
+    place(*k, x, y);
+    return k;
+  }
+  void choiceText(Panel::Control &c, StringArray names) {
+    c.textFromValueFunction = [names](double v) { return names[int(v)]; };
+  }
+
+  InstrumentPanel(Instrument &inst, ArpPanel &a, FlowPanel &f, SoundPanel &c)
+      : s(inst), arp(a), flow(f), sound(c), cables(inst.state) {
+    setSize(Panel::width, Panel::height);
+    addAndMakeVisible(plate);
+    plate.setBounds(getLocalBounds());
+    buildArp();
+    buildModulation();
+    buildOscillators();
+    buildFilters();
+    buildEnvelopes();
+    buildDelayAndOutput();
+    buildHands();
+    addAndMakeVisible(cables);
+    cables.setBounds(0, 0, Panel::width, 990);
+    cables.controlAt = [this](Point<float> p) { return controlAt(p); };
+    cables.advice = [this](int node) { return advice(node); };
+    addAndMakeVisible(readout);
+    readout.setVisible(false);
+    s.addListener(this);
+    for (auto *p : s.getParameters())
+      if (auto *r = dynamic_cast<RangedAudioParameter *>(p)) byIndex[p->getParameterIndex()] = r;
+  }
+  ~InstrumentPanel() override { s.removeListener(this); }
+  bool controlAt(Point<float> p) {
+    for (auto *child : getChildren())
+      if (child != &plate && child != &cables && child->isVisible() && child != &readout) {
+        const auto local = child->getLocalPoint(this, p).toInt();
+        bool clicks = false, inner = false;
+        child->getInterceptsMouseClicks(clicks, inner);
+        if (clicks && child->getLocalBounds().contains(local) && child->hitTest(local.x, local.y)) return true;
+      }
+    return false;
+  }
+
+  // Sequencer panel state -------------------------------------------------
+  int lastSequence = 1;
+  int slot() const { return int(raw("sequence")) - 1; }
+  bool recording() const { return slot() >= 0 && s.sequences.recording.load() == slot(); }
+  void chooseMode(int m) {
+    if (m == 0) {
+      if (slot() >= 0) lastSequence = slot() + 1;
+      s.sequences.recording.store(-1);
+      set("sequence", 0);
+    } else {
+      if (slot() < 0) set("sequence", float(lastSequence));
+      arp.update(arp.key, arp.hz);
+      s.sequences.recording.store(m == 2 ? slot() : -1);
     }
     refresh();
   }
-  // Both knobs edit existing host choices. Spacing reads as a signed distance
-  // from Time. Zero in the stored left menu retains legacy millisecond offsets.
-  void turnClock(bool spacing,int v) {
-    int right=int(raw("division")), left=int(raw("echoLeft"));
-    if(!right) return;
-    if(!spacing) set("division",float(v));
-    if(spacing || left) {
-      int next=std::clamp(spacing ? right+v : v+left-right,1,6);
-      if(next!=left) set("echoLeft",float(next));
+  void chooseSlot(int row, int number) { // Four sequences in each of three banks.
+    const int next = row * 4 + number;
+    if (next == slot()) return;
+    s.sequences.recording.store(-1);
+    lastSequence = next + 1;
+    set("sequence", float(next + 1));
+    refresh();
+  }
+  int bankShown() const { return slot() >= 0 ? slot() / 4 : (lastSequence - 1) / 4; }
+  int numberShown() const { return slot() >= 0 ? slot() % 4 : (lastSequence - 1) % 4; }
+  void buildArp() {
+    arpFree = knob("arpRate", 182, 325, "RATE", "How fast the arpeggio or sequence plays. Right-click to lock it to your song's tempo.");
+    arpDivision = knobs.add(new Knob(86));
+    adopt(*arpDivision, "RATE / DIV", "How many steps play per beat of your song. Right-click to run at any speed instead.");
+    place(*arpDivision, 182, 325);
+    arpDivision->setName("arpClock");
+    arpDivision->setTitle("Arp division");
+    arpDivision->numeric = false;
+    arpDivision->setRange(1, 6, 1);
+    arpDivision->detents = 6;
+    // Faster is clockwise, like the free rate.
+    static constexpr int order[]{6, 5, 4, 3, 2, 1};
+    arpDivision->setDoubleClickReturnValue(true, 4);
+    arpDivision->textFromValueFunction = [](double v) {
+      static const char *names[]{"1/4 notes", "1/8 notes", "1/8 triplets", "1/16 notes", "1/16 triplets", "1/32 notes"};
+      return String(names[jlimit(0, 5, int(v) - 1)]);
+    };
+    arpDivision->onValueChange = [this] { set("arpClock", float(order[int(arpDivision->getValue()) - 1])); };
+    arpFree->menu = arpDivision->menu = [this](PopupMenu &m) {
+      const bool free = raw("arpClock") == 0;
+      m.addItem("Lock to the song's tempo", true, !free, [this] { set("arpClock", 3); refresh(); });
+      m.addItem("Run at any speed", true, free, [this] { set("arpClock", 0); refresh(); });
+    };
+    arpLed = led(182, 414);
+
+    mode = toggle(102, 440, 43, "MODE", {});
+    mode->hint = [this] {
+      if (recording())
+        return "Recording into sequence " + String(numberShown() + 1) + ", bank " + String(bankShown() + 1) + " (" +
+               String(s.sequences.slots[slot()].length.load()) + " steps). Play notes to add steps, press REST for a gap, then flip back to SEQ.";
+      return String("ARP plays the notes you hold one at a time. SEQ plays a recorded pattern. REC records one: each note you play becomes a step.");
+    };
+    mode->setTooltip("Arpeggiate held notes, play a recorded sequence, or record one.");
+    choiceText(*mode, {"Arpeggiator", "Sequencer", "Recording"});
+    mode->onValueChange = [this] { chooseMode(int(mode->getValue())); };
+    mode->menu = [this](PopupMenu &m) {
+      if (slot() < 0) return;
+      const int n = slot();
+      m.addItem("Clear this sequence", s.sequences.slots[n].length.load() > 0, false, [this, n] {
+        s.sequences.slots[n].length.store(0);
+        arp.update(arp.key, arp.hz);
+        refresh();
+      });
+    };
+    auto *direction = toggle(102, 540, 46, "DIRECTION", "ORD plays notes in the order you pressed them. FW/BW runs up and back down. RND picks at random.");
+    direction->attach(*s.state.getParameter("arpOrder"), {0, 1, 2});
+    choiceText(*direction, {"In order", "Forwards and back", "Random"});
+    bank = toggle(102, 638, 26, "OCT / BANK", {});
+    bank->hint = [this] {
+      return slot() < 0 ? String("Spreads the arpeggio over 1, 2 or 3 octaves.")
+                        : String("Picks one of three banks. Each bank holds four sequences.");
+    };
+    bank->setTooltip("Octave range in ARP mode, sequence bank in SEQ mode.");
+    bank->textFromValueFunction = [this](double v) {
+      return slot() < 0 ? String(int(v) + 1) + (v > 0 ? " octaves" : " octave") : "Bank " + String(int(v) + 1);
+    };
+    bank->onValueChange = [this] {
+      const int v = int(bank->getValue());
+      if (slot() < 0) set("arpOct", float(v));
+      else chooseSlot(v, numberShown());
+    };
+    sequence = selector(266, 537, "SEQUENCE", {}, 1, {0, 1, 2, 3});
+    sequence->hint = [this] {
+      const int n = bankShown() * 4 + numberShown(), steps = s.sequences.slots[n].length.load();
+      return "Chooses which recorded pattern plays. This one " + (steps ? "has " + String(steps) + " steps." : String("is empty: flip MODE to REC and play some notes.")) +
+             (slot() < 0 ? " Flip MODE to SEQ to hear it." : "");
+    };
+    sequence->setTooltip("Choose one of the four sequences in this bank.");
+    sequence->textFromValueFunction = [this](double v) { return "Sequence " + String(int(v) + 1) + ", bank " + String(bankShown() + 1); };
+    sequence->onValueChange = [this] { chooseSlot(bankShown(), int(sequence->getValue())); };
+
+    rest = lamp(97, 770, "REST", Lamp::blue, "While recording: adds a silent step.");
+    tie = lamp(182, 770, "TIE", Lamp::green, "While recording: joins the next note to the last one, so they play as one long note.");
+    ratchet = lamp(267, 770, "RATCHET", Lamp::yellow, "While recording: makes the next steps stutter, 1 to 8 quick repeats. Click again for more, right-click for one.");
+    rest->onClick = [this] { if (slot() >= 0) arp.rest.onClick(); refresh(); };
+    tie->onClick = [this] { if (slot() >= 0) arp.tie.onClick(); refresh(); };
+    ratchet->onClick = [this] { setRatchet(s.sequences.repeats.load() % 8 + 1); };
+    ratchet->asked = [this] { setRatchet(1); };
+    for (auto *b : {rest, tie, ratchet})
+      b->hint = [this, b, text = b->getTooltip()] {
+        return slot() < 0 ? text + " Flip MODE to REC first."
+             : b == ratchet ? text + " Now: " + String(s.sequences.repeats.load()) + "x." : text;
+      };
+  }
+  void setRatchet(int n) {
+    arp.ratchet.setSelectedId(n, sendNotificationSync);
+    refresh();
+  }
+
+  void buildModulation() {
+    knob("mainHz", 509, 325, "RATE", "Speed of the main wobble. Slow for sweeps, around 5 Hz for vibrato, very fast for growling tones.");
+    modLed = led(509, 414);
+    auto *shape = selector(426, 534, "WAVEFORM", "The shape of the wobble: smooth, sliding, switching, stepping or random.", 0, {0, 1, 2, 3, 4, 5, 6});
+    shape->attach(*s.state.getParameter("shapeMain"));
+    choiceText(*shape, {"Sine: smooth", "Saw: falls, then jumps up", "Ramp: rises, then drops", "Square: switches", "Steps", "Smooth random", "Random jumps"});
+    auto needsWheel = [this](String text) {
+      return [this, text] { return raw("wheelMin") <= 0 && wheel.getValue() < 1 ? text + " You'll hear it when you push the MOD wheel up." : text; };
+    };
+    knob("pitchAmt", 592, 534, "PITCH AMT", "How far the wobble bends the pitch.")->hint = needsWheel("How far the wobble bends the pitch (vibrato).");
+    knob("cutAmt", 426, 770, "CUTOFF AMT", "How far the wobble opens and closes the filter.")->hint = needsWheel("How far the wobble opens and closes the filter (wah-wah).");
+    knob("widthAmt", 592, 770, "PULSE WIDTH AMT", "How far the wobble thins and fattens square and pulse waves.")->hint =
+        needsWheel("How far the wobble thins and fattens the tone. Works on square and pulse waves.");
+    auto *assign = toggle(509, 636, 43, "PITCH MOD ASSIGN", "Which oscillators PITCH AMT bends: 1 and 3, all four, or 2 and 4.");
+    assign->attach(*s.state.getParameter("pitchGroup"), {1, 0, 2});
+    choiceText(*assign, {"Oscillators 1 and 3", "All oscillators", "Oscillators 2 and 4"});
+    const float ax[]{775, 775, 2446}, ay[]{325, 633, 325};
+    for (int i = 0; i < 3; ++i) {
+      auto *k = knob(cvId(5 + 4 * i), ax[i], ay[i], "ATTENUATOR " + String(i + 1),
+                     "Sets how strongly a cable acts: plug into INPUT, out of OUTPUT. The middle is silent, left turns it upside down.");
+      k->hint = [this, i] {
+        const int in = PanelCables::inFor(Feeds::attenuator, i);
+        return cables.occupied(in)
+                   ? String("How strongly this cable acts. The middle is off, right is stronger, left is upside down.")
+                   : String("A volume knob for a cable. Plug a cable into INPUT below, take another from OUTPUT, and set the strength here.");
+      };
+    }
+    knob("auxRate", 2446, 633, "LFO RATE", "Speed of the second wobble. It does nothing until you run a cable from TRI OUT or SQUARE OUT.")->hint = [this] {
+      const bool used = cables.occupied(PanelCables::outWith(ControlVoltage::auxTriangle)) ||
+                        cables.occupied(PanelCables::outWith(ControlVoltage::auxSquare)) || raw("auxAmt") != 0;
+      return String("Speed of the second wobble.") + (used ? "" : " Run a cable from TRI OUT or SQUARE OUT to put it to work.");
+    };
+    lfoLed = led(2446, 721);
+  }
+
+  void buildOscillators() {
+    const StringArray feet{"32': two octaves down", "16': an octave down", "8': normal pitch", "4': an octave up", "2': two octaves up"};
+    const StringArray tones{"Sine: pure", "Triangle: soft", "Saw: bright", "Square: hollow", "Pulse: thin and reedy"};
+    const int mx[]{1634, 1801, 1634, 1801}, my[]{534, 534, 770, 770};
+    for (int i = 0; i < 4; ++i) {
+      const float x = 958 + 167.f * i;
+      const String n(i + 1);
+      auto *octave = selector(x, 324, "OCTAVE " + n, "How high oscillator " + n + " plays. 8' is normal pitch.", 0, {0, 1, 2, 3, 4});
+      octave->attach(*s.state.getParameter(osc(i) + "Range"));
+      choiceText(*octave, feet);
+      auto *shape = selector(x, 770, "WAVEFORM " + n, "The basic tone of oscillator " + n + ": soft, bright or hollow.", 0, {4, 3, 1, 2, 5});
+      // Following the shared waveform shows as whichever shape that is.
+      shape->resolve = [this](int v) { return v ? v : int(raw("wave")) + 1; };
+      shape->attach(*s.state.getParameter(osc(i) + "Shape"));
+      shape->setDoubleClickReturnValue(false, 0);
+      choiceText(*shape, tones);
+      if (i) {
+        auto *f = knob(osc(i) + "Tune", x, 534, "FREQUENCY " + n, "Tunes oscillator " + n + " against oscillator 1. A touch either side of the middle thickens the sound.");
+        f->hint = [this, i, n] {
+          return sound.span(i) == 0 ? "Tunes oscillator " + n + ", but its tuning range is set to zero in More settings."
+                                    : "Tunes oscillator " + n + " against oscillator 1. A touch either side of the middle thickens the sound.";
+        };
+        auto *b = syncs.add(new Panel::SyncLamp(String(i) + " to " + n));
+        addAndMakeVisible(b);
+        place(*b, x - 34, 633);
+        b->setBounds(b->getBounds().withPosition((Panel::at(x, 633) - Point<float>(66, 32)).toInt()));
+        b->setClickingTogglesState(true);
+        b->setTitle(syncLabels[i]);
+        b->setMouseClickGrabsKeyboardFocus(false);
+        const String text = "Locks oscillator " + n + " to oscillator " + String(i) + ", so turning FREQUENCY tears the tone instead of changing the note.";
+        b->setTooltip(text);
+        b->hint = [this, text] { return raw(syncIds[0]) > .5f ? text : text + " Press SYNC ENABLE to hear it."; };
+        buttonLinks.push_back(std::make_unique<State::ButtonAttachment>(s.state, syncIds[i], *b));
+      }
+      knob(osc(i) + "Level", float(mx[i]), float(my[i]), "OSCILLATOR " + n, "How loud oscillator " + n + " is in the mix.");
+    }
+    syncAll = lamp(958, 534, "SYNC ENABLE", Lamp::red, "Master switch for the three small lights to the right, which lock oscillators together for ripping, tearing tones.", syncIds[0]);
+    knob("noise", 1718, 325, "NOISE", "How much hiss is mixed in. Good for wind, breath and drums.");
+  }
+
+  // Marks on the cutoff scale: 200 Hz and 2 kHz sit where they are printed.
+  static double cutoffPart(double v) {
+    const double x = std::log(jlimit(40., 18000., v));
+    auto leg = [&](double a, double b, double p, double q) { return p + (q - p) * (x - std::log(a)) / (std::log(b) - std::log(a)); };
+    return v <= 200 ? leg(40, 200, 0, .3) : v <= 2000 ? leg(200, 2000, .3, .7) : leg(2000, 18000, .7, 1);
+  }
+  static double cutoffValue(double p) {
+    auto leg = [&](double a, double b, double from, double to) { return a * std::pow(b / a, (p - from) / (to - from)); };
+    return jlimit(40., 18000., p <= .3 ? leg(40, 200, 0, .3) : p <= .7 ? leg(200, 2000, .3, .7) : leg(2000, 18000, .7, 1));
+  }
+  void buildFilters() {
+    cutoff = knob("cutoff", 2119, 342, "CUTOFF", "The main tone control. Left is dark and muffled, right is bright and open.", 118);
+    cutoff->setNormalisableRange({40., 18000., [](double, double, double p) { return cutoffValue(p); },
+                                  [](double, double, double v) { return cutoffPart(v); },
+                                  [](double a, double b, double v) { return jlimit(a, b, v); }});
+    knob("res", 1967, 436, "RESONANCE 1", "Adds a whistling edge right at the cutoff. Turn it high for squelch.");
+    resonance2 = knob("resB", 2271, 436, "RESONANCE 2", "The same edge for the second filter. It follows RESONANCE 1 until you turn it.");
+    // Shows the first knob while the two are joined. A turn separates them.
+    resonance2->onDragStart = [this] {
+      if (raw("link") == 0) {
+        auto *p = s.state.getParameter("resB"); // The drag is already this knob's gesture.
+        p->setValueNotifyingHost(p->convertTo0to1(raw("res")));
+        set("link", 1);
+      }
+    };
+    resonance2->menu = [this](PopupMenu &m) {
+      m.addItem("Follow RESONANCE 1", true, raw("link") == 0, [this] { set("link", raw("link") == 0 ? 1.f : 0.f); refresh(); });
+    };
+    resonance2->hint = [this] {
+      return raw("link") == 0 ? String("The same edge for the second filter. It follows RESONANCE 1 until you turn it.")
+                              : String("A whistling edge at the second filter's cutoff. Right-click to make it follow RESONANCE 1 again.");
+    };
+    auto *kind = toggle(2119, 534, 56, "FILTER MODE", "How the two filters share the sound: one after the other, one per ear, or side by side.");
+    kind->attach(*s.state.getParameter("routing"), {0, 2, 1});
+    choiceText(*kind, {"Series: one after the other", "Stereo: one per ear", "Parallel: side by side"});
+    knob("space", 1967, 633, "SPACING", "Moves the two filters apart. In stereo mode that makes left and right sound different.");
+    knob("envDepth", 2271, 633, "ENVELOPE AMT", "How far the filter envelope opens the filters on each note. Left of the middle closes them instead.");
+    knob("tracking", 2119, 770, "KB TRACKING", "Makes higher notes brighter, the way real instruments are.");
+  }
+
+  void buildEnvelopes() {
+    const char *names[2][4]{{"filterAttack", "filterDecay", "filterSustain", "filterRelease"}, {"attack", "ampDecay", "ampSustain", "release"}};
+    for (int i = 0; i < 2; ++i) {
+      const float x = i ? 2948.f : 2621.f;
+      const String what = i ? "volume" : "brightness", which = i ? "AMPLITUDE " : "FILTER ";
+      auto filterNote = [this, i](String text) {
+        return [this, i, text] { return i == 0 && std::abs(raw("envDepth")) < .02f ? text + " Turn ENVELOPE AMT away from the middle to hear it." : text; };
+      };
+      auto add = [&](int j, float y, String label, String text) { knob(names[i][j], x, y, which + label, text)->hint = filterNote(text); };
+      add(0, 325, "ATTACK", i ? "How long each note takes to fade in." : "How long the brightness takes to rise on each note.");
+      add(1, 547, "DECAY", "How long the " + what + " takes to fall to the SUSTAIN level.");
+      add(3, 770, "RELEASE", "How long the " + what + " takes to fade after you let go.");
+      auto &f = i ? ampSustain : filterSustain;
+      const String text = i ? "How loud a note stays while you hold it. All the way down makes it a pluck."
+                            : "How bright a note stays while you hold it.";
+      adopt(f, which + "SUSTAIN", text);
+      f.hint = filterNote(text);
+      f.setName(names[i][2]);
+      place(f, i ? 3115.f : 2788.f, 518.5f);
+      sliderLinks.push_back(std::make_unique<State::SliderAttachment>(s.state, names[i][2], f));
+      f.textFromValueFunction = [](double v) { return String(roundToInt(v * 100)) + "%"; };
+      f.setTitle(s.state.getParameter(names[i][2])->getName(64));
+    }
+  }
+
+  // Delay -----------------------------------------------------------------
+  static constexpr double holdMs = 800;
+  int savedDivision = 5;
+  double delayStart = 0, tapStart = 0;
+  bool armingTap = false;
+  static String rhythm(int index) {
+    static const char *names[]{"Free", "1/16 note", "1/8 triplet", "1/8 note", "Dotted 1/8", "1/4 note", "Dotted 1/4"};
+    return names[std::clamp(index, 0, 6)];
+  }
+  bool isPing() const { return raw("cross") == 2 || (!raw("cross") && raw("ember") > .5f); }
+  bool tapped() const { return raw("division") && raw("delayTapActive") && !raw(clockRowId(4)); }
+  // A short press joins or leaves the clock. A long press starts tap tempo.
+  void delayPress(double now, double held) {
+    const int div = int(raw("division"));
+    if (div) savedDivision = div;
+    if (held >= holdMs) {
+      flow.lastHit = -1;
+      flow.intervals = 0;
+      if (tapped()) {
+        set("division", 0);
+        set("delayTapActive", 0);
+        armingTap = false;
+      } else armingTap = !armingTap;
+    } else if (armingTap || tapped()) {
+      flow.tapAt(now);
+      if (tapped()) armingTap = false;
+    } else if (div) {
+      set("division", 0);
+    } else {
+      if (raw("delayTapActive")) set("delayTapActive", 0);
+      if (!raw(clockRowId(4)) && !raw("echoClock") && !s.hasHostTempo.load()) set("echoClock", 1);
+      set("division", float(savedDivision));
+    }
+    refresh();
+  }
+  // Spacing reads as a distance from Time. A stored left division of zero
+  // keeps a millisecond offset instead.
+  void turnClock(bool spacing, int v) {
+    const int right = int(raw("division")), left = int(raw("echoLeft"));
+    if (!right) return;
+    if (!spacing) set("division", float(v));
+    if (spacing || left) {
+      const int next = std::clamp(spacing ? right + v : v + left - right, 1, 6);
+      if (next != left) set("echoLeft", float(next));
     }
     refresh();
   }
   void refreshDelay(double now) {
-    int div=int(raw("division")), left=int(raw("echoLeft"));
-    if(div) savedDivision=div;
-    freeMenu->setVisible(!div);
-    clockMenu->setVisible(div!=0);
+    const int div = int(raw("division")), left = int(raw("echoLeft"));
+    if (div) savedDivision = div;
     freeTime->setVisible(!div);
     freeSpacing->setVisible(!div);
-    syncTime->setVisible(div!=0);
-    syncSpacing->setVisible(div!=0);
-    if(div) {
-      syncTime->setValue(div,dontSendNotification);
-      int offset=roundToInt(raw("offsetMs"));
-      syncSpacing->setValue(left ? left-div : (offset>0)-(offset<0),dontSendNotification);
-      auto label=left ? rhythm(left) : String(offset>0 ? "+" : "")+String(offset)+" ms";
-      if(spacingLabel!=label) {
-        spacingLabel=label;
-        syncSpacing->updateText();
-      }
+    syncTime->setVisible(div != 0);
+    syncSpacing->setVisible(div != 0);
+    if (div) {
+      syncTime->setValue(div, dontSendNotification);
+      const int offset = roundToInt(raw("offsetMs"));
+      syncSpacing->setValue(left ? left - div : (offset > 0) - (offset < 0), dontSendNotification);
     }
-    const int rightMs=s.clockMs.load();
-    String readout=div ? (rightMs ? "L "+String(s.leftMs.load())+"   R "+String(rightMs)+" ms"
-                                  : String("Waiting for clock")) : String();
-    if(readout!=delayReadout) {
-      delayReadout=readout;
-      repaint(1138,501,148,22);
-    }
-    const bool active=tapped();
-    if(active) armingTap=false;
-    bool held=delayTap->isDown() && delayStart>0 && now-delayStart>=holdMs;
-    bool entering=armingTap || active;
+    const bool active = tapped();
+    if (active) armingTap = false;
+    const bool held = delayTap->isDown() && delayStart > 0 && now - delayStart >= holdMs;
+    const bool entering = armingTap || active;
     flow.refreshTap(now);
-    String text="SYNC/TAP";
-    if(held) text=entering ? "EXIT TAP" : "TAP";
-    else if(entering) {
-      if(flow.lastHit>=0 && flow.intervals<2) text="TAP "+String(flow.intervals+1)+"/3";
-      else text=active ? "TAP "+String(roundToInt(raw("delayBpm"))) : String("TAP 0/3");
-    }
-    if(text!=delayTap->getButtonText()) delayTap->setButtonText(text);
-    delayTap->light(held ? !entering : armingTap || (active ? (s.panelLights.load()&64u)!=0 : div!=0));
+    delayTap->light(held ? !entering : armingTap ? std::fmod(now, 500.) < 250 : active ? (s.panelLights.load() & 64u) != 0 : div != 0);
     ping->light(isPing());
   }
-  String spacingLabel;
-  bool coloured=false;
-  bool light(int m) const { return coloured && (m==0 || m==3 || m==5 || m==8); }
-  void finish(bool value) {
-    coloured=value;
-    for (auto &k:controls) k.dial->onLightPlate(light(k.section));
-    repaint();
+  String tapStatus() const {
+    if (armingTap || (tapped() && flow.lastHit >= 0 && flow.intervals < 2))
+      return "Tap the beat: " + String(flow.lastHit >= 0 ? flow.intervals + 1 : 0) + " of 3 taps so far.";
+    if (tapped()) return "Echoes follow your tapped tempo, " + String(roundToInt(raw("delayBpm"))) + " BPM. Tap again to change it, hold to stop.";
+    if (raw("division")) return "Echoes are locked to the tempo. Click to set the time by hand, or hold for a second and then tap your own tempo.";
+    return "Click to lock the echoes to the song's tempo. Hold for a second to tap your own tempo.";
   }
-  void caption(int section,String name,int x,int y,int w) {
-    labels.push_back({section,name,{x-w/2,y,w,16}});
-  }
-  PanelDial* dial(int m,String id,String title,int x,int y,int width=66,int h=70) {
-    auto* k=dials.add(new PanelDial);
-    addAndMakeVisible(k);
-    auto *parameter=s.state.getParameter(id);
-    jassert(parameter!=nullptr);
-    k->setName(id);
-    k->setTitle(parameter->getName(64));
-    k->setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
-    k->setTextBoxStyle(Slider::TextBoxBelow,true,width,15);
-    k->setColour(Slider::rotarySliderFillColourId,ink);
-    k->setBounds(x-width/2,y+15,width,h);
-    if(title.isNotEmpty()) caption(m,title,x,y,width);
-    if(id=="division" || id=="echoLeft") {
-      bool spacing=id=="echoLeft";
-      k->setRange(spacing ? -5 : 1,spacing ? 5 : 6,1);
-      k->setDoubleClickReturnValue(true,spacing ? 0 : 5);
-      k->onValueChange=[this,k,spacing] { turnClock(spacing,roundToInt(k->getValue())); };
-      k->textFromValueFunction=[this,spacing](double v) {
-        return spacing ? spacingLabel : rhythm(roundToInt(v));
+  void buildDelayAndOutput() {
+    freeTime = knob("timeMs", 3373, 325, "TIME", "The gap between echoes. Moving it while they ring bends their pitch, like tape.");
+    freeSpacing = knob("offsetMs", 3290, 479, "SPACING", "Makes the left echo arrive earlier or later than the right one.");
+    auto synced = [this](float x, float y, String label, String hint, bool spacing) {
+      auto *k = knobs.add(new Knob(86));
+      adopt(*k, label, hint);
+      place(*k, x, y);
+      k->numeric = false;
+      k->setRange(spacing ? -5 : 1, spacing ? 5 : 6, 1);
+      k->detents = spacing ? 11 : 6;
+      k->setDoubleClickReturnValue(true, spacing ? 0 : 5);
+      k->setName(spacing ? "echoLeft" : "division");
+      k->setTitle(spacing ? "Left delay division relative to right" : "Clocked delay time");
+      k->onValueChange = [this, k, spacing] { turnClock(spacing, roundToInt(k->getValue())); };
+      k->textFromValueFunction = [this, spacing](double v) {
+        if (!spacing) return rhythm(roundToInt(v));
+        const int left = int(raw("echoLeft")), offset = roundToInt(raw("offsetMs"));
+        return "Left: " + (left ? rhythm(left) : (offset > 0 ? "+" : "") + String(offset) + " ms");
       };
-      k->setVisible(false);
-      controls.push_back({k,m,id});
       return k;
-    }
-    da.push_back(std::make_unique<State::SliderAttachment>(s.state,id,*k));
-    k->textFromValueFunction=[this,id](double v) {
-      if (id=="cutoff") return String(roundToInt(cutoffHz(v,s.wide->load()>.5f)))+" Hz";
-      if (id.startsWith("osc") && id.endsWith("Tune"))
-        return String(roundToInt(MixerModel::tune(float(v),sound.span(id.substring(3,4).getIntValue()-1),false,false)))+" ct";
-      if (id=="resB" && !raw("link")) return String("Linked");
-      if (id=="timeMs" && s.clockMs.load()>0) return String(s.clockMs.load())+" ms";
-      if (id=="arpRate" && (raw("arpClock")>0 || arp.following)) {
-        const auto hz=s.arpHz.load();
-        return hz>0 ? String(hz,1)+" Hz" : String("Waiting");
-      }
-      if (id=="mainHz" || id=="auxRate" || id=="arpRate") return String(v,v>=100?0:2)+" Hz";
-      if (id=="timeMs" || id=="offsetMs" || id=="glide") return String(roundToInt(v))+" ms";
-      if (id=="spread") return String(v,1)+" ct";
-      if (id=="pitchAmt" || id=="fine") return String(roundToInt(v))+" ct";
-      if (id=="spacing" || id=="space" || id=="envDepth" || id=="cutAmt") return String(v,2);
-      if (id=="drive") return String(v,2)+"x";
-      if (id=="arpGate" || id=="swing") return String(roundToInt(v))+"%";
-      for (auto &d:details)
-        if (id==d.id && d.hi>100)
-          return String(roundToInt(envelopeMs(v,d.hi,s.extended->load()>.5f)))+" ms";
-      return String(roundToInt(v*100))+"%";
     };
-    k->updateText();
-    controls.push_back({k,m,id});
-    return k;
-  }
-  void selectorDial(String id, int x, int y) {
-    auto *k=dials.add(new PanelDial);
-    auto *param=s.state.getParameter(id);
-    k->setName(id);
-    k->setTitle(param->getName(64));
-    k->setTooltip(param->getName(64)+" - Drag or use arrow keys. Double-click to reset.");
-    k->detents=param->getNumSteps();
-    k->setMouseClickGrabsKeyboardFocus(true);
-    k->setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
-    k->setTextBoxStyle(Slider::TextBoxBelow,true,60,15);
-    k->setColour(Slider::rotarySliderFillColourId,ink);
-    k->setBounds(x-30,y,60,53);
-    addAndMakeVisible(k);
-    da.push_back(std::make_unique<State::SliderAttachment>(s.state,id,*k));
-    k->setMouseDragSensitivity(20*(k->detents-1));
-    // SliderAttachment supplies the same choice names and reset as the host.
-    controls.push_back({k,3,id});
-  }
-  void menu(String id,int x,int y,int w,StringArray labels={},int source=-1) {
-    auto *c=menus.add(new ComboBox);
-    auto *p=s.state.getParameter(id);
-    if (labels.isEmpty()) labels=p->getAllValueStrings();
-    jassert(labels.size()==p->getNumSteps());
-    c->setTitle(p->getName(64));
-    c->setName(id);
-    c->addItemList(labels,1);
-    c->setBounds(x-w/2,y,w,29);
-    addAndMakeVisible(c);
-    if (source>=0) {
-      inputs.push_back(std::make_unique<SourceMenu>(*c,s.state,id,returnId(source),
-          StringArray{"Direct","Mix","VCF 1","VCF 2","Dly L","Dly R","Eur L","Eur R"},"Returns"));
-      inputs.back()->addLinks(s.state,source,true);
-    } else ca.push_back(std::make_unique<State::ComboBoxAttachment>(s.state,id,*c));
-  }
-  LampKey* key(String id,String name,int x,int y,int w,Colour tint=Colour(0xffff5747)) {
-    auto *k=buttons.add(new LampKey(name,tint));
-    addAndMakeVisible(k);
-    k->setBounds(x-w/2,y,w,31);
-    if (id.isNotEmpty()) {
-      k->setClickingTogglesState(true);
-      k->setTitle(s.state.getParameter(id)->getName(64));
-      ba.push_back(std::make_unique<State::ButtonAttachment>(s.state,id,*k));
-    }
-    return k;
-  }
-  float raw(String id) const { return s.state.getRawParameterValue(id)->load(); }
-  void set(String id,float v) {
-    auto* p=s.state.getParameter(id);
-    p->beginChangeGesture();
-    p->setValueNotifyingHost(p->convertTo0to1(v));
-    p->endChangeGesture();
-  }
-  void patch(int i) {
-    bay.refresh(true);
-    if (i<6) {
-      pending=pending==i ? -1 : i;
-      if (pending>=0) { bay.source=i; bay.select(); }
-    } else {
-      if (pending>=0) {
-        bay.source=pending;
-        bay.connect(i-6);
-      } else {
-        int id=bay.cableAt(i-6);
-        if (id<0) return;
-        bay.target=i-6;
-        bay.source=id/12;
-        bay.select();
-      }
-      pending=-1;
-    }
-    refresh();
-    repaint();
-  }
-  InstrumentPanel(Instrument &inst,PatchPanel &b,ArpPanel &a,FlowPanel &f,SoundPanel &c)
-      :s(inst),bay(b),arp(a),flow(f),sound(c) {
-    const int xs[]{151,878,973,1078,36,87,341,405,469,533,199,616,690,731,772,813,1174,1249};
-    StringArray captions{"LFO","AUX","FILTER","AMP","MOD","BEND","PITCH 1","PITCH 2",
-                         "PITCH 3","PITCH 4","PWM","DRIVE","CUT","SPACE","R1","R2","MIX","FDBK"};
-    const int module[]{1,6,7,7,0,0,3,3,3,3,1,4,5,5,5,5,8,8};
-    for (int i=0;i<18;i++) {
-      auto* port=ports.add(new Port(*this,i));
-      addAndMakeVisible(port);
-      port->setBounds(xs[i]-14,133,28,31);
-      caption(module[i],captions[i],xs[i],118,module[i]==5 ? 41 : 59);
-    }
-    dial(0,"arpRate","RATE",61,185,80,77);
-    menu("arpClock",61,285,91,{"Free","1/32","16 T","1/16","8 T","1/8","1/4"});
-    bank("arpOrder",0,"DIRECTION",61,313,{"Ord","F/B","Rnd"});
-    bank("arpOct",0,"OCTAVES",61,357,{"1","2","3"});
-    StringArray slots{"Arp"};
-    for(int n=1;n<=12;n++) slots.add("Seq "+String(n));
-    menu("sequence",61,403,91,slots);
-    dial(0,"arpGate","GATE",61,434,80,48);
-    dial(1,"mainHz","RATE",170,185,80,77);
-    dial(1,"pitchAmt","PITCH",144,287,52,60);
-    dial(1,"cutAmt","CUTOFF",196,287,52,60);
-    dial(1,"widthAmt","PWM",143,369,48,65);
-    caption(1,"PITCH TO",196,369,54);
-    menu("pitchGroup",196,391,54,{"All","1&3","2&4"});
-    menu("shapeMain",170,455,98,{"Sine","Saw","Ramp","Square","Steps","Random","S & H"});
-    for (int i=0;i<3;i++) {
-      int x=i<2 ? 265 : 880, m=i<2 ? 2 : 6, y=i==0 ? 184 : 342;
-      menu(cvId(2+4*i),x,y,70,{"DC","Main","Aux","F EG","A EG","F end","A end","Gate","Mod","Vel","Press","Ext L","Ext R","Osc 1","Osc 2","Osc 3","Osc 4","Noise","Pitch"},2*i);
-      dial(m,cvId(5+4*i),"ATTEN "+String(i+1),x,y+30,68,60);
-      menu(cvId(4+4*i),x,y+107,70,{"Off","Cut 1","Cut 2","Env","VCA 1","VCA 2","Time 1","Time 2","FB 1","FB 2","Mix","Pit 1","Pit 2","Pit 3","Pit 4","Main","Aux"});
-    }
-    dial(6,"auxRate","LFO RATE",880,185,72,77);
-    for (int i=0;i<4;i++) {
-      int x=341+i*64;
-      dial(3,osc(i)+"Tune",i==0 ? "TUNE" : "FREQ "+String(i+1),x,185,62,74);
-      key(syncIds[i],i ? String(i)+" > "+String(i+1) : "SYNC",x,283,59);
-      selectorDial(osc(i)+"Range",x,315);
-      selectorDial(osc(i)+"Shape",x,369);
-      dial(4,osc(i)+"Level","OSC "+String(i+1),616,180+62*i,80,46);
-    }
-    dial(3,"spread","DETUNE",354,423,75,58);
-    dial(3,"tracking","KEY TRACK",436,423,80,58);
-    dial(3,"drive","DRIVE",518,423,75,58);
-    dial(4,"noise","NOISE",616,428,80,47);
-    dial(5,"cutoff","CUTOFF",752,179,112,94);
-    dial(5,"res","RES 1",710,289,76,60);
-    dial(5,"resB","RES 2",793,289,76,60);
-    dial(5,"space","SPACING",710,365,76,58);
-    dial(5,"envDepth","ENV AMT",793,365,76,58);
-    menu("routing",752,438,155);
-    for(int i=0;i<2;i++) {
-      int x=951+104*i;
-      for(int j=0;j<4;j++) {
-        int row=j==2 ? 0 : j==3 ? 2 : j;
-        auto *k=dial(7,details[5*i+j].id,StringArray{"ATTACK","DECAY","SUSTAIN","RELEASE"}[j],
-                     j==2 ? x+51 : x,185+row*96,50,j==2 ? 265 : 71);
-        if(j==2) k->setSliderStyle(Slider::LinearVertical);
-      }
-    }
-    freeTime=dial(8,"timeMs","TIME",1174,185,72,76);
-    freeSpacing=dial(8,"offsetMs","SPACING",1249,185,72,76);
-    syncTime=dial(8,"division","",1174,185,72,76);
-    syncSpacing=dial(8,"echoLeft","",1249,185,72,76);
-    syncTime->setTitle("Clocked delay time");
-    syncSpacing->setTitle("Left delay division relative to right");
-    dial(8,"feedback","FEEDBACK",1174,292,73,70);
-    dial(8,"wet","MIX",1249,292,73,70);
-    menu("division",1212,390,139);
-    freeMenu=menus.getLast();
-    clockMenu=menus.add(new ComboBox);
-    clockMenu->setTitle("Delay clock source");
-    clockMenu->setBounds(freeMenu->getBounds());
-    clockMenu->addItemList(delayOptions[1].items,1);
-    addChildComponent(clockMenu);
-    inputs.push_back(std::make_unique<SourceMenu>(*clockMenu,s.state,"echoClock","delayTapActive",
-                     StringArray{"Off","Delay tap"},"Independent"));
-    inputs.back()->addClockRows(s.state,4);
-    delayTap=key({},"SYNC/TAP",1174,435,74,Colour(0xffffca32));
-    delayTap->showPress=false;
-    delayTap->setTitle("Delay sync and tap tempo");
-    delayTap->setTooltip("Click to toggle sync. Hold for 0.8 seconds and release, then tap three times. Hold again to exit.");
-    delayTap->onStateChange=[this] { if(delayTap->isDown()) delayStart=Time::getMillisecondCounterHiRes(); };
-    delayTap->onClick=[this] {
-      double now=Time::getMillisecondCounterHiRes();
-      double held=delayStart>0 ? now-delayStart : 0;
-      delayStart=0;
-      delayPress(now,held);
+    syncTime = synced(3373, 325, "TIME", "The gap between echoes, as a note length.", false);
+    syncSpacing = synced(3290, 479, "SPACING", "Gives the left echo a longer or shorter note length than the right.", true);
+    delayLed = led(3373, 414);
+    auto heard = [this](String text) { return [this, text] { return raw("wet") < .005f ? text + " Turn MIX up to hear the echoes." : text; }; };
+    for (auto *k : {freeTime, freeSpacing, syncTime, syncSpacing}) k->hint = heard(k->getTooltip());
+    knob("feedback", 3457, 479, "FEEDBACK", "How many times the echo repeats. Near the top it goes on and on.")->hint =
+        heard("How many times the echo repeats. Near the top it goes on and on.");
+    knob("wet", 3373, 633, "MIX", "How loud the echoes are. All the way left turns them off.");
+    delayTap = lamp(3331, 770, "SYNC / TAP", Lamp::yellow, "Click to lock the echoes to the song's tempo. Hold for a second to tap your own tempo.");
+    delayTap->hint = [this] { return tapStatus(); };
+    delayTap->onStateChange = [this] { if (delayTap->isDown() && delayStart == 0) delayStart = Time::getMillisecondCounterHiRes(); };
+    delayTap->onClick = [this] {
+      const double now = Time::getMillisecondCounterHiRes(), held = delayStart > 0 ? now - delayStart : 0;
+      delayStart = 0;
+      delayPress(now, held);
     };
-    ping=key({},"PING PONG",1249,435,74,Colour(0xff62caff));
-    ping->setTitle("Ping pong delay feedback");
-    ping->onClick=[this] { set("cross",isPing()?1.f:2.f); refresh(); };
-    dial(9,"master","VOLUME",1341,184,90,85);
-    bank("vca",9,"VCA MODE",1341,284,{"Env","Split","Drn"});
-    bank("voices",9,"VOICES",1341,330,{"1","2","4"});
-    multi=key({},"MULTI TRIG",1341,377,89);
-    multi->onClick=[this] { set("trigger",raw("trigger")>0 ? 0.f : 1.f); refresh(); };
-    dial(9,"fine","FINE TUNE",1341,413,84,66);
-    menu("link",752,468,155,{"Res linked","Independent"});
-    dial(-1,"glide","GLIDE",53,546,75,76);
-    key("arpOn","PLAY",38,645,53,Colour(0xff72eb80));
-    key("arpHold","HOLD",91,645,53,Colour(0xff62caff));
-    tap=key({},"TAP",144,645,53,Colour(0xffffcd37));
-    tap->onStateChange=[this] { if (tap->isDown()) tapStart=Time::getMillisecondCounterHiRes(); };
-    tap->onClick=[this] {
-      double now=Time::getMillisecondCounterHiRes();
-      if (tapStart>0 && now-tapStart>=950) arp.host.onClick();
+    ping = lamp(3416, 770, "PING PONG", Lamp::blue, "Bounces the echoes from side to side.");
+    ping->onClick = [this] { set("cross", isPing() ? 1.f : 2.f); refresh(); };
+    ping->hint = heard("Bounces the echoes from side to side.");
+
+    knob("master", 3632, 325, "MAIN VOLUME", "Overall loudness.");
+    auto *vca = toggle(3632, 479, 46, "VCA MODE", "AMP ENV: the amplitude envelope shapes every note. SPLIT: each side gets its own envelope. DRONE: sound never stops.");
+    vca->attach(*s.state.getParameter("vca"), {0, 1, 2});
+    choiceText(*vca, {"Notes fade with the amplitude envelope", "Filter 1 and 2 use separate envelopes", "Always on"});
+    auto *voices = toggle(3632, 633, 34, "VOICE MODE", "How many notes you can hold at once. With 1, all four oscillators stack on a single fat note. With 4, each note gets one.");
+    voices->attach(*s.state.getParameter("voices"), {0, 1, 2});
+    choiceText(*voices, {"One note, four oscillators", "Two notes", "Four notes"});
+    multi = lamp(3632, 770, "MULTI TRIG", Lamp::red, "On: every new key restarts the envelopes. Off: notes played smoothly together share one.");
+    multi->onClick = [this] { set("trigger", raw("trigger") > 0 ? 0.f : 1.f); refresh(); };
+  }
+
+  // Left hand ---------------------------------------------------------------
+  void buildHands() {
+    auto at = [](Component &c, float x, float y) { c.setCentrePosition(int(x), int(y)); };
+    at(*knob("glide", 0, 0, "GLIDE", "How long the pitch takes to slide from one note to the next."), 170, 1092);
+    play = lamp(0, 0, "PLAY", Lamp::green, "Starts the arpeggiator or sequencer. Then hold some notes.", "arpOn");
+    holdKey = lamp(0, 0, "HOLD", Lamp::blue, "Keeps notes going after you let go of the keys.", "arpHold");
+    tap = lamp(0, 0, "TAP", Lamp::yellow, "Tap this in time to set the arpeggio's tempo.");
+    at(*play, 308, 1084);
+    at(*holdKey, 393, 1084);
+    at(*tap, 478, 1084);
+    tap->hint = [this] {
+      if (arp.following) return String("The tempo is coming from a clock, so tapping is off.");
+      const auto bpm = raw("tapBpm");
+      return bpm >= 30 ? "Running at your tapped tempo, " + String(roundToInt(bpm)) + " BPM. Hold for a second to go back to the song's tempo."
+                       : String("Tap this in time to set the arpeggio's own tempo. Right now it follows the song.");
+    };
+    tap->onStateChange = [this] { if (tap->isDown() && tapStart == 0) tapStart = Time::getMillisecondCounterHiRes(); };
+    tap->onClick = [this] {
+      const double now = Time::getMillisecondCounterHiRes();
+      if (tapStart > 0 && now - tapStart >= 950) arp.host.onClick();
       else arp.tapAt(now);
-      tapStart=0;
+      tapStart = 0;
       refresh();
     };
-    for (auto *k:{&pitch,&wheel}) {
-      addAndMakeVisible(k);
-      k->setSliderStyle(Slider::LinearVertical);
-      k->setTextBoxStyle(Slider::NoTextBox,false,0,0);
-      k->getProperties().set("performanceWheel",true);
-      k->setRange(k==&pitch ? -8192 : 0,k==&pitch ? 8191 : 127,1);
-      k->setBounds(k==&pitch ? 94 : 135,562,38,79);
-      k->setTitle(k==&pitch ? "Pitch wheel" : "Mod wheel");
+    adopt(pitch, "PITCH WHEEL", "Bends the notes you're holding. It springs back when you let go.");
+    adopt(wheel, "MOD WHEEL", "Fades in the wobble from the MODULATION section.");
+    pitch.setRange(-8192, 8191, 1);
+    wheel.setRange(0, 127, 1);
+    pitch.setValue(0, dontSendNotification);
+    pitch.setTitle("Pitch wheel");
+    wheel.setTitle("Mod wheel");
+    pitch.setDoubleClickReturnValue(true, 0);
+    at(pitch, 212, 1370);
+    at(wheel, 400, 1370);
+    pitch.textFromValueFunction = [](double v) { return String(roundToInt(v / 81.92)) + "%"; };
+    wheel.textFromValueFunction = [](double v) { return String(roundToInt(v / 1.27)) + "%"; };
+    pitch.onValueChange = [this] { s.bridge.handleIncomingMidiMessage(nullptr, MidiMessage::pitchWheel(1, 8192 + int(pitch.getValue()))); };
+    pitch.onDragEnd = [this] { pitch.setValue(0, sendNotificationSync); };
+    wheel.onValueChange = [this] { s.bridge.handleIncomingMidiMessage(nullptr, MidiMessage::controllerEvent(1, 1, int(wheel.getValue()))); };
+    int i = 0;
+    for (auto *b : {&lower, &higher}) {
+      addAndMakeVisible(b);
+      b->setAlpha(0); // The printed legend is the button's face.
+      b->setBounds(Rectangle<int>(84, 34).withCentre({i ? 478 : 308, 1020}));
+      b->setMouseClickGrabsKeyboardFocus(false);
+      b->setTooltip(i ? "Moves the on-screen keys up an octave." : "Moves the on-screen keys down an octave.");
+      b->onClick = [this, step = i ? 1 : -1] { if (shiftKeys) shiftKeys(step); };
+      ++i;
     }
-    pitch.onValueChange=[this]{ s.bridge.handleIncomingMidiMessage(nullptr,MidiMessage::pitchWheel(1,8192+int(pitch.getValue()))); };
-    pitch.onDragEnd=[this]{ pitch.setValue(0,sendNotificationSync); };
-    wheel.onValueChange=[this]{ s.bridge.handleIncomingMidiMessage(nullptr,MidiMessage::controllerEvent(1,1,int(wheel.getValue()))); };
-    caption(-1,"PITCH",113,546,43);
-    caption(-1,"MOD",154,546,40);
-    addAndMakeVisible(depth);
-    depth.setSliderStyle(Slider::LinearHorizontal);
-    depth.setRange(-100,100,.1);
-    depth.setTextBoxStyle(Slider::TextBoxRight,false,66,24);
-    depth.setTextValueSuffix("%");
-    depth.setTitle("Selected cable depth");
-    depth.setBounds(969,59,304,28);
-    depth.onDragStart=[this]{ bay.begin(); };
-    depth.onValueChange=[this]{ bay.change(float(depth.getValue()*.01)); };
-    depth.onDragEnd=[this]{ bay.finish(); };
-    addAndMakeVisible(disconnect);
-    disconnect.setBounds(1286,58,100,30);
-    // Keep the cable run clear of control labels on dense patches.
-    for(auto *child:getChildren())
-      if(child->getY()>=184 && child->getY()<500)
-        child->setTopLeftPosition(child->getX(),child->getY()+32);
-    for(auto &l:labels)
-      if(l.box.getY()>=170 && l.box.getY()<500) l.box.translate(0,32);
-    disconnect.onClick=[this]{bay.change(0); refresh();};
   }
-  static constexpr int leds[]{61,170,880,1174};
-  std::array<int,10> display{};
-  void refresh() {
-    bay.refresh(true);
-    const int k=bay.slot();
-    if (lastSlot!=k || last!=bay.values) {
-      lastSlot=k;
-      last=bay.values;
-      if (!depth.isMouseButtonDown()) depth.setValue(last[k]*100,dontSendNotification);
-      depth.setColour(Slider::trackColourId,bay.colors[bay.source]);
-      depth.setTooltip(bay.routeHelp(k));
-      disconnect.setEnabled(last[k]!=0);
-      repaint(0,0,getWidth(),223);
+  void setKeyboard(Component &c) {
+    keyboard = &c;
+    addAndMakeVisible(c);
+    c.setBounds(int(keysX), int(keysY), 29 * 112, int(keysH));
+    cables.toFront(false);
+    readout.toFront(false);
+  }
+
+  // ------------------------------------------------------- Value readout --
+  struct Readout final : Component {
+    String name, value;
+    static Font face() { return Panel::body(40); }
+    void paint(Graphics &g) override {
+      const auto r = getLocalBounds().toFloat().reduced(10);
+      g.setColour(Colours::black.withAlpha(.12f));
+      for (int i = 5; i > 0; --i) g.fillRoundedRectangle(r.expanded(float(i)).translated(-1, 3), 6);
+      g.setColour(Colour(0xfff4f1ea));
+      g.fillRoundedRectangle(r, 4);
+      g.setColour(Colour(0xff141416));
+      g.setFont(face());
+      g.drawFittedText(value, r.toNearestInt().reduced(12, 0), Justification::centred, 1);
     }
-    depth.setEnabled(pending<0);
-    disconnect.setEnabled(pending<0 && last[k]!=0);
-    arp.setFollowing(s.clockPatched());
-    tap->setEnabled(!arp.following);
-    tap->light(!arp.following && raw("tapBpm")>=30);
-    refreshDelay(Time::getMillisecondCounterHiRes());
-    multi->light(raw("trigger")>0);
-    if (bay.swinging>=0 || moving) {
-      moving=bay.swinging>=0;
-      repaint(0,132,getWidth(),91);
-    }
-    const auto mask=s.panelLights.load();
-    for(int j=0;j<4;j++)
-      if ((mask^lastLights)&(j==3 ? 56u : 1u<<j)) repaint(leds[j]-10,303,20,20);
-    lastLights=mask;
-    std::array<int,10> next{sound.span(1),sound.span(2),sound.span(3),
-      int(raw("link")),arp.following ? -1 : int(raw("arpClock")),roundToInt(s.arpHz.load()*10),
-      s.clockMs.load(),int(raw("echoLeft")),int(s.extended->load()),int(s.wide->load())};
-    if (next!=display) {
-      display=next;
-      for(auto &d:controls) {
-        if (d.id=="resB") d.dial->setEnabled(next[3]!=0);
-        if (d.id=="arpRate") d.dial->setEnabled(!next[4]);
-        if (d.id.endsWith("Tune")) d.dial->setEnabled(sound.span(d.id.substring(3,4).getIntValue()-1)!=0);
-        d.dial->updateText();
+    Readout() { setInterceptsMouseClicks(false, false); }
+  } readout;
+  double readoutUntil = 0;
+  Component::SafePointer<Panel::Control> touched;
+  void touch(Panel::Control &c, bool held) {
+    touched = &c;
+    readoutUntil = held ? 1.e15 : Time::getMillisecondCounterHiRes() + 1100;
+    cables.turning = held;
+    cables.repaint();
+    showReadout();
+  }
+  void showReadout() {
+    if (!touched) return;
+    readout.value = touched->getTextFromValue(touched->getValue());
+    const int w = jmax(150, int(Panel::textWidth(Readout::face(), readout.value)) + 62);
+    auto r = Rectangle<int>(w, 74).withCentre(touched->getBounds().getCentre());
+    const bool big = touched == static_cast<Panel::Control *>(cutoff);
+    const auto body = touched->getBounds().getHeight() > 250 ? 0 : big ? 112 : 92;
+    r = body ? r.translated(0, -body) : r.withCentre({touched->getBounds().getCentreX() + 90 + w / 2, touched->getBounds().getCentreY()});
+    readout.setBounds(r.constrainedWithin(getLocalBounds()));
+    readout.setVisible(true);
+    readout.repaint();
+  }
+  // Typed values are read in the units the readout shows.
+  static double number(String t) {
+    t = t.toLowerCase().trim();
+    double v = t.retainCharacters("0123456789.-").getDoubleValue();
+    if (t.contains("semitone")) return v * 100;
+    if (t.contains("khz") || (t.endsWithChar('k')) || (t.contains("second") && !t.contains("ms"))) v *= 1000;
+    return v;
+  }
+  void type(Panel::Control &c, const String &text) {
+    if (!text.containsAnyOf("0123456789")) return;
+    const double goal = number(text);
+    const auto old = c.getValue();
+    auto reads = [&](double part) { return number(c.getTextFromValue(c.proportionOfLengthToValue(part))); };
+    // Many positions can read alike. Settle in the middle of those that match.
+    const bool rising = reads(1) >= reads(0);
+    auto edge = [&](bool past) {
+      double lo = 0, hi = 1;
+      for (int i = 0; i < 40; ++i) {
+        const double mid = (lo + hi) * .5, v = reads(mid);
+        const bool before = rising ? (past ? v <= goal : v < goal) : (past ? v >= goal : v > goal);
+        (before ? lo : hi) = mid;
       }
-    }
+      return (lo + hi) * .5;
+    };
+    ScopedPointerGesture gesture(c);
+    c.setValue(c.proportionOfLengthToValue((edge(false) + edge(true)) * .5), sendNotificationSync);
+    if (c.getValue() != old) touch(c, false);
   }
-  void paint(Graphics &g) override {
-    g.setColour(base);
-    g.fillRect(0,96,getWidth(),getHeight()-96);
-    // Folded chassis rails stay clear of the panel hit areas.
-    for (int side:{0,getWidth()-6}) {
-      ColourGradient rail(Colour(0xff111214),side,0,Colour(0xff090a0b),side+6,0,false);
-      rail.addColour(.28,Colour(0xff46474a));
-      rail.addColour(.58,Colour(0xff252629));
-      g.setGradientFill(rail);
-      g.fillRoundedRectangle(float(side),98,6,586,2);
-    }
-    g.setGradientFill(ColourGradient(Colour(0xff404041),0,534,Colour(0xff080809),0,542,false));
-    g.fillRect(9,534,getWidth()-18,9);
-    g.setColour(Colour(0xff48171a));
-    g.fillRect(188,541,1203,2);
-    g.setColour(Colour(0xff08090b));
-    g.fillRect(9,680,getWidth()-18,4);
-    modulePlate(g,{963,10,431,84},printInk);
-    g.setColour(ink);
-    g.setFont(FontOptions(17,Font::bold));
-    g.drawText(pending>=0 ? bay.src[pending]+"   /   Choose destination" :
-               bay.src[bay.source]+"   >   "+bay.dst[bay.target],977,15,409,22,Justification::centredLeft);
-    g.setFont(FontOptions(13));
-    g.setColour(ink.withAlpha(.8f));
-    g.drawText(pending>=0 ? "Click the source again to cancel" : "Drag a plug to rewire or pull a cable up or down for depth",977,36,410,20,Justification::centredLeft);
-    for(int m=0;m<10;m++) {
-      int w=left[m+1]-left[m]-4;
-      auto c=m==0 ? sunPlate : m==3 ? skyPlate : m==5 ? leafPlate : redPlate;
-      modulePlate(g,{float(left[m]),float(top),float(w),float(bottom-top)},light(m)?c:printInk);
-      g.setFont(panelType(16,.065f,true));
-      g.setColour(light(m)?printInk:enamelInk);
-      g.drawFittedText(titles[m],left[m]+2,102,w-4,19,Justification::centred,1);
-    }
-    modulePlate(g,{10,543,168,137},printInk);
-    g.setFont(panelType(13,.028f));
-    for(auto &l:labels) {
-      g.setColour(light(l.section)?printInk:enamelInk.withAlpha(.96f));
-      g.drawFittedText(l.text,l.box,Justification::centred,1);
-    }
-    g.setFont(FontOptions(11.5f,Font::bold));
-    g.setColour(light(8)?printInk:ink);
-    g.drawFittedText(delayReadout,1138,501,148,22,Justification::centred,1);
-    for(int j=0;j<4;j++) {
-      float x=leds[j],y=313;
-      auto c=j==3 && (lastLights&16) ? Colour(0xffffcf39) :
-             j==3 && (lastLights&32) ? Colour(0xff59ff83) : Colour(0xffff3522);
-      bool on=lastLights&(1u<<j);
-      if(on) {
-        g.setGradientFill(ColourGradient(c,x,y,c.withAlpha(0.f),x+10,y,true));
-        g.fillEllipse(x-10,y-10,20,20);
-      }
-      const int lens=!on ? 0 : j==3 && (lastLights&16) ? 2 : j==3 && (lastLights&32) ? 3 : 1;
-      g.setOpacity(1.f);
-      g.setImageResamplingQuality(Graphics::highResamplingQuality);
-      g.drawImage(lenses[lens],Rectangle<float>(x-5,y-5,10,10));
-    }
+  struct ScopedPointerGesture {
+    Slider::ScopedDragNotification drag;
+    explicit ScopedPointerGesture(Slider &s) : drag(s) {}
+  };
+  std::unique_ptr<TextEditor> typing;
+  void beginTyping(Panel::Control &c) {
+    readout.setVisible(false);
+    typing = std::make_unique<TextEditor>();
+    typing->setFont(Readout::face());
+    typing->setJustification(Justification::centred);
+    typing->setText(c.getTextFromValue(c.getValue()), dontSendNotification);
+    typing->setTitle("Value for " + c.label);
+    addAndMakeVisible(*typing);
+    typing->setBounds(Rectangle<int>(240, 64).withCentre(c.getBounds().getCentre().translated(0, -84)).constrainedWithin(getLocalBounds()));
+    typing->selectAll();
+    typing->grabKeyboardFocus();
+    auto close = [this] {
+      MessageManager::callAsync([safe = SafePointer<InstrumentPanel>(this)] {
+        if (!safe || !safe->typing) return;
+        // Otherwise JUCE hands the focus to some other knob.
+        if (safe->typing->hasKeyboardFocus(true)) unfocusAllComponents();
+        safe->typing.reset();
+      });
+    };
+    typing->onReturnKey = [this, close, safe = SafePointer<Panel::Control>(&c)] {
+      if (safe) type(*safe, typing->getText());
+      close();
+    };
+    typing->onEscapeKey = typing->onFocusLost = close;
   }
-  bool moving=false, pulling=false;
-  int origin=-1, held=-1;
-  Point<float> tipPosition;
-  int socketAt(Point<float> pt) const {
-    for(int i=0;i<ports.size();++i)
-      if(ports[i]->getBounds().contains(pt.toInt())) return i;
+  void showMenu(Panel::Control &c) {
+    PopupMenu m;
+    m.setLookAndFeel(&getLookAndFeel());
+    m.addSectionHeader(c.label);
+    auto safe = SafePointer<Panel::Control>(&c);
+    if (c.numeric) m.addItem("Type a value...", [this, safe] { if (safe) beginTyping(*safe); });
+    if (c.isDoubleClickReturnEnabled())
+      m.addItem("Reset", [this, safe] {
+        if (!safe) return;
+        ScopedPointerGesture gesture(*safe);
+        safe->setValue(safe->getDoubleClickReturnValue(), sendNotificationSync);
+        touch(*safe, false);
+      });
+    if (c.menu) c.menu(m);
+    m.showMenuAsync(PopupMenu::Options().withMousePosition());
+  }
+
+  // ----------------------------------------------------------------- Undo --
+  // One gesture is one step, whichever page made it. Changes that land in the
+  // same moment, such as moving a plug or loading a sound, undo together.
+  struct Change { RangedAudioParameter *param; float before, after; };
+  using Step = std::vector<Change>;
+  std::vector<Step> past, future;
+  Step open;
+  std::map<int, RangedAudioParameter *> byIndex;
+  std::map<int, float> started;
+  bool replaying = false;
+  std::function<void()> historyChanged;
+  void audioProcessorParameterChanged(AudioProcessor *, int, float) override {}
+  void audioProcessorChanged(AudioProcessor *, const ChangeDetails &) override {}
+  void audioProcessorParameterChangeGestureBegin(AudioProcessor *, int i) override {
+    if (!replaying && MessageManager::existsAndIsCurrentThread() && byIndex.count(i)) started[i] = byIndex[i]->getValue();
+  }
+  void audioProcessorParameterChangeGestureEnd(AudioProcessor *, int i) override {
+    if (replaying || !MessageManager::existsAndIsCurrentThread()) return;
+    const auto it = started.find(i);
+    if (it == started.end()) return;
+    auto *p = byIndex[i];
+    if (it->second != p->getValue()) {
+      open.push_back({p, it->second, p->getValue()});
+      triggerAsyncUpdate();
+    }
+    started.erase(it);
+  }
+  void handleAsyncUpdate() override { commit(); }
+  void commit() {
+    cancelPendingUpdate();
+    if (open.empty()) return;
+    past.push_back(std::move(open));
+    open.clear();
+    if (past.size() > 200) past.erase(past.begin());
+    future.clear();
+    if (historyChanged) historyChanged();
+  }
+  // False when there is nothing to undo or redo.
+  bool replay(bool forward) {
+    commit();
+    auto &from = forward ? future : past;
+    if (from.empty()) return false;
+    auto step = std::move(from.back());
+    from.pop_back();
+    replaying = true;
+    auto apply = [&](const Change &c) {
+      c.param->beginChangeGesture();
+      c.param->setValueNotifyingHost(forward ? c.after : c.before);
+      c.param->endChangeGesture();
+    };
+    if (forward) for (auto &c : step) apply(c);
+    else for (auto it = step.rbegin(); it != step.rend(); ++it) apply(*it);
+    replaying = false;
+    (forward ? past : future).push_back(std::move(step));
+    refresh();
+    if (historyChanged) historyChanged();
+    return true;
+  }
+  void forget() {
+    cancelPendingUpdate();
+    open.clear();
+    past.clear();
+    future.clear();
+    started.clear();
+    if (historyChanged) historyChanged();
+  }
+
+  // ---------------------------------------------------------- Patch ideas --
+  struct Idea {
+    const char *name, *text;
+    std::vector<std::pair<const char *, const char *>> wires; // Socket titles, out then in.
+    std::vector<std::pair<String, float>> settings;
+  };
+  static const std::vector<Idea> &ideas() {
+    static const std::vector<Idea> list{
+        {"Slow wobble", "The second LFO opens and closes the filters",
+         {{"LFO triangle out", "Attenuator 3 input"}, {"Attenuator 3 output", "Filter cutoff 1 in"}},
+         {{"auxRate", .8f}, {cvId(13), .45f}}},
+        {"Robot bell", "Oscillator 4 shakes oscillator 1 so fast that it rings",
+         {{"Oscillator 4 wave out", "Oscillator 1 linear FM in"}}, {{"osc4Tune", 700}}},
+        {"Siren", "The main wobble sweeps the pitch up and down",
+         {{"Modulation wave out", "Attenuator 1 input"}, {"Attenuator 1 output", "Oscillator 1 pitch in"}},
+         {{"mainHz", .4f}, {"shapeMain", 0}, {cvId(5), .35f}}},
+        {"Random robot", "The filter jumps to a new random place, over and over",
+         {{"Modulation S/H out", "Attenuator 2 input"}, {"Attenuator 2 output", "Filter cutoff 1 in"}},
+         {{"mainHz", 8}, {cvId(9), .55f}}},
+        {"Plays itself", "The volume envelope restarts itself each time it finishes",
+         {{"Amplitude envelope end out", "Amplitude envelope trigger in"}, {"Amplitude envelope end out", "Filter envelope trigger in"}},
+         {{"ampSustain", 0}, {"ampDecay", 260}, {"attack", 20}}},
+        {"Bouncing sides", "Left and right take turns",
+         {{"LFO triangle out", "Output VCA 1 CV in"}, {"LFO triangle out", "Attenuator 3 input"}, {"Attenuator 3 output", "Output VCA 2 CV in"}},
+         {{"auxRate", 3}, {cvId(13), -1}}},
+        {"Growl", "Oscillator 1 shakes the filter at the speed of sound",
+         {{"Oscillator 1 wave out", "Attenuator 2 input"}, {"Attenuator 2 output", "Filter cutoff 1 in"}}, {{cvId(9), .5f}}},
+        {"Wind", "Hiss goes through the filters while a random wobble moves them",
+         {{"Modulation noise out", "Filter 1 in"}, {"Modulation noise out", "Filter 2 in"}, {"Modulation wave out", "Attenuator 2 input"}, {"Attenuator 2 output", "Filter cutoff 1 in"}},
+         {{"shapeMain", 5}, {"mainHz", .6f}, {cvId(9), .4f}, {"cutoff", 900}, {"res", .55f}}}};
+    return list;
+  }
+  static int find(const char *title) {
+    for (int n = 0; n < PanelCables::nodeCount; ++n)
+      if (String(PanelCables::socket(n).title) == title) return n;
+    jassertfalse;
     return -1;
   }
-  void drag(int id,Point<float> pt) {
-    if(origin<0) {
-      bay.refresh(true);
-      origin=id;
-      held=bay.cableAt(id<6?id:id-6,id<6);
-      pending=-1;
-    }
-    tipPosition=pt;
-    repaint();
-  }
-  void release(Point<float> pt) {
-    const int to=socketAt(pt);
-    const bool upper=to>=0 && to<6;
-    if(to>=0 && (origin<6 || held>=0) && (origin<6 || !upper)) {
-      bay.liftingSource=upper;
-      bay.lifted=origin<6 && !upper ? -1 : held;
-      bay.dragSource=origin<6 ? origin : held/12;
-      bay.drop(upper ? to : to-6);
-    }
-    origin=held=-1;
-    refresh();
-    repaint();
-  }
-  float centre(int i) const { return float(ports[i]->getBounds().getCentreX()); }
-  // Keep the jacket straight through the sleeve, then round each shoulder.
-  static Path drape(float a,float b,float end,float low,float swing) {
-    Path p;
-    const float span=b-a;
-    const float r=std::copysign(std::min(13.f,std::abs(span)*.22f),span);
-    const float depth=std::max(low,std::max(169.f,end)+12.f);
-    const float y=169.f+(depth-169.f)*.66f;
-    const float z=end+(depth-end)*.66f;
-    // Put the joins on the line between adjacent handles for continuous tangents.
-    const float bias=std::clamp(swing,-.08f*std::abs(span),.08f*std::abs(span));
-    const float left=a+span*.32f+bias, right=b-span*.32f+bias;
-    auto join=[](float x,float h,float control,float floor,float radius) {
-      float weight=std::min(.45f,std::abs(radius)/std::max(1.f,std::abs(control-x)));
-      return Point<float>(x+(control-x)*weight,h+(floor-h)*weight);
-    };
-    auto l=join(a+r,y,left,depth,r), u=join(b-r,z,right,depth,r);
-    p.startNewSubPath(a,166);
-    p.cubicTo(a,y,a+r,y,l.x,l.y);
-    p.cubicTo(left,depth,right,depth,u.x,u.y);
-    p.cubicTo(b-r,z,b,z,b,end-3);
-    return p;
-  }
-  Path cablePath(int k) const {
-    float a=centre(k/12), b=centre(6+k%12);
-    float bend=178.f+std::min(26.f,std::abs(a-b)*.026f)+float((k*7)%14);
-    float dx=0;
-    if(k==bay.swinging) {
-      float t=float((Time::getMillisecondCounterHiRes()-bay.seatedAt)*.001);
-      dx=bay.swingX*.4f*std::exp(-12.f*t)*std::cos(24.f*t);
-      bend+=9*std::exp(-10.f*t)*std::sin(33.f*t);
-    }
-    return drape(a,b,169,bend,dx);
-  }
-  int hit(Point<float> pt) const {
-    float range=5.f;
-    int id=-1;
-    for(int i=0;i<72;i++) if(last[i]) {
-      Point<float> nearest;
-      cablePath(i).getNearestPoint(pt,nearest);
-      float d=nearest.getDistanceFrom(pt);
-      if(d<range || (i==lastSlot && d==range)) { range=d; id=i; }
-    }
-    return id;
-  }
-  void mouseDown(const MouseEvent &e) override {
-    int k=hit(e.position);
-    if(k<0 || bay.editing>=0) return;
-    pending=-1;
-    bay.source=k/12;
-    bay.target=k%12;
-    bay.select();
-    bay.begin();
-    pulling=true;
+  void apply(const Idea &idea) {
+    commit();
+    cables.unplugAll();
+    for (auto &[id, v] : idea.settings) set(id, v);
+    for (auto &[from, to] : idea.wires) cables.join(find(from), find(to));
+    commit();
     refresh();
   }
-  void mouseDrag(const MouseEvent &e) override {
-    if(pulling) { bay.pull(e.getDistanceFromDragStartY(),e.mods.isShiftDown()); refresh(); }
-  }
-  void mouseUp(const MouseEvent &) override {
-    if(pulling) { bay.finish(); pulling=false; refresh(); }
-  }
-  void paintOverChildren(Graphics &g) override {
-    int over=origin<0 ? -1 : socketAt(tipPosition);
-    bool add=origin>=0 && origin<6 && (held<0 || over>=6);
-    auto plug=[&](float x,float y,Colour c,int pose=0) {
-      Graphics::ScopedSaveState save(g);
-      g.addTransform(AffineTransform::scale(.72f).translated(x,y));
-      bay.plug(g,c,pose);
-    };
-    std::array<int,18> sleeves{};
-    for(int pass=0;pass<2;pass++) for(int k=0;k<72;k++) {
-      if (!last[k] || (k==lastSlot)!=bool(pass) || (k==held && !add)) continue;
-      PatchPanel::lead(g,bay.colors[k/12],cablePath(k),pass,.77f);
-      sleeves[k/12]=sleeves[6+k%12]=k/12+1;
+
+  // ---------------------------------------------------------------- Hints --
+  String advice(int node) const {
+    if (!PanelCables::isIn(node)) return {};
+    const auto &in = inSockets[node - outCount];
+    auto quiet = [this](String id) { return raw(id) < .005f; };
+    switch (in.feeds) {
+    case Feeds::width: {
+      const int shape = int(raw(osc(in.index) + "Shape")), wave = shape ? shape : int(raw("wave")) + 1;
+      if (wave != 2 && wave != 5) return "Set WAVEFORM " + String(in.index + 1) + " to square or pulse to hear it.";
+      break;
     }
-    if(origin>=0 && (held>=0 || add)) {
-      int fixed=add ? origin : origin<6 ? 6+held%12 : held/12;
-      int src=add ? origin : held/12;
-      sleeves[fixed]=src+1;
-      auto c=bay.colors[src];
-      auto p=drape(centre(fixed),tipPosition.x,tipPosition.y+24,
-                   std::max(195.f,tipPosition.y+49),0);
-      PatchPanel::lead(g,c,p,true,.77f);
-      int pose=7;
-      for(int i=origin<6 && held>=0 ? 0 : 6;i<18;++i)
-        pose=std::min(pose,PatchPanel::plugPose(tipPosition.getDistanceFrom({centre(i),145.f})/.72f));
-      plug(tipPosition.x,tipPosition.y,c,pose);
+    case Feeds::mixer:
+      if (quiet(osc(in.index) + "Level")) return "Turn up OSCILLATOR " + String(in.index + 1) + " in the mixer to hear it.";
+      break;
+    case Feeds::audio:
+      if (in.index == 0 && quiet("noise")) return "Turn up NOISE in the mixer to hear it.";
+      if (in.index >= 5 && quiet("wet")) return "Turn up MIX in the delay to hear it.";
+      break;
+    case Feeds::control:
+      if ((in.index == ControlVoltage::time1 || in.index == ControlVoltage::time2 || in.index == ControlVoltage::feedback) && quiet("wet"))
+        return "Turn up MIX in the delay to hear it.";
+      break;
+    default: break;
     }
-    for(int i=0;i<18;i++)
-      if(sleeves[i]) plug(centre(i),145,bay.colors[sleeves[i]-1]);
+    return {};
+  }
+
+  // -------------------------------------------------------------- Refresh --
+  unsigned lastLights = 0;
+  int shownSpan = 0;
+  void refresh() {
+    cables.refresh();
+    cables.animate();
+    arp.setFollowing(s.clockPatched());
+    const int n = slot();
+    if (n >= 0) lastSequence = n + 1;
+    const bool rec = recording();
+    mode->setValue(n < 0 ? 0 : rec ? 2 : 1, dontSendNotification);
+    bank->setValue(n < 0 ? int(raw("arpOct")) : bankShown(), dontSendNotification);
+    sequence->setValue(numberShown(), dontSendNotification);
+    const int ratio = int(raw("arpClock"));
+    arpFree->setVisible(ratio == 0);
+    arpDivision->setVisible(ratio != 0);
+    if (ratio) arpDivision->setValue(7 - ratio, dontSendNotification);
+    arpFree->setEnabled(!arp.following);
+    const int steps = n >= 0 ? s.sequences.slots[n].length.load() : 0;
+    const auto last = steps ? s.sequences.slots[n].data[steps - 1].load() : 1;
+    rest->light(rec && steps && last == 0);
+    tie->light(n >= 0 && arp.tie.getToggleState());
+    ratchet->light(n >= 0 && s.sequences.repeats.load() > 1);
+    tap->setEnabled(!arp.following);
+    tap->light(!arp.following && raw("tapBpm") >= 30);
+    refreshDelay(Time::getMillisecondCounterHiRes());
+    multi->light(raw("trigger") > 0);
+    if (raw("link") == 0) resonance2->setValue(raw("res"), dontSendNotification);
+    else resonance2->setValue(raw("resB"), dontSendNotification);
+    for (auto *k : selectors)
+      if (k->resolve && k->link) k->link->sendInitialUpdate();
+    for (auto *k : knobs)
+      if (k->getName().endsWith("Tune")) k->setEnabled(sound.span(k->getName().substring(3, 4).getIntValue() - 1) != 0);
+    const auto mask = s.panelLights.load();
+    const Colour red(0xffff2a18);
+    arpLed->set(mask & 1u);
+    modLed->set(mask & 2u);
+    lfoLed->set(mask & 4u);
+    delayLed->set(mask & 8u, mask & 16u ? Colour(0xffffb52e) : mask & 32u ? Colour(0xff53f07a) : red);
+    lastLights = mask;
+    if (readout.isVisible()) {
+      if (Time::getMillisecondCounterHiRes() > readoutUntil) readout.setVisible(false);
+      else showReadout();
+    }
   }
 };

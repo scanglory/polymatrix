@@ -161,7 +161,7 @@ struct ControlVoltage {
     return mult.audio[i] | (audio[i] ? 1u << audio[i] : 0u);
   }
   int gateFor(int i) const noexcept {
-    return mult.gates[i] ? multFilter+i : trigger[i];
+    return cableGate[i] ? cableBase + cableGate[i] : mult.gates[i] ? multFilter+i : trigger[i];
   }
   float gateSum(int i, bool excludeOwnEnd=false) const noexcept {
     float sum=0;
@@ -173,7 +173,17 @@ struct ControlVoltage {
     return sum;
   }
   bool firstToOsc = false, firstToClock = false;
+  // Panel cables. Each target hears one source at full scale, unsmoothed, so
+  // oscillators can modulate at audio rate. Zero is an empty socket.
+  std::array<int, targetCount> cable{};
+  std::array<int, 2> cableGate{};
+  bool cabled = false, firstCabled = false;
+  static constexpr int cableBase = multAmp + 1;
+  // Attenuator outputs for the sockets, with the knob smoothed.
+  std::array<float, 6> level{}, tap{};
   bool firstUsed() const noexcept {
+    if (firstCabled)
+      return true;
     for (const auto &row : atten)
       if (row.source == rowOut1 || row.cv == rowOut1)
         return true;
@@ -181,12 +191,23 @@ struct ControlVoltage {
            gateFor(1) == utility1;
   }
   std::array<float, 6> output{};
-  std::array<float, targetCount> values{};
+  std::array<float, targetCount> values{}, slew{};
   std::array<bool, targetCount> patched{};
   using Inputs = std::array<float, sourceCount>;
+  float wire(int source, const Inputs &in) const noexcept {
+    return source >= rowOut1 ? tap[source - rowOut1] : in[source];
+  }
   void process(const Inputs &in, float alpha) noexcept {
-    std::array<float, targetCount> sum{};
+    std::array<float, targetCount> sum{}, direct{};
     patched.fill(false);
+    if (cabled)
+      for (int i = 0; i < 6; ++i) {
+        auto &u = atten[i];
+        level[i] += alpha * (u.amount - level[i]);
+        tap[i] = in[u.source] * std::clamp(level[i] + (u.cv == dc ? 0.f : in[u.cv]), -1.f, 1.f);
+        if (i == 1 && !firstUsed())
+          tap[1] += tap[0];
+      }
 
     for (int i = 0; i < 6; i++) {
       auto &u = atten[i];
@@ -203,16 +224,28 @@ struct ControlVoltage {
         patched[target] = true;
       }
     }
+    if (cabled)
+      for (int t = 1; t < targetCount; ++t)
+        if (cable[t]) {
+          direct[t] = std::clamp(wire(cable[t], in), -1.f, 1.f);
+          patched[t] = true;
+        }
     // Cutoff 2 inherits the combined first input until even a silent
     // cable occupies it. Apply before smoothing to avoid a second lag.
-    if (linkCutoff && !patched[cut2])
+    if (linkCutoff && !patched[cut2]) {
       sum[cut2] = sum[cut1];
+      direct[cut2] = direct[cut1];
+    }
     // A patch on a later pitch input interrupts the preceding normalization.
     for (int t = pitch2; t <= pitch4; t++)
-      if (!patched[t])
+      if (!patched[t]) {
         sum[t] = sum[t - 1];
-    for (int i = 1; i < targetCount; i++)
-      values[i] += alpha * (std::clamp(sum[i], -1.f, 1.f) - values[i]);
+        direct[t] = direct[t - 1];
+      }
+    for (int i = 1; i < targetCount; i++) {
+      slew[i] += alpha * (std::clamp(sum[i], -1.f, 1.f) - slew[i]);
+      values[i] = slew[i] + direct[i];
+    }
   }
   bool high(int gate, const Inputs &in) const noexcept {
     switch (gate) {
@@ -239,7 +272,7 @@ struct ControlVoltage {
     case route3:
       return output[gate - utility1] > .2875f;
     default:
-      return false;
+      return gate > cableBase && wire(gate - cableBase, in) > .2875f;
     }
   }
 };

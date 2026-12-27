@@ -116,7 +116,6 @@ struct FlowPanel final : Component {
   std::vector<std::unique_ptr<State::SliderAttachment>> sliders;
   std::vector<std::unique_ptr<State::ComboBoxAttachment>> combos;
   std::unique_ptr<State::ButtonAttachment> legatoBind, longBind, wideBind;
-  const Colour tint[3]{mint, gold, coral};
   int syncedMs = -1;
   int previousTime = -1, previousOffset = -999;
   FlowPanel(State &state) {
@@ -126,7 +125,6 @@ struct FlowPanel final : Component {
       addAndMakeVisible(k);
       k.setTitle(spec.label);
       k.setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
-      k.setColour(Slider::rotarySliderFillColourId, tint[i / 3]);
       k.setColour(Slider::textBoxOutlineColourId, Colours::transparentBlack);
       k.setColour(Slider::textBoxBackgroundColourId, base);
       k.setTextBoxStyle(Slider::TextBoxBelow, false, 85, 21);
@@ -235,8 +233,8 @@ struct FlowPanel final : Component {
     dials[7].setVisible(!sync || ms == 0 || echo[2].getSelectedId() <= 1);
     for (int i = 1; i < 4; i++)
       echo[i].setVisible(sync);
-    menus[4].setBounds(644, 35, 140, 30);
-    menus[5].setBounds(790, 35, 140, 30);
+    menus[4].setBounds(644, sync ? 35 : 78, 140, 30);
+    menus[5].setBounds(790, sync ? 35 : 78, 140, 30);
     echo[0].setBounds(790, 3, 140, 29);
     echo[1].setBounds(644, 90, 140, 29);
     echo[2].setBounds(790, 90, 140, 29);
@@ -271,53 +269,46 @@ struct FlowPanel final : Component {
     gated.setBounds(484, 79, 130, 30);
   }
   void paint(Graphics &g) override {
-    auto label = [&](String name, Colour c, int x, int y, int w) {
-      g.setColour(c);
-      g.setFont(FontOptions(14, Font::bold));
-      g.drawText(name, x, y, w, 22, Justification::centred);
-    };
-    const char *title[]{"FILTER", "PERFORMANCE", "STEREO DELAY"};
+    Panel::Print p{*this, g};
+    p.plate({0, 0, 308, 286}, Panel::green);
+    p.plate({316, 0, 308, 286});
+    p.plate({632, 0, 308, 286}, Panel::purple);
+    p.knobs(*this);
     const char *names[]{"Res 2",  "Tracking", "Fine tune", "Glide", "Detune",
                         "Volume", "Time",     "Spacing",   "Motion"};
-    for (int i = 0; i < 3; i++) {
-      int x = i * 316;
-      faceplate(g, {float(x), 0, 308, 286});
-      if (i == 1) {
-        label("VCA MODE", gold, 326, 8, 151);
-        label("TRIGGER", gold, 484, 8, 130);
-      } else
-        label(title[i], tint[i], x, 8, i == 0 ? 76 : 150);
-      g.setColour(base);
-      g.drawHorizontalLine(119, x + 12, x + 296);
-    }
-    label(syncedMs >= 0 ? "Clock source" : "Right clock", ink, 644, 66, 140);
-    label(syncedMs >= 0 ? "Left division" : "Feedback path", ink, 790, 66, 140);
-    for (int i = 0; i < 2; i++)
-      label(i == 1 ? String("Resonance") : flowMenus[i].name, ink,
-            316 * (i / 2) + 3, 45 + (i % 2) * 39, 108);
+    for (int i = 0; i < 3; i++)
+      p.rule(i * 316 + 12.f, 121.5f, i * 316 + 296.f, 121.5f);
+    p.title("FILTER", 0, 6, 76, 26);
+    p.text("VCA MODE", 326, 9, 151, 24);
+    p.text("TRIGGER", 484, 9, 130, 24);
+    p.title("STEREO DELAY", 632, 5, 150, 26);
+    p.text(syncedMs >= 0 ? "Clock source" : "Right clock", 644, syncedMs >= 0 ? 66 : 54, 140, 23);
+    p.text(syncedMs >= 0 ? "Left division" : "Feedback path", 790, syncedMs >= 0 ? 66 : 54, 140, 23);
+    p.text(flowMenus[0].name, 3, 45, 108, 23);
+    p.text("Resonance", 3, 84, 108, 23);
     for (int i = 0; i < 9; i++)
-      label(i == 6 && syncedMs > 0            ? "Time CV"
-            : i == 7 && !dials[7].isVisible() ? "Left time"
-                                              : names[i],
-            ink, 6 + 316 * (i / 3) + 99 * (i % 3), 124, 99);
+      p.text(i == 6 && syncedMs > 0            ? "Time CV"
+             : i == 7 && !dials[7].isVisible() ? "Left time"
+                                               : names[i],
+             6 + 316 * (i / 3) + 99 * (i % 3), 126, 99, 23);
     if (!dials[0].isVisible()) {
-      label("LINKED", mint, 6, 172, 99);
-      label("to Res 1", ink, 6, 198, 99);
+      p.text("LINKED", 6, 178, 99, 22);
+      p.note("to Res 1", 6, 198, 99, 20);
     }
     auto baseTime = syncedMs > 0 ? float(syncedMs) : float(dials[6].getValue());
     if (!poly.isVisible() && !priority.isVisible())
-      label("Unison in Mix", gold, 461, 253, 154);
+      p.note("Unison is on", 461, 254, 154, 22);
     int l = syncedMs > 0 ? leftMs
                          : int(std::clamp(baseTime + float(dials[7].getValue()),
                                           35.f, 780.f));
     const bool showLong = syncedMs < 0 && longDelay.getToggleState() && freeRight > 0;
-    label(syncedMs == 0 ? String("Waiting for clock") :
-          "L " + String(showLong ? leftMs : l) + "  R " +
-          String(showLong ? freeRight : roundToInt(baseTime)) + " ms", coral, 803, 253, 135);
+    p.note(syncedMs == 0 ? String("Waiting for clock") :
+           "L " + String(showLong ? leftMs : l) + "   R " +
+           String(showLong ? freeRight : roundToInt(baseTime)) + " ms", 806, 254, 130, 22, 15);
     if (syncedMs > 0) {
-      label("R " + String(syncedMs) + " ms", coral, 638, 166, 99);
+      p.text("R " + String(syncedMs) + " ms", 638, 166, 99, 22);
       if (!dials[7].isVisible())
-        label("L " + String(leftMs) + " ms", coral, 737, 166, 99);
+        p.text("L " + String(leftMs) + " ms", 737, 166, 99, 22);
     }
   }
 };

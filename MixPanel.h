@@ -230,35 +230,31 @@ struct MixPanel final : Component {
     unison.setBounds(396, 242, 240, 33);
   }
   void paint(Graphics &g) override {
-    faceplate(g, {0, 0, 264, 286});
-    faceplate(g, {272, 0, 384, 286});
-    faceplate(g, {664, 0, 276, 286});
-    auto text = [&](String t, int x, int y, int w, Colour c) {
-      g.setColour(c);
-      g.setFont(FontOptions(14, Font::bold));
-      g.drawText(t, x, y, w, 24, Justification::centred);
-    };
+    Panel::Print p{*this, g};
+    p.plate({0, 0, 264, 286});
+    p.plate({272, 0, 384, 286}, Panel::blue);
+    p.plate({664, 0, 276, 286});
+    p.knobs(*this);
     String heading = "MIXER CURVE";
     if (model.getSelectedId() == 2) {
       const float knee = MixerModel::onset(shown, float(taper.getValue()), displayedCurve());
       heading = "KNEE  " + (knee > 1.f ? String(">100%") : String(roundToInt(100 * knee)) + "%")
                 + "   /   " + String(shown, 2) + "x";
     }
-    text(heading, 0, 7, 264, gold);
-    text("Unison", 280, 246, 115, violet);
-    text("OSCILLATOR TUNING", 272, 7, 384, violet);
-    text("INPUTS & GATES", 664, 7, 276, mint);
+    p.title(heading, 0, 8, 264, 26);
+    p.text("UNISON", 280, 247, 115, 24);
+    p.title("OSCILLATOR TUNING", 272, 6, 384, 26);
+    p.title("INPUTS & GATES", 664, 8, 276, 26);
     const char *names[] = {"Variance", "Drift", "Tune span", "Noise HP",
                            "Instrument"};
     for (int i = 0; i < 5; i++)
-      text(names[i], dials[i].getX(), i < 3 ? 69 : 36, 124, ink);
-    text("Gate hold", 672, 244, 78, mint);
-    g.setColour(base);
-    g.fillRoundedRectangle(18, 86, 228, 125, 6);
-    g.setColour(ink.withAlpha(.16f));
+      p.text(names[i], dials[i].getX(), i < 3 ? 70 : 37, 124, 24);
+    p.text("GATE HOLD", 672, 245, 78, 24);
+    p.window({18, 84, 228, 127});
+    g.setColour(Panel::white.withAlpha(.13f));
     for (int i = -2; i <= 2; i++) {
       g.drawHorizontalLine(148 + i * 26, 23, 241);
-      g.drawVerticalLine(132 + i * 49, 91, 206);
+      g.drawVerticalLine(132 + i * 49, 89, 206);
     }
     const auto limits = displayedCurve();
     const float yScale = model.getSelectedId() == 2 ? 56.f / std::max({1.f, limits.negative, limits.positive}) : 56.f;
@@ -272,9 +268,11 @@ struct MixPanel final : Component {
       else
         path.lineTo(132 + i, 148 - yScale * y);
     }
+    g.setColour(gold.withAlpha(.16f));
+    g.strokePath(path, PathStrokeType(8.f, PathStrokeType::curved, PathStrokeType::rounded));
     g.setColour(gold);
-    g.strokePath(path, PathStrokeType(2.2f));
+    g.strokePath(path, PathStrokeType(2.4f, PathStrokeType::curved, PathStrokeType::rounded));
     if (model.getSelectedId() != 2)
-      text("Bus response at " + String(shown, 2) + "x", 0, 214, 264, ink);
+      p.note("Bus response at " + String(shown, 2) + "x", 0, 215, 264, 24, 15);
   }
 };

@@ -20,8 +20,10 @@ struct PatchPanel final : Component, public TooltipClient, private Timer {
   const std::array<String, 12> dst{
       "Pitch 1", "Pitch 2", "Pitch 3", "Pitch 4", "Pulse width", "Drive",
       "Cutoff",  "Spacing", "Res 1",   "Res 2",   "Delay mix",   "Feedback"};
-  const std::array<Colour, 6> colors{violet, Colour(0xff93b3ec), mint, gold,
-                                     coral,  Colour(0xffe796c6)};
+  // Rubber colours, each with a plug to match.
+  const std::array<Colour, 6> colors{Colour(0xff2f7fc4), Colour(0xff3f9f45), Colour(0xffe0b322),
+                                     Colour(0xffc8322b), Colour(0xffd9d6cf), Colour(0xff7b7b82)};
+  static constexpr int plugFrames[6]{4, 5, 3, 2, 0, 1};
   std::function<float(int)> read;
   std::function<void(int, float)> write;
   std::function<void(int, bool)> gesture;
@@ -236,88 +238,48 @@ struct PatchPanel final : Component, public TooltipClient, private Timer {
       bool selected = index == (output ? highlight / 12 : highlight % 12);
       if (output == panel.liftingSource && panel.dragSource >= 0)
         selected = getBounds().contains(panel.pointer.toInt());
-      Colour c =
-          panel.colors[output ? index
-                              : (panel.dragSource >= 0 ? panel.dragSource
-                                                       : highlight / 12)];
-      float x = getWidth() * .5f, y = output ? 38.f : 35.f;
+      int lead = output ? index : panel.dragSource >= 0 ? panel.dragSource : highlight / 12;
+      const float x = getWidth() * .5f, y = output ? 38.f : 35.f;
       bool connected = false;
       for (int k = 0; k < 72; k++)
         if (panel.values[k] != 0 && k != panel.lifted && index == (output ? k / 12 : k % 12)) {
           connected = true;
-          if (!output && (!selected || panel.values[highlight] == 0))
-            c = panel.colors[k / 12];
+          if (!output && (!selected || panel.values[highlight] == 0)) lead = k / 12;
         }
-      auto disc = [&](float radius) {
-        return Rectangle<float>(radius * 2, radius * 2).withCentre({x, y});
-      };
-      g.setColour(Colours::black.withAlpha(.55f));
-      g.fillEllipse(disc(16).translated(1, 2));
-      if (selected || hover || hasKeyboardFocus(true)) {
-        g.setColour(hasKeyboardFocus(true) ? ink : c);
-        g.drawEllipse(disc(18), 2);
-      }
-      g.setImageResamplingQuality(Graphics::highResamplingQuality);
-      g.setOpacity(1.f);
-      g.drawImage(panel.socket, disc(16.5f));
+      const auto plate = Panel::plateUnder(*this), print = Panel::inkOn(plate);
+      Panel::sprite(g, Panel::art().jack, 0, 1, 168, 168, {x, y}, 44, 44);
+      const bool focused = hasKeyboardFocus(true);
+      if (selected || hover || focused)
+        Panel::ring(g, {x, y}, 19.5f, focused ? Skin::focus() : print.withAlpha(selected ? 1.f : .6f), 2);
       if (panel.swinging >= 0 && endJack(panel.swinging, panel.seatedSource) ==
-          (output ? index : 6 + index) && panel.contact > 0) {
-        g.setColour(ink.withAlpha(.85f * panel.contact));
-        g.drawEllipse(disc(24.f - 7.f * panel.contact), 2);
-      }
-      bool fixedEnd = panel.dragSource >= 0 && (panel.liftingSource
+          (output ? index : 6 + index) && panel.contact > 0)
+        Panel::ring(g, {x, y}, 26.f - 7.f * panel.contact, print.withAlpha(.85f * panel.contact), 2);
+      const bool fixedEnd = panel.dragSource >= 0 && (panel.liftingSource
                           ? !output && panel.lifted >= 0 && panel.lifted % 12 == index
                           : output && panel.dragSource == index);
-      if (connected || fixedEnd) {
-        Graphics::ScopedSaveState save(g);
-        g.addTransform(
-            AffineTransform::scale(1, output ? 1.f : -1.f).translated(x, y));
-        panel.plug(g, c);
+      if (connected || fixedEnd) drawPlug(g, {x, y}, lead, output);
+      const Rectangle<int> name(0, output ? 0 : 57, getWidth(), 20);
+      const auto font = Panel::legend(17.5f);
+      if (selected) {
+        g.setColour(print);
+        g.fillRect(Rectangle<float>(Panel::textWidth(font, getName()) + 10, 17).withCentre(name.toFloat().getCentre()));
       }
-      g.setColour(output && (selected || hover) ? c.brighter(.35f) : ink);
-      g.setFont(FontOptions(13, Font::bold));
-      g.drawFittedText(getName(), 0, output ? 0 : 56, getWidth(), 18,
-                       Justification::centred, 1);
+      g.setColour(selected ? plate : print);
+      g.setFont(font);
+      g.drawFittedText(getName(), name.translated(0, 1), Justification::centred, 1, .7f);
     }
   };
-  // The centreline also drives hit testing. Raised edges catch light from above left.
-  static void lead(Graphics &g, Colour c, const Path &p, bool selected, float scale=1.f) {
-    if (!selected) c=c.darker(.18f);
-    auto layer=[&](float width, Colour shade, float dx, float dy) {
-      g.setColour(shade);
-      g.strokePath(p,PathStrokeType(width*scale,PathStrokeType::curved,PathStrokeType::rounded),
-                   AffineTransform::translation(dx*scale,dy*scale));
-    };
-    layer(17,Colours::black.withAlpha(.10f),2,6);
-    layer(13,Colours::black.withAlpha(.22f),2,5);
-    layer(11,Colours::black.withAlpha(.48f),1,3);
-    layer(10,c.darker(2.4f),0,0);
-    layer(8.6f,c.darker(.75f),0,-.45f);
-    layer(6.7f,c,-.45f,-1);
-    layer(3.3f,c.brighter(selected?.85f:.44f),-1,-1.85f);
-    layer(1.1f,Colours::white.withAlpha(selected?.55f:.27f),-1.2f,-2.2f);
-    layer(.7f,c.brighter(.18f),1.2f,3.2f);
+  // The centreline also drives hit testing.
+  static constexpr float rubber = .62f;
+  static void lead(Graphics &g, Colour c, const Path &p, bool selected) {
+    Panel::Jacket::shadow(g, p, rubber);
+    Panel::Jacket::draw(g, p, selected ? c.brighter(.12f) : c, rubber);
   }
-  const Image plugs=ImageCache::getFromMemory(InstrumentArt::Plugs_png,InstrumentArt::Plugs_pngSize);
-  // A single Blender atlas. Withdrawal follows distance, independent of frame rate.
-  static int plugPose(float distance) {
-    return std::clamp(roundToInt(distance / 5.f),0,7);
+  static void drawPlug(Graphics &g, Point<float> at, int source, bool upper) {
+    Graphics::ScopedSaveState save(g);
+    if (upper) g.addTransform(AffineTransform::rotation(MathConstants<float>::pi, at.x, at.y));
+    Panel::sprite(g, Panel::art().plug, plugFrames[source], 6, 288, 288, at, 78, 78);
   }
-  void plug(Graphics &g,Colour c,int pose=0) const {
-    int i=int(std::find(colors.begin(),colors.end(),c)-colors.begin());
-    if(i>=6) return;
-    float lift=pose/7.f;
-    g.setColour(Colours::black.withAlpha(.3f-.14f*lift));
-    g.fillRoundedRectangle(-9+lift*3,-4+lift*4,24,36,10);
-    g.setColour(Colours::black.withAlpha(.56f-.35f*lift));
-    g.fillRoundedRectangle(-9+lift*3,-5+lift*4,21,32,9);
-    g.setOpacity(1.f);
-    g.setImageResamplingQuality(Graphics::highResamplingQuality);
-    g.drawImage(plugs,-16,-27,32,64,128*i,256*pose,128,256);
-  }
-  bool colourRail = false;
-  const Image socket = ImageCache::getFromMemory(InstrumentArt::Socket_png,
-                                                  InstrumentArt::Socket_pngSize);
   OwnedArray<Jack> jacks;
   int slot() const { return source * 12 + target; }
   PatchPanel() {
@@ -482,7 +444,6 @@ struct PatchPanel final : Component, public TooltipClient, private Timer {
     redo.setEnabled(!future.empty() && editing < 0);
     if (!amount.isMouseButtonDown())
       amount.setValue(v * 100, dontSendNotification);
-    amount.setColour(Slider::trackColourId, colors[source]);
     amount.setTooltip(routeHelp(slot()));
     remove.setEnabled(v != 0);
     invert.setEnabled(v != 0);
@@ -520,34 +481,13 @@ struct PatchPanel final : Component, public TooltipClient, private Timer {
     remove.setBounds(getWidth() - 137, 242, 120, 31);
   }
   void paintOverChildren(Graphics &g) override {
-    if (dragSource < 0)
-      return;
-    Graphics::ScopedSaveState save(g);
-    g.addTransform(
-        AffineTransform::scale(1, liftingSource ? 1.f : -1.f).translated(pointer.x, pointer.y));
-    int pose=7;
-    for(int i=liftingSource?0:6;i<(liftingSource?6:18);++i) {
-      auto box=jacks[i]->getBounds();
-      Point<float> centre(float(box.getCentreX()),float(box.getY()+(liftingSource?38:35)));
-      pose=std::min(pose,plugPose(pointer.getDistanceFrom(centre)));
-    }
-    plug(g, colors[dragSource], pose);
+    if (dragSource >= 0) drawPlug(g, pointer, dragSource, liftingSource);
   }
   void paint(Graphics &g) override {
-    g.setGradientFill(ColourGradient(Colour(0xff353b43), 0, 0,
-                                     Colour(0xff1b1f25), 0, 238, false));
-    g.fillRoundedRectangle(getLocalBounds().toFloat(), 9);
-    g.setColour(Colours::white.withAlpha(.15f));
-    g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(.5f), 9, 1);
-    // A contrasting rail separates the destination row from the sources.
-    g.setGradientFill(ColourGradient(Colour(0xff944724), 0, 160,
-                                     Colour(0xff69301b), getWidth(), 232, false));
-    if (colourRail)
-      g.fillRect(1, 162, getWidth() - 2, 71);
-    g.setColour(Colour(0xff0f1115));
-    g.drawHorizontalLine(233, 10, getWidth() - 10);
-    g.setColour(Colour(0xff40444a));
-    g.drawHorizontalLine(234, 10, getWidth() - 10);
+    Panel::Print p{*this, g};
+    p.plate(getLocalBounds().toFloat());
+    // The destinations sit on their own plate, below the sources.
+    p.plate({8, 160, float(getWidth()) - 16, 76}, Panel::blue);
     for (int pass = 0; pass < 2; ++pass)
       for (int k = 0; k < 72; ++k)
         if (k != lifted && values[k] != 0 && int(k == highlighted()) == pass)
@@ -556,9 +496,9 @@ struct PatchPanel final : Component, public TooltipClient, private Timer {
       if (k != lifted && values[k] < 0) {
         auto pt = paths[k].getPointAlongPath(paths[k].getLength() * .80f);
         auto mark = Rectangle<float>(15, 15).withCentre(pt);
-        g.setColour(base);
+        g.setColour(Colour(0xff0b0b0c));
         g.fillEllipse(mark);
-        g.setColour(colors[k / 12]);
+        g.setColour(Panel::white);
         g.drawEllipse(mark, 1.25f);
         g.setColour(ink);
         g.fillRect(pt.x - 4, pt.y - 1, 8.f, 2.f);
@@ -577,17 +517,10 @@ struct PatchPanel final : Component, public TooltipClient, private Timer {
       lead(g, colors[dragSource], line, true);
     } else if (std::none_of(values.begin(), values.end(),
                             [](float v) { return v != 0; })) {
-      g.setColour(ink.withAlpha(.8f));
-      g.setFont(FontOptions(14));
-      g.drawText("Drag a source to a destination, or click each in turn", 12,
-                 90, getWidth() - 24, 50, Justification::centred);
+      p.note("Drag from a source on top to a target below, or click one and then the other", 12, 98, getWidth() - 24, 40, 17);
     }
-    g.setColour(ink);
-    g.setFont(FontOptions(14, Font::bold));
-    g.drawText(src[source] + "  >  " + dst[target], 16, 240, 166, 34,
-               Justification::centredLeft);
-    g.setColour(colors[source]);
-    g.drawText("Depth", 184, 240, 54, 34, Justification::centredRight);
+    p.text(src[source] + "  >  " + dst[target], 16, 241, 166, 34, 19, Justification::centredLeft);
+    p.text("Depth", 184, 241, 54, 34, 18, Justification::centredRight);
   }
 };
 } // namespace
