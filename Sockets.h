@@ -123,28 +123,26 @@ inline StringArray plugChoices() {
 
 struct Patch {
   std::array<int, plugCount> plugs{};
-  // The output driving a mult. The other mult may stand in between, once.
-  int driver(int group, bool chained = false) const noexcept {
-    for (int j = 0; j < 4; ++j) {
-      const int from = plugs[inCount + group * 4 + j];
-      if (from > 0 && from <= outCount) return from;
-      if (from > outCount && !chained && (from - outCount - 1) / 4 != group)
-        return driver(1 - group, true);
+  // Zero is empty, then outputs, then mult sockets, as in plugChoices.
+  static int groupOf(int choice) noexcept { return choice > outCount ? (choice - outCount - 1) / 4 : -1; }
+  // The output driving a mult, one-based. A cable between the two mults joins
+  // them whichever way round it was plugged in.
+  int driver(int group) const noexcept {
+    int found[2]{};
+    bool joined = false;
+    for (int i = 0; i < multCount; ++i) {
+      const int from = plugs[inCount + i], own = i / 4;
+      if (from > 0 && from <= outCount) {
+        if (!found[own]) found[own] = from;
+      } else if (from > outCount)
+        joined |= groupOf(from) != own;
     }
-    return 0;
+    return found[group] ? found[group] : joined ? found[1 - group] : 0;
   }
   // The output a plug finally hears, one-based. Zero while nothing drives it.
   int origin(int plug) const noexcept {
     const int from = plugs[plug];
-    if (from <= outCount) return from;
-    int group = (from - outCount - 1) / 4;
-    if (int d = driver(group)) return d;
-    // A cable between mults works in either direction.
-    for (int j = 0; j < 4; ++j) {
-      const int other = plugs[inCount + (1 - group) * 4 + j];
-      if (other > outCount && (other - outCount - 1) / 4 == group) return driver(1 - group);
-    }
-    return 0;
+    return from <= outCount ? from : driver(groupOf(from));
   }
   void apply(Engine &e) const noexcept {
     e.sockets = {};

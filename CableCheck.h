@@ -95,6 +95,40 @@ void checkCableHands() {
   require(c.count() == 3 && c.driver(t.find("Mult 2 socket 4")) == t.find("Modulation S/H out"));
   t.drag("LFO square out", "Mult 1 socket 3");
   require(c.count() == 3);
+  // A cable between mults carries the signal whichever way it was plugged in,
+  // and what the panel shows is what the engine plays.
+  c.unplugAll();
+  t.drag("Modulation S/H out", "Mult 1 socket 1");
+  t.drag("Mult 2 socket 1", "Mult 1 socket 2");
+  t.drag("Mult 2 socket 2", "Filter cutoff 1 in");
+  const int sampleHold = t.find("Modulation S/H out"), cutoff = t.find("Filter cutoff 1 in") - outCount;
+  require(c.driver(t.find("Mult 2 socket 1")) == sampleHold && t.synth.patched().origin(cutoff) == sampleHold + 1);
+  t.drag("LFO square out", "Mult 2 socket 3");
+  require(c.count() == 3 && t.synth.patched().origin(cutoff) == sampleHold + 1);
+  // The joining cable can move along its mult, and a socket holds one plug.
+  t.drag("Mult 1 socket 2", "Mult 1 socket 4");
+  require(c.count() == 3 && !c.occupied(t.find("Mult 1 socket 2")) && t.synth.patched().origin(cutoff) == sampleHold + 1);
+  t.drag("Delay mix in", "Mult 2 socket 2");
+  require(c.count() == 3 && !t.plug("Delay mix in"));
+  // Undo with a plug under the finger empties the hand.
+  c.unplugAll();
+  f.commit();
+  t.drag("Modulation S/H out", "Filter cutoff 1 in");
+  f.commit();
+  const auto seat = PanelCables::place(t.find("Filter cutoff 1 in"));
+  for (bool lifted : {false, true}) {
+    c.mouseDown(t.mouse(seat, seat));
+    if (lifted) c.mouseDrag(t.mouse(seat.translated(80, 40), seat));
+    f.replay(false);
+    f.refresh();
+    c.mouseDrag(t.mouse(seat.translated(200, 90), seat));
+    require(c.fixed < 0 && c.count() == 0);
+    c.mouseUp(t.mouse(PanelCables::place(t.find("Filter cutoff 2 in")), seat));
+    require(c.fixed < 0 && c.count() == 0);
+    f.replay(true);
+    f.refresh();
+    require(c.count() == 1);
+  }
   // The settings page's attenuator menus are cables too.
   c.unplugAll();
   for (int row = 0; row < 3; ++row) {

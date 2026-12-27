@@ -127,7 +127,10 @@ struct PanelCables final : Component {
     if (next == cables) return false;
     for (int i = 0; i < plugCount; ++i) patch.plugs[i] = int(raw(plugId(i)));
     cables = std::move(next);
-    hoverCable = selected = -1;
+    // Undo, a program or automation can take a cable out of the hand that
+    // holds it. Every index points into the list that has just been replaced.
+    hoverCable = selected = downCable = downNode = swinging = -1;
+    if (moving.from >= 0 && std::find(cables.begin(), cables.end(), moving) == cables.end()) release();
     route();
     repaint();
     if (changed) changed();
@@ -159,21 +162,28 @@ struct PanelCables final : Component {
   bool live(const Cable &c) const { return driver(c.from) >= 0; }
 
   // --- What fits where ----------------------------------------------------
+  // A cable in the hand counts as unplugged, so it never blocks its own move.
+  bool taken(int n) const {
+    for (auto &c : cables)
+      if (!(c == moving) && (c.from == n || c.to == n)) return true;
+    return false;
+  }
+  bool driven(int n) const {
+    if (isOut(n)) return true;
+    auto rest = patch;
+    if (moving.to >= 0) rest.plugs[moving.to - outCount] = 0;
+    return isMult(n) && rest.driver(group(n)) > 0;
+  }
   // 0 cannot connect, 1 works, 2 is a natural partner.
   int fit(int a, int b) const {
     if (a < 0 || b < 0 || a == b) return 0;
     if ((isOut(a) && isOut(b)) || (isIn(a) && isIn(b))) return 0;
-    if (isMult(a) && isMult(b)) {
-      if (group(a) == group(b) || occupied(b)) return 0;
-      return driver(a) >= 0 && driver(b) >= 0 ? 0 : 1;
-    }
+    // A mult socket holds one plug, whichever end of the cable it is.
+    if ((isMult(a) && taken(a)) || (isMult(b) && taken(b))) return 0;
+    if (isMult(a) && isMult(b)) return group(a) == group(b) || (driven(a) && driven(b)) ? 0 : 1;
     if (isIn(a) || (isMult(a) && isOut(b))) std::swap(a, b);
-    if (isMult(b)) { // An output into a mult.
-      const auto held = moving.to >= 0 ? moving.to : -1;
-      if (held != b && occupied(b)) return 0;
-      return driver(b) >= 0 && !(held >= 0 && isMult(held) && group(held) == group(b)) ? 0 : 1;
-    }
-    if (isMult(a) && driver(a) < 0) return 1;
+    if (isMult(b)) return driven(b) ? 0 : 1; // An output into a mult.
+    if (isMult(a) && !driven(a)) return 1;
     return inSockets[b - outCount].suits & suit(kind(a)) ? 2 : 1;
   }
   void clearMenu(int menu) {
@@ -595,7 +605,7 @@ struct PanelCables final : Component {
     if (swallow || downNode < 0) return;
     if (!travelled && e.position.getDistanceFrom(downAt) > 12) {
       travelled = dragging = true;
-      const bool copy = e.mods.isAltDown() && !isIn(downNode);
+      const bool copy = e.mods.isAltDown() && isOut(downNode);
       if (downCable >= 0 && !copy) hold(cables[downCable].other(downNode), cables[downCable]);
       else hold(downNode);
     }
@@ -643,9 +653,14 @@ struct PanelCables final : Component {
       const auto c = cables[i];
       if (i == cable || (node >= 0 && (c.from == node || c.to == node)))
         add(m, String("Unplug ") + socket(c.from).title + String::fromUTF8(" \xe2\x86\x92 ") + socket(c.to).title,
-            [this, c] { unplug(c); refresh(); });
+            [this, c] {
+              if (std::find(cables.begin(), cables.end(), c) != cables.end()) unplug(c);
+              refresh();
+            });
     }
-    if (node >= 0) {
+    bool room = false;
+    for (int n = 0; n < nodeCount && !room; ++n) room = fit(node, n) > 0;
+    if (room) {
       m.addSectionHeader(isIn(node) ? "Connect from" : "Connect to");
       PopupMenu others;
       for (int n = 0; n < nodeCount; ++n)
