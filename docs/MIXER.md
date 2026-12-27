@@ -4,6 +4,10 @@
 
 In Mix, raise Drift to 4–8 cents and hold a chord. Enable Organic drift to hear slow changes in how the oscillators beat against each other. The switch defaults off. At zero drift both positions produce identical audio for the test patch.
 
+With Organic drift on, the four oscillators also have slightly different ramp curvature, triangle symmetry and square/pulse widths before the mixer. The shape variation rises from zero to its full amount at six cents. Above that, only pitch excursion continues to increase. The pure sine shape stays untouched. These are design choices, not measurements of a Matriarch. Saved patches with Organic drift on and positive drift will sound slightly different.
+
+Run `build/qa/venv/bin/python clean_oscillator_test.py OLD.vst3 NEW.vst3` with the original 0.77.0 and candidate VST3 paths. The dry comparison in `build/analogcheck/Clean-AB.wav` plays the original and revised triangle, then the original and revised square, four seconds each. Both versions use Organic drift at six cents, drive at 0.52 and no rack or delay.
+
 One shared tuning change and two independent changes per oscillator run at 32 Hz with linear interpolation between updates. A fixed seed gives repeatable renders from a fresh instance. The motion continues between notes. The knob bounds pitch excursion in cents. The two modes have different typical excursions even at equal knob values.
 
 [Atlanta chords](../build/Drift-Keys.wav) and [beat](../build/Drift-Beat.wav) use a Dusk preset with detune zero and Drift at six cents. The second half enables Organic drift. [Blind listening](../build/Drift-Beat-ABX.html) · [Checks](../evidence/drift-audition.txt)

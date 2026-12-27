@@ -64,7 +64,7 @@ struct MixPanel final : Component {
         organicLink(s, "organicDrift", organic),
         drive(s.getRawParameterValue("drive")) {
     addAndMakeVisible(organic);
-    organic.setTooltip("Set Drift above zero to hear slow shared tuning changes and individual oscillator movement. Off uses repeating waves.");
+    organic.setTooltip("Set Drift above zero to hear shared pitch drift and subtle differences in ramp, triangle and pulse shape. Off uses repeating waves.");
     addAndMakeVisible(hqDrive);
     hqDrive.setTitle("HQ drive");
     hqDrive.setTooltip("Reduce aliasing in both mixer curves. Most audible on bright chords at high Drive.");

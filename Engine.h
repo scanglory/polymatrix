@@ -564,7 +564,7 @@ struct Engine {
              : sourceFactor == 4 ? 4
              : sourceFactor == 2 ? 2
                                  : 1;
-    std::array<float, 4> steps{};
+    std::array<float, 4> steps{}, character{};
     int n = std::clamp(count, 1, 4);
     for (int i = 0; i < 4; ++i) {
       // Independent slow pitch wander. Detune is the outer pair's offset in
@@ -575,6 +575,13 @@ struct Engine {
       float motionCents=std::sin(tau*lfo[i]);
       if(driftBlend>0)
         motionCents=std::lerp(motionCents,oscillatorDrift.value(i,rate),driftBlend);
+      // Component spread plus slow waveform movement. The per-oscillator
+      // offsets are voicing choices, independent of the drive and noise paths.
+      if (driftBlend > 0 && wander > 0) {
+        constexpr float trim[] = {.72f, -.55f, .43f, -.68f};
+        character[i] = driftBlend * std::min(wander / 6.f, 1.f) *
+                       (trim[i] + .28f * oscillatorDrift.value((i+1)%4, rate));
+      }
       float offset = bendCents * (.5f * bendRange) + cents[i] + motion.cents[i] +
                      (n == 1 ? 0 : spread * (2.f * i / (n - 1) - 1)) +
                      wander * motionCents;
@@ -706,9 +713,12 @@ struct Engine {
         pwm = wavePatch.select(2*i+1, pwm, alpha / os);
         float shift =
             std::clamp(motion.width + pwm * widthAmount[i], -.45f, .45f);
-        float offsetWidth = std::clamp(shift + bias * .0046f, -.45f, .45f);
+        // Fade the second harmonic before Nyquist, including FM excursions.
+        const float color = character[i] * std::clamp((.24f - inc * os) * 16.f, 0.f, 1.f);
+        const float skew = .009f * color;
+        float offsetWidth = std::clamp(shift + bias * .0046f + skew, -.45f, .45f);
         float duty =
-            std::clamp(pulseWidth - bias * .00265625f + shift, .05f, .95f);
+            std::clamp(pulseWidth - bias * .00265625f + shift + skew, .05f, .95f);
         float p = static_cast<float>(phase[i]),
               q = p < 0.5f ? p + 0.5f : p - 0.5f;
         float edge = blep(p, inc);
@@ -740,6 +750,15 @@ struct Engine {
               signal, partialSum(p, step, tri, duty, weights, offsetWidth),
               blend);
         }
+        // Zero-mean curvature on the ramp and asymmetry on the triangle.
+        // Both corrections are periodic and keep the fundamental unchanged.
+        const auto contour = [&](float phaseIn) {
+          return color * (.045f * weights[0] * std::cos(2 * tau * phaseIn)
+                        + .065f * weights[2] * std::sin(2 * tau * phaseIn));
+        };
+        const bool shapedWave = color != 0 && (weights[0] != 0 || weights[2] != 0);
+        if (shapedWave)
+          signal += contour(p);
         signal += syncResidual[i];
         syncResidual[i] = 0;
         if (i > 0 && hardSync[i - 1] && remainder >= 0) {
@@ -752,6 +771,8 @@ struct Engine {
                        4 * std::min(at, 1 - at) * weights[2] -
                        std::sin(tau * at) * weights[3] +
                        (at >= duty ? 2.f : 0.f) * weights[4];
+          if (shapedWave)
+            jump += contour(0) - contour(at);
           float tail = float(remainder);
           signal += .5f * jump * tail * tail;
           syncResidual[i] = -.5f * jump * (1 - tail) * (1 - tail);
