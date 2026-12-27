@@ -16,6 +16,7 @@ struct SoundStrip final : Component {
   bool sideB = false;
   Values other;
   int otherOrigin = -1;
+  std::function<void()> switched; // Undo steps belong to one side of A/B.
   Values snapshot() const {
     Values v;
     v.reserve(params.size());
@@ -66,7 +67,7 @@ struct SoundStrip final : Component {
     addAndMakeVisible(tone);
     tone.setTitle("Tone A to B");
     tone.setSliderStyle(Slider::LinearHorizontal);
-    tone.setTextBoxStyle(Slider::TextBoxRight, false, 48, 24);
+    tone.setTextBoxStyle(Slider::NoTextBox, true, 0, 0);
     tone.setTextValueSuffix("%");
     tone.setColour(Slider::trackColourId, mint);
     tone.setColour(Slider::thumbColourId, gold);
@@ -85,9 +86,9 @@ struct SoundStrip final : Component {
     prev.setTooltip("Load the previous factory sound.");
     next.setTooltip("Load the next factory sound.");
     selector.setTooltip("Choose a factory sound.");
-    tone.setTooltip("Blend tone settings between A and B. Open FX to include more controls.");
-    a.setTooltip("Switch to sound A.");
-    b.setTooltip("Switch to sound B.");
+    tone.setTooltip("Slides between sound A and sound B. Copy one to the other, change a few knobs, then blend.");
+    a.setTooltip("Switch to sound A. A and B are two versions of the sound you can flip between.");
+    b.setTooltip("Switch to sound B. A and B are two versions of the sound you can flip between.");
     copy.setTooltip("Replace the other sound with the current settings.");
     selector.onChange = [this] { load(selector.getSelectedId() - 1); };
     prev.onClick = [this] {
@@ -117,6 +118,7 @@ struct SoundStrip final : Component {
   }
   void resetComparison() {
     generation = synth.stateGeneration.load();
+    if (switched) switched();
     auto scene = synth.pair.snapshot();
     sideB = bool(scene.getProperty("editingB", false));
     origin = identify();
@@ -185,6 +187,7 @@ struct SoundStrip final : Component {
     publish();
     apply(outgoing);
     refresh();
+    if (switched) switched();
   }
   void refresh() {
     if (generation != synth.stateGeneration.load()) {
@@ -216,19 +219,12 @@ struct SoundStrip final : Component {
     tone.setEnabled(synth.pair.valid.load());
   }
   void resized() override {
-    prev.setBounds(110, 3, 34, 30);
-    selector.setBounds(150, 3, 262, 30);
-    next.setBounds(418, 3, 34, 30);
-    tone.setBounds(512, 3, 168, 30);
-    a.setBounds(686, 3, 42, 30);
-    b.setBounds(733, 3, 42, 30);
-    copy.setBounds(786, 3, 144, 30);
-  }
-  void paint(Graphics &g) override {
-    g.setFont(FontOptions(14, Font::bold));
-
-
-    g.setColour(mint);
-    g.drawText("TONE", 456, 0, 56, 36, Justification::centred);
+    prev.setBounds(0, 3, 30, 30);
+    selector.setBounds(34, 3, 238, 30);
+    next.setBounds(276, 3, 30, 30);
+    a.setBounds(324, 3, 32, 30);
+    tone.setBounds(360, 3, 116, 30);
+    b.setBounds(480, 3, 32, 30);
+    copy.setBounds(518, 3, 112, 30);
   }
 };

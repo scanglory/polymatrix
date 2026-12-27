@@ -9,94 +9,48 @@ static void checkPanelSelectors(Editor &ui) {
     void parameterGestureChanged(int,bool start) override { events += start ? "B" : "E"; }
   };
   auto &front=ui.front;
-  auto check=[&](String id, ComboBox &detail, int count) {
+  // Each switch on the front and its menu in the settings show one choice,
+  // and turning the switch is a single undoable gesture.
+  auto check=[&](auto &controls, String id, ComboBox &detail) {
     auto require=[&](bool ok) {
       if(!ok) throw std::runtime_error("front selector regression: "+id.toStdString());
     };
     auto *param=front.s.state.getParameter(id);
-    require(param && param->getNumSteps()==count && detail.getNumItems()==count);
-    GestureLog log(*param);
-    PanelDial *dial=nullptr;
-    InstrumentPanel::Selector *bank=nullptr;
-    for(auto *d:front.dials) if(d->getName()==id) dial=d;
-    for(auto *b:front.selectors) if(b->getName()==id) bank=b;
-    require((dial!=nullptr)==(count>3) && (bank!=nullptr)==(count==3));
-    if(dial) {
-      require(dial->detents==count && dial->getInterval()==1 && dial->getWantsKeyboardFocus());
-      require(dial->getMinimum()==0 && dial->getMaximum()==count-1);
-    } else {
-      for(int i=0;i<count;++i) {
-        auto &key=bank->keys[i];
-        require(key.getRadioGroupId()!=0 && key.getClickingTogglesState() && key.getWantsKeyboardFocus());
-        require(key.getTooltip().contains(detail.getItemText(i)) && key.getTitle()==key.getTooltip());
-        require(bank->getComponentAt(key.getBounds().getCentre())==&key);
+    for(auto *control:controls) {
+      if(control->getName()!=id) continue;
+      GestureLog log(*param);
+      const int stops=int(control->getMaximum())+1;
+      for(int i=stops;--i>=0;) {
+        log.events.clear();
+        control->setValue(i,sendNotificationSync);
+        require(front.raw(id)==control->choices[size_t(i)] && detail.getSelectedItemIndex()==control->choices[size_t(i)]);
+        require(log.events=="BVE");
+        require(control->getTextFromValue(i).isNotEmpty());
       }
-    }
-    auto verify=[&](int i) {
-      require(front.raw(id)==i && detail.getSelectedItemIndex()==i);
-      if(dial) {
-        require(dial->getValue()==i && dial->getTextFromValue(i)==detail.getItemText(i));
-      } else {
-        for(int j=0;j<count;++j) require(bank->keys[j].getToggleState()==(i==j));
+      for(int i=0;i<stops;++i) {
+        detail.setSelectedItemIndex(control->choices[size_t(i)],sendNotificationSync);
+        require(control->getValue()==i);
       }
-    };
-    const int initial=roundToInt(param->convertFrom0to1(param->getDefaultValue()));
-    verify(initial);
-    for(int i=count-1;i>=0;--i) {
-      param->setValueNotifyingHost(param->convertTo0to1(float(i)));
-      verify(i);
-    }
-    for(int i=1;i<count;++i) {
-      log.events.clear();
-      if(dial) require(dial->keyPressed(KeyPress(KeyPress::upKey)));
-      else bank->keys[i].setToggleState(true,sendNotificationSync);
-      verify(i);
-      require(log.events=="BVE");
-    }
-    if(dial) {
-      log.events.clear();
-      require(dial->keyPressed(KeyPress(KeyPress::rightKey)) && log.events.isEmpty());
-      require(dial->keyPressed(KeyPress(KeyPress::leftKey)));
-      verify(count-2);
-      log.events.clear();
-      const auto point=dial->getLocalBounds().getCentre().toFloat();
-      dial->mouseDoubleClick(MouseEvent(Desktop::getInstance().getMainMouseSource(),point,
-          ModifierKeys(ModifierKeys::leftButtonModifier),1,0,0,0,0,dial,dial,
-          Time(),point,Time(),2,false));
-      require(log.events=="BVE");
-    } else {
-      log.events.clear();
-      bank->keys[count-1].onClick();
-      require(log.events.isEmpty());
-      bank->keys[0].setToggleState(true,sendNotificationSync);
-      require(log.events=="BVE");
-      verify(0);
       param->setValueNotifyingHost(param->getDefaultValue());
+      return;
     }
-    verify(initial);
-    for(int i=0;i<count;++i) {
-      detail.setSelectedItemIndex(i,sendNotificationSync);
-      verify(i);
-    }
-    detail.setSelectedItemIndex((initial+1)%count,sendNotificationSync);
-    param->setValueNotifyingHost(param->getDefaultValue());
-    verify(initial);
+    require(false);
   };
   for(int i=0;i<4;++i) {
-    check(osc(i)+"Shape",ui.controls.choices[i*2],6);
-    check(osc(i)+"Range",ui.controls.choices[i*2+1],5);
+    check(front.selectors,osc(i)+"Shape",ui.controls.choices[i*2]);
+    check(front.selectors,osc(i)+"Range",ui.controls.choices[i*2+1]);
   }
-  check("arpOrder",ui.arpPanel.menus[0],3);
-  check("arpOct",ui.arpPanel.menus[1],3);
-  check("vca",ui.routing.menus[2],3);
-  check("voices",ui.voices,3);
-  std::cout<<"Eight oscillator dials and four switch banks, gestures, detail, host and reset PASS"<<std::endl;
+  check(front.toggles,"arpOrder",ui.arpPanel.menus[0]);
+  check(front.toggles,"vca",ui.routing.menus[2]);
+  check(front.toggles,"pitchGroup",ui.modPanel.menus[1]);
+  check(front.toggles,"routing",ui.routing.menus[0]);
+  std::cout<<"Eight oscillator selectors and four switches, gestures, detail, host and reset PASS"<<std::endl;
 }
 
 void checkSequenceEditor() {
-  auto require = [](bool ok) {
+  auto require = [](bool ok, int line = __builtin_LINE()) {
     if (!ok)
-      throw std::runtime_error("sequence regression");
+      throw std::runtime_error("sequence regression at line " + std::to_string(line));
   };
   {
     Instrument synth;
@@ -173,21 +127,6 @@ void checkSequenceEditor() {
     source.prepareToPlay(48000,128);
     Editor ui(source);
     checkPanelSelectors(ui);
-    for (int i = 0; i < 3; ++i) {
-      auto &front = ui.front.inputs.at(i)->box;
-      auto &detail = ui.cvPanel.menus[2 + 4*i];
-      require(front.getNumItems() == detail.getNumItems());
-      for (int id = 1; id <= detail.getNumItems(); ++id) {
-        detail.setSelectedId(id, sendNotificationSync);
-        require(front.getSelectedId() == id && front.getText().isNotEmpty());
-      }
-      for (int id = front.getNumItems(); id > 0; --id) {
-        front.setSelectedId(id, sendNotificationSync);
-        require(detail.getSelectedId() == id && detail.getText().isNotEmpty());
-      }
-      require(source.utilityLinks[2*i]->load() == 0 && source.returns[2*i]->load() == 0);
-    }
-    std::cout << "Front and CV attenuator menus, both directions, all sources PASS" << std::endl;
     for (int i = 0; i < 2; ++i) {
       auto &box = ui.cvPanel.menus[i];
       require(box.getNumItems() == triggers.size() + 3);
@@ -213,14 +152,7 @@ void checkSequenceEditor() {
       require(ui.front.tap->isEnabled() && !ui.arpPanel.following);
     }
     require(clock.getSelectedId()==1);
-    for (auto *m : ui.front.menus) {
-      if (m->getName() != "pitchGroup") continue;
-      for (int group : {2,3,1}) {
-        m->setSelectedId(group,sendNotificationSync);
-        require(ui.modPanel.menus[1].getSelectedId()==group);
-      }
-    }
-    std::cout << "External tap lockout, clock recovery and front pitch assignment PASS" << std::endl;
+    std::cout << "External tap lockout, and clock recovery PASS" << std::endl;
     auto &delay = ui.routing;
     for (int jack = 0; jack < 5; ++jack) {
       auto &box = jack == 4 ? delay.echo[1] : ui.cvPanel.signal[jack];
@@ -477,7 +409,7 @@ void checkSequenceEditor() {
   editor.cvButton.setToggleState(true, sendNotificationSync);
   auto &flow = editor.routing;
   require(flow.poly.isVisible() && !flow.priority.isVisible());
-  editor.voices.setSelectedId(1, sendNotificationSync);
+  editor.front.set("voices", 0);
   flow.update(0, true);
   require(!flow.poly.isVisible() && flow.priority.isVisible());
   flow.priority.setSelectedId(2, sendNotificationSync);
@@ -485,7 +417,7 @@ void checkSequenceEditor() {
   flow.gated.setToggleState(true, sendNotificationSync);
   require(processor.priority->load() == 1 && processor.curve->load() == 2 &&
           processor.gated->load() == 1);
-  editor.voices.setSelectedId(3, sendNotificationSync);
+  editor.front.set("voices", 2);
   flow.update(0, true);
   require(!flow.poly.isVisible() && !flow.priority.isVisible());
   flow.update(0);

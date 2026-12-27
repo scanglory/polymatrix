@@ -1,55 +1,207 @@
 #pragma once
 #include <InstrumentArt.h>
+#include <bitset>
 #include <juce_audio_utils/juce_audio_utils.h>
 namespace {
 using namespace juce;
-const Colour base(0xff171a1f), panel(0xff242830), ink(0xfff0eee8),
-    gold(0xffd9a441), mint(0xff6ca89a), violet(0xffa58bc8), coral(0xffd47c67);
-inline void faceplate(Graphics &g, Rectangle<float> r) {
-  g.setGradientFill(ColourGradient(Colour(0xff343a42), 0, r.getY(),
-                                   Colour(0xff1b1f25), 0, r.getBottom(),
-                                   false));
-  g.fillRoundedRectangle(r, 9);
-  g.setColour(Colours::white.withAlpha(.18f));
-  g.drawRoundedRectangle(r.reduced(.5f), 9, 1);
+// The instrument's own colours, artwork and lettering, shared by the front
+// panel and every settings page.
+namespace Panel {
+const Colour black(0xff1b1b1d), white(0xffeceae6), blue(0xff6cb4cf),
+    yellow(0xffd3d62b), green(0xff76c546), purple(0xffa286d2);
+
+struct Art {
+  static Image load(const void *data, int size) { return ImageCache::getFromMemory(data, size); }
+  const Image knob = load(InstrumentArt::Knob_png, InstrumentArt::Knob_pngSize),
+              knobShadow = load(InstrumentArt::KnobShadow_png, InstrumentArt::KnobShadow_pngSize),
+              selector = load(InstrumentArt::Selector_png, InstrumentArt::Selector_pngSize),
+              jack = load(InstrumentArt::Jack_png, InstrumentArt::Jack_pngSize),
+              toggle = load(InstrumentArt::Toggle_png, InstrumentArt::Toggle_pngSize),
+              button = load(InstrumentArt::Button_png, InstrumentArt::Button_pngSize),
+              slider = load(InstrumentArt::SliderCap_png, InstrumentArt::SliderCap_pngSize),
+              plug = load(InstrumentArt::Plug_png, InstrumentArt::Plug_pngSize),
+              wheel = load(InstrumentArt::PitchWheel_png, InstrumentArt::PitchWheel_pngSize),
+              grain = load(InstrumentArt::Grain_png, InstrumentArt::Grain_pngSize);
+  const Typeface::Ptr barlow = Typeface::createSystemTypefaceFor(InstrumentArt::Barlow_ttf,
+                                                                 InstrumentArt::Barlow_ttfSize),
+                      bebas = Typeface::createSystemTypefaceFor(InstrumentArt::BebasNeue_ttf,
+                                                                InstrumentArt::BebasNeue_ttfSize),
+                      michroma = Typeface::createSystemTypefaceFor(InstrumentArt::Michroma_ttf,
+                                                                   InstrumentArt::Michroma_ttfSize);
+};
+// The panel holds one of these for as long as it is open.
+using SharedArt = SharedResourcePointer<Art>;
+inline const Art &art() { return *SharedArt(); }
+inline Font legend(float size) {
+  return Font(FontOptions(art().bebas).withHeight(size).withKerningFactor(.022f));
 }
-const Colour printInk(0xff111416), skyPlate(0xff94d3e5), leafPlate(0xff88cb79),
-    sunPlate(0xffede579), redPlate(0xfff08269);
-// Use installed instrument lettering without distributing system font files.
-inline Font panelType(float size, float spacing, bool condensed=false) {
-  static const auto fonts=Font::findAllTypefaceNames();
-  const String family=condensed ? "DIN Condensed" : "DIN Alternate";
-  auto options=fonts.contains(family) ? FontOptions(family,size,Font::bold)
-                                     : FontOptions(size*.90f,Font::bold);
-  return Font(options.withKerningFactor(spacing));
+inline Font body(float size) { return Font(FontOptions(art().barlow).withHeight(size)); }
+inline float textWidth(const Font &f, const String &s) { return GlyphArrangement::getStringWidth(f, s); }
+
+// One row of a sprite sheet, drawn around a centre point.
+inline void sprite(Graphics &g, const Image &sheet, int frame, int columns, int w, int h,
+                   Point<float> centre, float width, float height) {
+  g.setOpacity(1);
+  g.setImageResamplingQuality(Graphics::highResamplingQuality);
+  // A clipped image keeps the resampler from bleeding between neighbours.
+  g.drawImage(sheet.getClippedImage({frame % columns * w, frame / columns * h, w, h}),
+              Rectangle<float>(width, height).withCentre(centre));
 }
-const Colour enamelInk(0xfff3ecda);
-inline void modulePlate(Graphics &g, Rectangle<float> r, Colour finish) {
-  g.setGradientFill(ColourGradient(finish.brighter(.06f), r.getX(), r.getY(),
-                                   finish.darker(.14f), r.getRight(), r.getBottom(), false));
-  g.fillRoundedRectangle(r, 4);
-  // Tile a small Cycles sample under the legends. Preserve the colour coding.
-  static const Image enamel=ImageCache::getFromMemory(InstrumentArt::Finish_png,
-                                                       InstrumentArt::Finish_pngSize);
-  g.setTiledImageFill(enamel,0,0,finish==printInk ? .36f : .075f);
-  g.fillRoundedRectangle(r.reduced(1),3);
-  g.setColour(Colours::black.withAlpha(.46f));
-  g.drawHorizontalLine(roundToInt(r.getBottom()-2),r.getX()+4,r.getRight()-4);
-  g.setColour(Colours::white.withAlpha(.12f));
-  g.drawHorizontalLine(roundToInt(r.getY()+1),r.getX()+4,r.getRight()-4);
-  g.setColour(Colours::white.withAlpha(.35f));
-  g.drawRoundedRectangle(r.reduced(.65f), 4, 1.3f);
+inline void ring(Graphics &g, Point<float> c, float radius, Colour colour, float thickness) {
+  g.setColour(colour);
+  g.drawEllipse(Rectangle<float>(radius * 2, radius * 2).withCentre(c), thickness);
 }
-struct PanelDial final : Slider {
+inline void glow(Graphics &g, Point<float> c, float radius, Colour colour) {
+  g.setGradientFill(ColourGradient(colour, c, colour.withAlpha(0.f), c.translated(radius, 0), true));
+  g.fillEllipse(Rectangle<float>(radius * 2, radius * 2).withCentre(c));
+}
+
+inline void drawLed(Graphics &g, Point<float> c, Colour colour, bool on, float r = 10) {
+  g.setColour(Colour(0xff101012));
+  g.fillEllipse(Rectangle<float>(r * 2 + 5, r * 2 + 5).withCentre(c));
+  if (on) {
+    glow(g, c, r * 2.4f, colour.withAlpha(.8f));
+    g.setGradientFill(ColourGradient(colour.interpolatedWith(Colours::white, .75f), c, colour, c.translated(r, 0), true));
+  } else
+    g.setGradientFill(ColourGradient(Colour(0xffd9d6d0), c.translated(-3, -4), Colour(0xff6d6966), c.translated(r, r), true));
+  g.fillEllipse(Rectangle<float>(r * 2, r * 2).withCentre(c));
+}
+
+// Powder coat over a painted area.
+inline void grain(Graphics &g, Rectangle<float> r, float amount, float scale = .5f) {
+  g.setFillType(FillType(art().grain, AffineTransform::scale(scale)));
+  g.setOpacity(amount);
+  g.fillRect(r);
+}
+struct Jacket {
+  static void shadow(Graphics &g, const Path &p, float scale = 1) {
+    g.setColour(Colours::black.withAlpha(.13f));
+    for (float w : {24.f, 15.f})
+      g.strokePath(p, PathStrokeType(w * scale, PathStrokeType::curved, PathStrokeType::butt),
+                   AffineTransform::translation(9 * scale, 19 * scale));
+  }
+  static void draw(Graphics &g, const Path &p, Colour c, float scale = 1) {
+    auto layer = [&](float w, Colour shade, float dx, float dy) {
+      g.setColour(shade);
+      g.strokePath(p, PathStrokeType(w * scale, PathStrokeType::curved, PathStrokeType::butt),
+                   AffineTransform::translation(dx * scale, dy * scale));
+    };
+    layer(15, c.darker(1.1f), 0, 0);
+    layer(11.5f, c.darker(.12f), -.8f, -1.2f);
+    layer(4, c.brighter(.6f).withAlpha(.75f), -2.2f, -3);
+  }
+};
+
+// Remembers which painted plate each part of a page sits on, so controls and
+// legends can print in black on a coloured plate and in white on a black one.
+struct Plates final : ReferenceCountedObject {
+  std::vector<std::pair<Rectangle<float>, Colour>> list;
+};
+inline Colour plateUnder(const Component &c) {
+  auto spot = c.getLocalBounds().toFloat().getCentre();
+  for (auto *p = &c; auto *parent = p->getParentComponent(); p = parent) {
+    spot = parent->getLocalPoint(p, spot);
+    if (auto *plates = dynamic_cast<Plates *>(parent->getProperties()["plates"].getObject()))
+      for (auto it = plates->list.rbegin(); it != plates->list.rend(); ++it)
+        if (it->first.contains(spot)) return it->second;
+  }
+  return black;
+}
+inline Colour inkOn(Colour plate) { return plate == black ? white : black; }
+
+// Draws a settings page the way the front panel is drawn.
+struct Print {
+  Graphics &g;
+  ReferenceCountedObjectPtr<Plates> plates = new Plates;
+  bool coloured;
+  static bool colouredFor(const Component &c);
+  Print(Component &page, Graphics &graphics) : g(graphics), coloured(colouredFor(page)) {
+    page.getProperties().set("plates", var(plates.get()));
+  }
+  void plate(Rectangle<float> r, Colour tint = black) {
+    if (!coloured) tint = black;
+    plates->list.push_back({r, tint});
+    g.setColour(tint);
+    g.fillRect(r);
+    grain(g, r, tint == black ? .13f : .06f);
+    g.setGradientFill(ColourGradient(Colours::white.withAlpha(.05f), r.getTopLeft(), Colours::black.withAlpha(.10f), r.getBottomRight(), false));
+    g.fillRect(r);
+    if (tint == black) {
+      g.setColour(white.withAlpha(.9f));
+      g.drawRect(r, 1.4f);
+    }
+  }
+  Colour inkAt(Point<float> p) const {
+    for (auto it = plates->list.rbegin(); it != plates->list.rend(); ++it)
+      if (it->first.contains(p)) return inkOn(it->second);
+    return white;
+  }
+  // Each visible knob's cast shadow lies on the plate, free to spread past the
+  // knob's own bounds. Call after the plates and before the lettering.
+  void knobs(Component &page) {
+    for (auto *child : page.getChildren())
+      if (auto *k = dynamic_cast<Slider *>(child); k && k->isVisible() && k->isRotary()) {
+        const auto r = k->getLookAndFeel().getSliderLayout(*k).sliderBounds + k->getPosition();
+        const float size = (jmin(r.getWidth(), r.getHeight()) * .5f - 1) * .74f * 4.65f;
+        sprite(g, art().knobShadow, 0, 1, 256, 256, r.toFloat().getCentre(), size, size);
+      }
+  }
+  void text(const String &t, int x, int y, int w, int h, float size = 18, Justification j = Justification::centred,
+            Colour tint = {}) {
+    const Rectangle<int> r(x, y, w, h);
+    g.setColour(tint.isTransparent() ? inkAt(r.toFloat().getCentre()) : tint);
+    g.setFont(legend(size));
+    g.drawFittedText(t, r, j, 1, .8f);
+  }
+  void title(const String &t, int x, int y, int w, int h) { text(t, x, y, w, h, 23); }
+  // A legend in a printed box, tinted like the plate it refers to.
+  void boxed(const String &t, int x, int y, int w, int h, Colour tint = {}, float size = 18) {
+    const auto centre = Rectangle<int>(x, y, w, h).toFloat().getCentre();
+    const auto plate = inkAt(centre) == white ? black : white;
+    if (!coloured || tint.isTransparent()) tint = inkAt(centre);
+    const auto font = legend(size);
+    g.setColour(tint);
+    g.fillRect(Rectangle<float>(textWidth(font, t) + size * .5f, size * .98f).withCentre(centre));
+    g.setColour(tint == white ? plate : tint == black ? white : black);
+    g.setFont(font);
+    g.drawText(t, Rectangle<int>(x, y, w, h).translated(0, 1), Justification::centred, false);
+  }
+  void note(const String &t, int x, int y, int w, int h, float size = 14) {
+    const Rectangle<int> r(x, y, w, h);
+    g.setColour(inkAt(r.toFloat().getCentre()).withAlpha(.85f));
+    g.setFont(body(size));
+    g.drawFittedText(t, r, Justification::centred, 1, .8f);
+  }
+  void rule(float x1, float y1, float x2, float y2) {
+    g.setColour(inkAt({(x1 + x2) * .5f, (y1 + y2) * .5f}).withAlpha(.7f));
+    g.drawLine(x1, y1, x2, y2, 1.1f);
+  }
+  // A dark window let into the plate.
+  void window(Rectangle<float> r) {
+    g.setColour(Colour(0xff0b0b0c));
+    g.fillRect(r);
+    g.setGradientFill(ColourGradient(Colours::black, 0, r.getY(), Colours::transparentBlack, 0, r.getY() + 9, false));
+    g.fillRect(r);
+    g.setColour(white.withAlpha(.35f));
+    g.drawRect(r, 1.f);
+    plates->list.push_back({r, black});
+  }
+};
+} // namespace Panel
+const Colour base(0xff131314), panel(0xff232325), ink(Panel::white),
+    gold(Panel::yellow), mint(Panel::blue), violet(Panel::purple), coral(0xffe2483a);
+struct PanelDial : Slider {
   std::function<String()> routeTip;
   String getTooltip() override { return routeTip ? routeTip() : Slider::getTooltip(); }
-  bool lightPlate = false;
   int detents = 0;
-  void onLightPlate(bool light) {
-    lightPlate = light;
-    setColour(textBoxTextColourId, light ? printInk : ink);
+  // The page prints this knob's shadow.
+  void visibilityChanged() override {
+    if (auto *page = getParentComponent()) page->repaint();
+    Slider::visibilityChanged();
   }
   PanelDial() {
+    // The rendered knob frames cover this travel.
+    setRotaryParameters(MathConstants<float>::pi * 7 / 6, MathConstants<float>::pi * 17 / 6, true);
     setWantsKeyboardFocus(true);
     setMouseClickGrabsKeyboardFocus(false);
   }
@@ -81,205 +233,228 @@ struct PanelDial final : Slider {
 struct PlateSwitch final : TextButton {
   PlateSwitch() : TextButton("Panel colours") {
     setTitle("Colour-coded panels");
-    setTooltip("Switch between graphite and colour-coded panels");
     setClickingTogglesState(true);
   }
-  void paintButton(Graphics &g, bool hover, bool down) override {
-    auto r = getLocalBounds().toFloat().reduced(1);
-    g.setColour(hover || down ? panel.brighter(.22f) : printInk);
-    g.fillRoundedRectangle(r, 5);
-    g.setColour(hasKeyboardFocus(true) ? ink : Colour(0xff64686c));
-    g.drawRoundedRectangle(r, 5, 1);
-    const Colour swatches[]{skyPlate, leafPlate, redPlate};
-    for (int i = 0; i < 3; ++i) {
-      g.setColour(getToggleState() ? ink.withAlpha(.42f + .26f*i) : swatches[i]);
-      g.fillRoundedRectangle(7.f + i * 7, 8, 5, 18, 1);
+  void paintButton(Graphics &g, bool hover, bool) override {
+    const auto r = getLocalBounds().toFloat().reduced(1);
+    g.setColour(Panel::white.withAlpha(hover || hasKeyboardFocus(true) ? 1.f : .8f));
+    g.drawRect(r, 1.3f);
+    const Colour swatches[]{Panel::yellow, Panel::blue, Panel::green, Panel::purple};
+    const float w = (r.getWidth() - 8) / 4;
+    for (int i = 0; i < 4; ++i) {
+      g.setColour(getToggleState() ? swatches[i] : Colour(0xff47474b));
+      g.fillRect(r.getX() + 4 + w * i, r.getY() + 4, w - 1, r.getHeight() - 8);
     }
   }
 };
 struct Skin final : LookAndFeel_V4 {
+  Panel::SharedArt pictures;
   bool graphite = false;
-  const Image dial = ImageCache::getFromMemory(InstrumentArt::Dial_png,
-                                                InstrumentArt::Dial_pngSize);
-  const Image fader=ImageCache::getFromMemory(InstrumentArt::Fader_png,InstrumentArt::Fader_pngSize);
-  const Image tyre=ImageCache::getFromMemory(InstrumentArt::Wheel_png,InstrumentArt::Wheel_pngSize);
   Skin() {
-    setColour(ComboBox::backgroundColourId, base);
-    setColour(ComboBox::outlineColourId, Colour(0xff50555e));
-    setColour(TextButton::buttonColourId, panel.brighter(.12f));
-    setColour(Slider::textBoxOutlineColourId, Colours::transparentBlack);
+    // Plain text anywhere, including native-sized helpers, uses the body face.
+    setDefaultSansSerifTypeface(pictures->barlow);
+    LookAndFeel::getDefaultLookAndFeel().setDefaultSansSerifTypeface(pictures->barlow);
     setColour(Label::textColourId, ink);
+    setColour(Slider::textBoxTextColourId, ink);
+    setColour(Slider::textBoxOutlineColourId, Colours::transparentBlack);
+    setColour(Slider::textBoxBackgroundColourId, Colours::transparentBlack);
+    setColour(PopupMenu::backgroundColourId, base);
+    setColour(PopupMenu::textColourId, ink);
+    setColour(PopupMenu::highlightedBackgroundColourId, Panel::blue);
+    setColour(TextEditor::backgroundColourId, Colour(0xfff4f1ea));
+    setColour(TextEditor::textColourId, Colour(0xff141416));
+    setColour(TextEditor::highlightColourId, Panel::blue);
+    setColour(TextEditor::highlightedTextColourId, Colour(0xff141416));
+    setColour(TextEditor::outlineColourId, Colours::black);
+    setColour(TextEditor::focusedOutlineColourId, Colours::black);
+    setColour(CaretComponent::caretColourId, Colour(0xff141416));
   }
-  void drawComboBox(Graphics &g, int w, int h, bool pressed, int, int, int, int,
-                    ComboBox &c) override {
-    auto box = Rectangle<float>(.5f, .5f, w - 1.f, h - 1.f);
-    g.setColour(Colour(0xff101317));
-    g.fillRoundedRectangle(box, 5);
-    g.setColour(pressed || c.hasKeyboardFocus(true) ? gold
-                                                    : Colour(0xff464b52));
-    g.drawRoundedRectangle(box, 5, 1);
-    g.setColour(gold);
-    Path caret;
-    caret.startNewSubPath(w - 20, h * .5f - 2);
-    caret.lineTo(w - 15, h * .5f + 3);
-    caret.lineTo(w - 10, h * .5f - 2);
-    g.strokePath(caret, PathStrokeType(1.6f));
+  static Colour focus() { return Colour(0xffffb03a); }
+  static void triangle(Graphics &g, Point<float> c, float size, float turns) {
+    Path p;
+    p.addTriangle(-size, -size * .62f, size, -size * .62f, 0, size * .75f);
+    g.fillPath(p, AffineTransform::rotation(turns * MathConstants<float>::twoPi).translated(c));
   }
+
+  // Menus read like the printed boxes: solid black, white lettering.
+  void drawComboBox(Graphics &g, int w, int h, bool pressed, int, int, int, int, ComboBox &c) override {
+    const auto box = Rectangle<float>(0, 0, float(w), float(h)).reduced(.75f);
+    const bool lifted = pressed || c.isMouseOver(true);
+    const float alpha = c.isEnabled() ? 1.f : .4f;
+    g.setColour(Colour(lifted ? 0xff262628 : 0xff0c0c0d));
+    g.fillRect(box);
+    g.setColour(c.hasKeyboardFocus(true) ? focus() : Panel::white.withAlpha((lifted ? .95f : .55f) * alpha));
+    g.drawRect(box, 1.2f);
+    g.setColour(Panel::white.withAlpha(alpha));
+    triangle(g, {w - 13.f, h * .5f}, 4.2f, 0);
+  }
+  Font getComboBoxFont(ComboBox &c) override { return Panel::legend(c.getHeight() > 29 ? 19.f : 17.5f); }
   void positionComboBoxText(ComboBox &c, Label &l) override {
-    if (c.getWidth() < 100) {
-      l.setBounds(1, 0, c.getWidth()-19, c.getHeight());
-      l.setFont(FontOptions(12, Font::bold));
+    l.setBounds(7, 1, c.getWidth() - 27, c.getHeight() - 1);
+    l.setFont(getComboBoxFont(c));
+    l.setMinimumHorizontalScale(.72f);
+  }
+  void drawLabel(Graphics &g, Label &l) override {
+    if (l.isBeingEdited()) return;
+    auto *slider = dynamic_cast<Slider *>(l.getParentComponent());
+    const auto shade = slider ? Panel::inkOn(Panel::plateUnder(*slider)) : ink;
+    g.setColour(shade.withAlpha(l.isEnabled() ? 1.f : .45f));
+    const auto font = slider ? Panel::body(jmin(15.5f, l.getHeight() * .86f)) : l.getFont();
+    g.setFont(font);
+    g.drawFittedText(l.getText(), l.getLocalBounds(), slider ? Justification::centred : l.getJustificationType(), 1,
+                     l.getMinimumHorizontalScale());
+  }
+
+  // Buttons are printed boxes. Switched on, the box fills in.
+  static bool isArrow(const String &t) { return t == "<" || t == ">"; }
+  void drawButtonBackground(Graphics &g, Button &b, const Colour &, bool hover, bool down) override {
+    const auto shade = Panel::inkOn(Panel::plateUnder(b)).withMultipliedAlpha(b.isEnabled() ? 1.f : .35f);
+    const auto box = b.getLocalBounds().toFloat().reduced(.75f);
+    const bool on = b.getToggleState();
+    if (on || down) {
+      g.setColour(shade);
+      g.fillRect(box);
+    } else if (hover) {
+      g.setColour(shade.withMultipliedAlpha(.16f));
+      g.fillRect(box);
+    }
+    g.setColour(b.hasKeyboardFocus(true) ? focus() : shade.withMultipliedAlpha(hover || on ? 1.f : .8f));
+    g.drawRect(box, 1.3f);
+  }
+  void drawButtonText(Graphics &g, TextButton &b, bool, bool down) override {
+    const auto plate = Panel::plateUnder(b);
+    const bool filled = b.getToggleState() || down;
+    g.setColour((filled ? plate : Panel::inkOn(plate)).withMultipliedAlpha(b.isEnabled() ? 1.f : .4f));
+    const auto r = b.getLocalBounds();
+    if (isArrow(b.getButtonText())) {
+      triangle(g, r.toFloat().getCentre(), 5.5f, b.getButtonText() == "<" ? .25f : -.25f);
       return;
     }
-    l.setBounds(8, 0, c.getWidth() - 34, c.getHeight());
-    l.setFont(FontOptions(15, Font::bold));
+    g.setFont(Panel::legend(jmin(19.f, r.getHeight() * .66f)));
+    g.drawFittedText(b.getButtonText(), r.reduced(5, 0).translated(0, 1), Justification::centred, 1, .75f);
   }
-  void drawButtonBackground(Graphics &g, Button &b, const Colour &, bool hover,
-                            bool down) override {
-    bool active = b.getToggleState();
-    auto box = b.getLocalBounds().toFloat().reduced(.7f);
-    g.setColour(active  ? (graphite ? Colour(0xffb62923) : gold)
-                : down  ? base
-                : hover ? Colour(0xff404752)
-                        : Colour(0xff31363f));
-    g.fillRoundedRectangle(box, 5);
-    g.setColour(b.hasKeyboardFocus(true) ? ink
-                : active                 ? (graphite ? Colour(0xffff7360) : gold)
-                                         : Colour(0xff535a64));
-    g.drawRoundedRectangle(box, 5, 1);
-  }
-  void drawButtonText(Graphics &g, TextButton &b, bool, bool) override {
-    g.setColour((b.getToggleState() && !graphite ? base : ink)
-                    .withAlpha(b.isEnabled() ? 1.f : .44f));
-    g.setFont(FontOptions(14, Font::bold));
-    g.drawText(b.getButtonText(), b.getLocalBounds(), Justification::centred);
-  }
-  void drawToggleButton(Graphics &g, ToggleButton &b, bool hover,
-                        bool down) override {
-    bool on = b.getToggleState();
-    float left=on ? 17.f : 5.f;
-    g.setColour(Colours::black);
-    g.fillRoundedRectangle(2,9,30,16,8);
-    auto tint=on ? coral : hover ? ink : Colour(0xff535a64);
-    g.setGradientFill(ColourGradient(tint.darker(1.1f),0,10,tint,0,24,false));
-    g.fillRoundedRectangle(3,10,28,14,7);
-    g.setColour(Colours::black.withAlpha(.55f));
-    g.fillEllipse(left+1,12,12,12);
-    g.setGradientFill(ColourGradient(Colour(0xfff5eadc),left+2,12,Colour(0xff64666a),left+8,23,false));
-    g.fillEllipse(left,11,12,12);
-    g.setColour(on ? coral : ink);
-    g.setFont(FontOptions(14, Font::bold));
-    g.drawText(b.getButtonText(), 37, 0, b.getWidth() - 37, b.getHeight(),
-               Justification::centredLeft);
+  // Options are a lamp and a legend.
+  void drawToggleButton(Graphics &g, ToggleButton &b, bool hover, bool) override {
+    const float y = b.getHeight() * .5f;
+    const auto shade = Panel::inkOn(Panel::plateUnder(b)).withMultipliedAlpha(b.isEnabled() ? 1.f : .4f);
+    if (hover) {
+      g.setColour(shade.withMultipliedAlpha(.10f));
+      g.fillRect(b.getLocalBounds().toFloat().reduced(0, y - 13));
+    }
+    Panel::drawLed(g, {14, y}, Colour(0xffff2a18), b.getToggleState(), 5.6f);
+    g.setColour(shade);
+    g.setFont(Panel::legend(17.5f));
+    g.drawFittedText(b.getButtonText(), 27, 1, b.getWidth() - 28, b.getHeight(), Justification::centredLeft, 1, .72f);
     if (b.hasKeyboardFocus(true)) {
-      g.setColour(ink);
-      g.drawRect(b.getLocalBounds());
+      g.setColour(focus());
+      g.drawRect(b.getLocalBounds().toFloat().reduced(0, y - 13), 1.3f);
     }
   }
-  void drawLinearSlider(Graphics &g, int x, int y, int w, int h, float pos,
-                        float, float, Slider::SliderStyle, Slider &s) override {
-    auto mid = x + w * .5f, cy = y + h * .5f;
-    if (s.isVertical()) {
-      if (s.getSliderStyle()==Slider::LinearVertical && s.getProperties().contains("performanceWheel")) {
-        const float length=float(s.getHeight()-6);
-        g.setColour(Colour(0xff08090b));
-        g.fillRoundedRectangle(mid-13,1,26,length+4,5);
-        g.setImageResamplingQuality(Graphics::highResamplingQuality);
-        g.drawImage(tyre,Rectangle<float>(mid-10,3,20,length));
-        const float index=std::clamp(pos,9.f,length-3);
-        g.setColour(Colours::black.withAlpha(.33f));
-        g.fillEllipse(mid-5,index-4,10,10);
-        g.setColour(Colour(0xff402b1a));
-        g.fillEllipse(mid-4,index-4,8,8);
-        g.setColour(Colour(0xff17120d));
-        g.fillEllipse(mid-3,index-2,6,5);
-        g.setColour(enamelInk);
-        if (s.hasKeyboardFocus(true)) g.drawRect(s.getLocalBounds());
-        return;
-      }
-      g.setColour(enamelInk.withAlpha(.62f));
-      for (int n=0; n<=20; ++n) {
-        float span = n%5 ? w*.27f : w*.4f;
-        g.drawHorizontalLine(y+h*n/20,mid-span,mid+span);
-      }
-      g.setColour(Colours::white.withAlpha(.18f));
-      g.fillRoundedRectangle(mid-4,y-2,8,h+6,3);
-      g.setColour(Colours::black);
-      g.fillRoundedRectangle(mid-4,y-3,8,h+6,3);
-      auto cap=Rectangle<float>(x+2,pos-9,w-4,18);
-      for (int i=3;i>0;--i) {
-        g.setColour(Colours::black.withAlpha(.28f));
-        g.fillRoundedRectangle(cap.translated(.4f*i,1.65f*i),3);
-      }
-      g.setImageResamplingQuality(Graphics::highResamplingQuality);
-      g.setOpacity(1.f);
-      g.drawImage(fader,cap);
-      g.setColour(ink);
-      if (s.hasKeyboardFocus(true)) g.drawRect(s.getLocalBounds());
+
+  // A short slot with a black cap, like the sustain sliders on their side.
+  void drawLinearSlider(Graphics &g, int x, int y, int w, int h, float pos, float, float, Slider::SliderStyle, Slider &s) override {
+    const auto shade = Panel::inkOn(Panel::plateUnder(s)).withMultipliedAlpha(s.isEnabled() ? 1.f : .4f);
+    const float cy = y + h * .5f, reach = jmin(9.f, h * .32f);
+    for (int i = 0; i <= 10; ++i) {
+      const float tick = x + w * i / 10.f, half = i % 5 ? reach * .62f : reach;
+      g.setColour(shade.withMultipliedAlpha(i % 5 ? .5f : .95f));
+      g.drawLine(tick, cy - half, tick, cy + half, i % 5 ? 1.f : 1.4f);
+    }
+    g.setColour(Panel::plateUnder(s));
+    g.fillRect(float(x - 2), cy - 3.5f, w + 4.f, 7.f);
+    g.setColour(Colours::black);
+    g.fillRoundedRectangle(x - 3.f, cy - 2.2f, w + 6.f, 4.4f, 2);
+    g.setColour(Colours::white.withAlpha(.16f));
+    g.drawRoundedRectangle(x - 3.f, cy - 2.2f, w + 6.f, 4.4f, 2, .7f);
+    const auto cap = Rectangle<float>(13, jmin(24.f, h - 12.f)).withCentre({pos, cy});
+    for (int i = 3; i > 0; --i) {
+      g.setColour(Colours::black.withAlpha(.16f));
+      g.fillRoundedRectangle(cap.expanded(float(i)).translated(-1, 2), 3);
+    }
+    g.setGradientFill(ColourGradient(Colour(0xff55555a), cap.getX(), 0, Colour(0xff1c1c1e), cap.getRight(), 0, false));
+    g.fillRoundedRectangle(cap, 2);
+    g.setColour(s.hasKeyboardFocus(true) ? focus() : Colours::white.withAlpha(s.isEnabled() ? 1.f : .5f));
+    g.fillRect(cap.getCentreX() - .9f, cap.getY() + 1.5f, 1.8f, cap.getHeight() - 3);
+  }
+  int getSliderThumbRadius(Slider &) override { return 11; }
+  Label *createSliderTextBox(Slider &s) override {
+    auto *l = LookAndFeel_V4::createSliderTextBox(s);
+    for (int id : {Label::backgroundColourId, Label::outlineColourId}) l->setColour(id, Colours::transparentBlack);
+    l->setColour(TextEditor::backgroundColourId, Colour(0xfff4f1ea));
+    l->setColour(TextEditor::textColourId, Colour(0xff141416));
+    l->setFont(Panel::body(15));
+    return l;
+  }
+  void drawRotarySlider(Graphics &g, int x, int y, int w, int h, float value, float start, float end, Slider &s) override {
+    const Point<float> c(x + w * .5f, y + h * .5f);
+    const float radius = jmin(w, h) * .5f - 1, knob = radius * .74f;
+    const auto shade = Panel::inkOn(Panel::plateUnder(s));
+    auto *control = dynamic_cast<PanelDial *>(&s);
+    const int stops = control && control->detents > 1 ? control->detents - 1 : 10;
+    g.setColour(shade);
+    for (int i = 0; i <= stops; ++i) {
+      const float a = start + (end - start) * i / stops;
+      g.drawLine({c.getPointOnCircumference(knob * 1.13f, a), c.getPointOnCircumference(radius, a)}, radius < 22 ? 1.f : 1.3f);
+    }
+    const float size = knob * 2 * 96 / 86;
+    Panel::sprite(g, Panel::art().knob, jlimit(0, 99, roundToInt(value * 99)), 10, 168, 168, c, size, size);
+    const float dot = jmax(3.4f, knob * .25f);
+    g.setColour(Colours::white);
+    g.fillEllipse(Rectangle<float>(dot, dot).withCentre(c.getPointOnCircumference(knob * .736f, start + value * (end - start))));
+    if (!s.isEnabled()) {
+      g.setColour(Colours::black.withAlpha(.4f));
+      g.fillEllipse(Rectangle<float>(knob * 2, knob * 2).withCentre(c));
+    }
+    if (s.hasKeyboardFocus(true)) Panel::ring(g, c, knob * 1.08f, focus(), 2);
+  }
+
+  Font getPopupMenuFont() override { return Panel::body(16); }
+  void drawPopupMenuBackground(Graphics &g, int w, int h) override {
+    const Rectangle<float> r(0, 0, float(w), float(h));
+    g.fillAll(base);
+    Panel::grain(g, r, .09f);
+    g.setColour(Panel::white.withAlpha(.85f));
+    g.drawRect(r, 1.3f);
+  }
+  int getPopupMenuBorderSize() override { return 5; }
+  void drawPopupMenuSectionHeader(Graphics &g, const Rectangle<int> &r, const String &t) override {
+    g.setColour(Panel::yellow);
+    g.setFont(Panel::legend(18));
+    g.drawFittedText(t, r.reduced(13, 0), Justification::centredLeft, 1);
+  }
+  void drawPopupMenuItem(Graphics &g, const Rectangle<int> &r, bool separator, bool active, bool highlighted, bool ticked,
+                         bool subMenu, const String &t, const String &, const Drawable *, const Colour *) override {
+    if (separator) {
+      g.setColour(Panel::white.withAlpha(.3f));
+      g.fillRect(r.reduced(12, 0).withSizeKeepingCentre(r.getWidth() - 24, 1));
       return;
     }
-    g.setColour(base);
-    g.fillRoundedRectangle(float(x), cy - 3, float(w), 6, 3);
-    g.setColour(s.findColour(Slider::trackColourId));
-    g.fillRect(std::min(pos, mid), cy - 2, std::abs(mid - pos), 4.f);
-    g.setColour(ink);
-    g.drawVerticalLine(int(mid), cy - 8, cy + 8);
-    g.fillRoundedRectangle(pos - 5, cy - 9, 10, 18, 2);
-    if (s.hasKeyboardFocus(true))
-      g.drawRect(s.getLocalBounds());
+    const bool lit = highlighted && active;
+    if (lit) {
+      g.setColour(Panel::blue);
+      g.fillRect(r.reduced(4, 0));
+    }
+    if (ticked) Panel::drawLed(g, {r.getX() + 15.f, r.getCentreY() + .5f}, Colour(0xffff2a18), true, 4);
+    g.setColour((lit ? Panel::black : Panel::white).withAlpha(active ? 1.f : .4f));
+    g.setFont(getPopupMenuFont());
+    g.drawFittedText(t, r.withTrimmedLeft(27).withTrimmedRight(subMenu ? 24 : 10), Justification::centredLeft, 1, .8f);
+    if (subMenu) triangle(g, {r.getRight() - 14.f, float(r.getCentreY())}, 4.5f, -.25f);
   }
-  void drawRotarySlider(Graphics &g, int x, int y, int w, int h, float value,
-                        float start, float end, Slider &s) override {
-    auto center = Point<float>(x + w * .5f, y + h * .5f);
-    float radius = std::min(w, h) * .48f;
-    float angle = start + value * (end - start);
-    auto accent = s.findColour(Slider::rotarySliderFillColourId);
-    auto point = [&](float r, float a) {
-      return center.getPointOnCircumference(radius * r, a);
-    };
-    auto ring = [&](float r) {
-      return Rectangle<float>(radius * r * 2, radius * r * 2)
-          .withCentre(center);
-    };
-    auto *dialControl = dynamic_cast<PanelDial*>(&s);
-    const bool light = dialControl && dialControl->lightPlate;
-    const bool compact = radius < 26;
-    const int stops = dialControl ? dialControl->detents : 0;
-    const int divisions = stops > 1 ? stops - 1 : compact ? 12 : 30;
-    for (int i = 0; i <= divisions; i++) {
-      float a = start + (end - start) * i / divisions;
-      bool major = stops || i % (divisions / 6) == 0;
-      g.setColour(light ? printInk.withAlpha(major || a <= angle ? 1.f : .60f)
-                        : a <= angle ? accent.brighter(.18f) : Colour(0xff929598));
-      g.drawLine({point(major ? .85f : .93f, a), point(1.f, a)},
-                 major ? (compact ? 1.35f : 2.f) : 1.f);
-    }
-    for (int i = 3; i > 0; --i) {
-      g.setColour(Colours::black.withAlpha(.22f));
-      g.fillEllipse(ring(.78f + i * .012f).translated(.5f, radius * i * .034f));
-    }
-    // The reflected light stays fixed while the painted index tracks the
-    // host's continuous angle, including fine drag and automation.
-    g.setImageResamplingQuality(Graphics::highResamplingQuality);
-    g.setOpacity(1.f);
-    g.drawImage(dial, ring(.805f));
-    const float width = std::clamp(radius * .087f, 2.f, 4.f);
-    const Line<float> index(point(compact ? .32f : .43f, angle),
-                            point(.765f, angle));
-    g.setColour(Colour(0xff151313));
-    g.drawLine(index, width + 1.3f);
-    g.setColour(light || s.hasKeyboardFocus(true) ? ink : accent.brighter(.48f));
-    g.drawLine(index, width);
-    if (s.hasKeyboardFocus(true)) {
-      g.setColour(light ? printInk : ink);
-      g.drawEllipse(ring(.84f), 2.f);
-    }
+  void drawCornerResizer(Graphics &g, int w, int h, bool over, bool) override {
+    g.setColour(Panel::white.withAlpha(over ? .9f : .45f));
+    for (float d : {4.f, 8.f, 12.f}) g.drawLine(w - d, float(h) - 2, float(w) - 2, h - d, 1.2f);
   }
 };
+inline bool Panel::Print::colouredFor(const Component &c) {
+  auto *skin = dynamic_cast<Skin *>(&c.getLookAndFeel());
+  return skin && !skin->graphite;
+}
 struct Keys final : MidiKeyboardComponent {
-  const Image ivory=ImageCache::getFromMemory(InstrumentArt::Ivory_png,InstrumentArt::Ivory_pngSize);
-  const Image ebony=ImageCache::getFromMemory(InstrumentArt::Ebony_png,InstrumentArt::Ebony_pngSize);
-  Keys(MidiKeyboardState &s) : MidiKeyboardComponent(s, horizontalKeyboard) {
+  const Image ebony=ImageCache::getFromMemory(InstrumentArt::BlackKey_png,InstrumentArt::BlackKey_pngSize);
+  bool letters = false; // Print the computer keys that play each note.
+  int octave = 0;
+  MidiKeyboardState &notes;
+  Keys(MidiKeyboardState &s) : MidiKeyboardComponent(s, horizontalKeyboard), notes(s) {
     setAvailableRange(36, 84);
     setScrollButtonsVisible(false);
     clearKeyMappings();
@@ -287,60 +462,78 @@ struct Keys final : MidiKeyboardComponent {
     String codes = "awsedftgyhujk";
     for (int i = 0; i < codes.length(); ++i)
       setKeyPressForNote(KeyPress(codes[i]), i);
-    setColour(whiteNoteColourId, ink);
-    setColour(blackNoteColourId, Colour(0xff121417));
-    setColour(keyDownOverlayColourId, gold.withAlpha(.86f));
-    setColour(mouseOverKeyOverlayColourId, mint.withAlpha(.32f));
+    setBlackNoteWidthProportion(.536f);
+    setBlackNoteLengthProportion(.6f);
+    setColour(mouseOverKeyOverlayColourId, Colours::transparentBlack);
+  }
+  // A pressed black key moves its shadow, which reaches past the key.
+  std::bitset<128> held;
+  void timerCallback() override {
+    std::bitset<128> now;
+    for (int n = getRangeStart(); n <= getRangeEnd(); ++n) now[size_t(n)] = isNoteOn(n);
+    if (now != held) repaint();
+    held = now;
+    MidiKeyboardComponent::timerCallback();
+  }
+  bool isNoteOn(int n) const { return notes.isNoteOnForChannels(getMidiChannelsToDisplay(), n); }
+  void shift(int steps) {
+    octave = jlimit(-2, 2, octave + steps);
+    setAvailableRange(36 + 12 * octave, 84 + 12 * octave);
+    setLowestVisibleKey(36 + 12 * octave);
+    setKeyPressBaseOctave(4 + octave);
   }
   void drawWhiteNote(int n, Graphics &g, Rectangle<float> r, bool down,
-                     bool over, Colour line, Colour text) override {
-    g.setColour(Colour(0xff131519));
+                     bool over, Colour, Colour) override {
+    const float u = r.getWidth() / 112;
+    g.setColour(Colour(0xff0d0d0e));
     g.fillRect(r);
-    auto key = r.reduced(.6f, 0);
-    g.setColour(Colour(0xffaaa496));
-    g.fillRoundedRectangle(key,3);
-    auto top=key.withTrimmedBottom(down ? 1.f : 5.f);
-    g.setImageResamplingQuality(Graphics::highResamplingQuality);
-    g.drawImage(ivory,top);
-    g.setGradientFill(ColourGradient(Colours::black.withAlpha(down ? .58f : .37f),
-        0,r.getY(),Colours::transparentBlack,0,r.getY()+24,false));
-    g.fillRoundedRectangle(top,2);
-    if (down || over) {
-      g.setColour(down ? gold.withAlpha(.68f) : mint.withAlpha(.24f));
-      g.fillRoundedRectangle(top.reduced(.75f),2);
+    auto key = r.reduced(1.6f * u, 0).withTrimmedBottom((down ? 2 : 10) * u);
+    Path shape;
+    shape.addRoundedRectangle(key.getX(), key.getY(), key.getWidth(), key.getHeight(), 7 * u, 7 * u, false, false, true, true);
+    // Front edge, then the top surface.
+    g.setColour(Colour(0xffa19e98));
+    g.fillPath(shape, AffineTransform::translation(0, (down ? 1 : 7) * u));
+    g.setGradientFill(ColourGradient(Colour(down ? 0xffdcdad5 : 0xfff3f2ee), 0, key.getY(),
+                                     Colour(down ? 0xffd2d0ca : 0xffe9e7e2), 0, key.getBottom(), false));
+    g.fillPath(shape);
+    g.setGradientFill(ColourGradient(Colours::black.withAlpha(down ? .62f : .46f), 0, r.getY(),
+                                     Colours::transparentBlack, 0, r.getY() + 74 * u, false));
+    g.fillRect(key.withHeight(74 * u));
+    g.setColour(Colours::white.withAlpha(.8f));
+    g.fillRect(key.withWidth(2 * u).withTrimmedBottom(9 * u));
+    g.setColour(Colours::black.withAlpha(.16f));
+    g.fillRect(key.withLeft(key.getRight() - 3 * u).withTrimmedBottom(9 * u));
+    if (over && !down) {
+      g.setColour(Colours::black.withAlpha(.045f));
+      g.fillPath(shape);
     }
-    if (n % 12 == 0) {
-      g.setFont(FontOptions(11));
-      g.setColour(base.withAlpha(.72f));
-      g.drawText("C" + String(n / 12 - 1), r.withTop(r.getBottom() - 24),
-                 Justification::centred);
-    }
-    if (n >= 48 && n <= 60) {
+    if (letters && n >= 48 && n <= 60) {
       g.setColour(base);
-      g.setFont(FontOptions(14, Font::bold));
+      g.setFont(Panel::legend(18));
       g.drawText(String("AWSEDFTGYHUJK").substring(n - 48, n - 47),
-                 r.removeFromBottom(46).removeFromTop(20),
-                 Justification::centred);
+                 r.removeFromBottom(46).removeFromTop(20), Justification::centred);
     }
   }
   void drawBlackNote(int n, Graphics &g, Rectangle<float> r, bool down,
-                     bool over, Colour fill) override {
-    for (int i=3;i>0;--i) {
-      g.setColour(Colours::black.withAlpha(down ? .1f : .21f));
-      g.fillRoundedRectangle(r.translated(.64f*i,(down ? .45f : 1.6f)*i),2);
-    }
-    g.setColour(Colour(0xff09090a));
-    g.fillRoundedRectangle(r,2);
-    auto cap=r.withTrimmedBottom(down ? 0.f : 4.f);
+                     bool over, Colour) override {
+    const float u = r.getWidth() / 60;
+    // The render includes its own shadow around the key.
+    auto sheet = Rectangle<float>(110 * u, r.getHeight() * 440 / 384).withCentre(r.getCentre());
+    if (down) sheet = sheet.translated(0, 6 * u);
     g.setImageResamplingQuality(Graphics::highResamplingQuality);
-    g.drawImage(ebony,cap);
-    if (down || over) {
-      g.setColour(down ? gold.withAlpha(.68f) : mint.withAlpha(.24f));
-      g.fillRoundedRectangle(cap.reduced(1.f),2);
+    g.setOpacity(1);
+    {
+      Graphics::ScopedSaveState save(g);
+      g.reduceClipRegion(sheet.withTop(r.getY()).getSmallestIntegerContainer());
+      g.drawImage(ebony, sheet);
     }
-    if (n >= 48 && n <= 60) {
+    if (down || over) {
+      g.setColour(down ? Colours::black.withAlpha(.38f) : Colours::white.withAlpha(.05f));
+      g.fillRoundedRectangle(r.reduced(3 * u, 0), 4 * u);
+    }
+    if (letters && n >= 48 && n <= 60) {
       g.setColour(ink);
-      g.setFont(FontOptions(13, Font::bold));
+      g.setFont(Panel::legend(17));
       g.drawText(String("AWSEDFTGYHUJK").substring(n - 48, n - 47),
                  r.removeFromBottom(25), Justification::centred);
     }

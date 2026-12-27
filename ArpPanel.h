@@ -303,71 +303,90 @@ struct ArpPanel final : Component {
     host.setBounds(220, 245, 70, 30);
   }
   void paint(Graphics &g) override {
-    faceplate(g, {0, 0, 940, 286});
-    const Colour legend = speed.lightPlate ? printInk : ink;
-    modulePlate(g, {5, 105, 302, 132}, speed.lightPlate ? sunPlate : printInk);
-    auto label = [&](String t, int x, int y, int w, Colour c) {
-      g.setColour(c);
-      g.setFont(FontOptions(15, Font::bold));
-      g.drawText(t, x, y, w, 22, Justification::centred);
-    };
-    label("Pattern", 112, 4, 174, ink);
+    Panel::Print p{*this, g};
+    p.plate({0, 0, 940, 286});
+    p.plate({8, 106, 298, 134}, Panel::yellow);
+    p.knobs(*this);
+    p.text("Pattern", 112, 5, 174, 22);
     for (int i = 0; i < 3; i++)
-      label(i == 1 && slot >= 0 ? String("Ratchet") : arpMenus[i].name,
-            298 + i * 198, 4, 182, ink);
-    label("Rate", 10, 107, 96, legend);
-    label("Gate", 108, 107, 96, legend);
-    label("Swing", 206, 107, 96, legend);
-    label(following ? (hz == 0 ? "Waiting for clock" : "External clock")
-          : speed.isVisible()  ? "Free rate"
-          : shownTempo >= 30 ? String(shownTempo, 1) + " BPM"
-                             : "Host tempo",
-          84, 249, 134, mint);
+      p.text(i == 1 && slot >= 0 ? String("Ratchet") : String(arpMenus[i].name),
+             298 + i * 198, 5, 182, 22);
+    p.text("Rate", 10, 109, 96, 23);
+    p.text("Gate", 108, 109, 96, 23);
+    p.text("Swing", 206, 109, 96, 23);
+    p.note(following ? (hz == 0 ? "Waiting for clock" : "External clock")
+           : speed.isVisible()  ? "Free rate"
+           : shownTempo >= 30 ? String(shownTempo, 1) + " BPM"
+                              : "Host tempo",
+           84, 249, 134, 22, 15);
     if (!speed.isVisible())
-      label(following && hz == 0 ? String("—") : String(hz, 2) + " Hz", 10, 163, 96, legend);
+      p.title(following && hz == 0 ? String("-") : String(hz, 2) + " Hz", 10, 163, 96, 26);
     if (slot >= 0) {
-      if (playing >= 0 && playing != slot && queue.getToggleState())
-        label("Playing " + String(playing + 1) + " / Next " + String(slot + 1),
-              622, 82, 198, gold);
-      else
-        label(String(n) + " / 256 steps", 622, 82, 198, ink);
+      p.note(playing >= 0 && playing != slot && queue.getToggleState()
+                 ? "Playing " + String(playing + 1) + ", next " + String(slot + 1)
+                 : String(n) + " / 256 steps",
+             622, 82, 198, 22, 15);
       for (int i = 0; i < 8; i++) {
-        int at = page * 8 + i, x = 320 + i * 74;
-        g.setColour(at == head ? gold.darker(.6f) : base);
-        g.fillRoundedRectangle(x, 119, 70, 119, 5);
-        bool linked = at < n && (bank.slots[slot].data[at].load() & Sequence::legato);
-        label((linked ? String("↝ ") : String()) + String(at + 1), x, 123, 70, linked ? mint : ink);
+        const int at = page * 8 + i, x = 320 + i * 74;
+        const bool now = at == head;
+        p.window({float(x), 119, 69, 119});
+        const bool linked = at < n && (bank.slots[slot].data[at].load() & Sequence::legato);
+        // The number strip lights as the step plays.
+        g.setColour(now ? gold : Panel::white.withAlpha(at < n ? .16f : .06f));
+        g.fillRect(float(x) + 1, 120.f, 67.f, 20.f);
+        p.text(String(at + 1), x, 120, 69, 21, 18, Justification::centred,
+               now ? Panel::black : Panel::white.withAlpha(at < n ? 1.f : .4f));
+        if (linked) { // Tied into the next step.
+          g.setColour(now ? Panel::black : mint);
+          g.fillRect(x + 45.f, 129.f, 16.f, 2.5f);
+        }
         if (at >= n)
           continue;
         auto word = bank.slots[slot].data[at].load();
         if (!word || word == Sequence::tie)
-          label(word ? "Tie" : "Rest", x, 166, 70, mint);
+          p.text(word ? "Tie" : "Rest", x, 168, 69, 22, 20, Justification::centred, mint);
         else {
           for (int j = 0; j < 4; j++) {
             int stored = int((word >> (8 * j)) & 255);
             if (!stored)
               break;
-            label(MidiMessage::getMidiNoteName(stored - 1, true, true, 3), x,
-                  143 + 17 * j, 70, ink);
+            p.text(MidiMessage::getMidiNoteName(stored - 1, true, true, 3), x, 143 + 18 * j, 69, 19, 19);
           }
           int reps = int((word >> 32) & 255);
           if (reps > 1)
-            label(String(reps) + " x", x, 214, 70, mint);
+            p.text(String(reps) + " x", x, 216, 69, 20, 18, Justification::centred, gold);
         }
       }
-      label("Keyboard", 313, 249, 100, gold);
+      p.text("Keyboard", 313, 249, 100, 24);
       return;
     }
-    g.setColour(base);
-    g.fillRoundedRectangle(321, 90, 590, 152, 7);
-    label(key >= 0 ? MidiMessage::getMidiNoteName(key, true, true, 3)
-                   : "Hold notes to play",
-          334, 108, 564, key >= 0 ? gold : ink);
-    for (int i = 0; i < 12; i++) {
-      g.setColour(key >= 0 && key % 12 == i ? gold : panel);
-      g.fillRoundedRectangle(343 + 46 * i, 150, 40, 56, 4);
-      label(MidiMessage::getMidiNoteName(60 + i, true, false, 3), 343 + 46 * i,
-            167, 40, key >= 0 && key % 12 == i ? base : ink);
+    p.window({321, 78, 600, 162});
+    p.text(key >= 0 ? MidiMessage::getMidiNoteName(key, true, true, 3) : "Hold notes to play",
+           334, 83, 574, 28, 25, Justification::centred, key >= 0 ? gold : Panel::white);
+    // One octave of keys, lit by whatever the pattern is playing.
+    const int white[]{0, 2, 4, 5, 7, 9, 11}, dark[]{1, 3, 6, 8, 10}, after[]{1, 2, 4, 5, 6};
+    const float left = 341, wide = 80, up = 116;
+    auto lit = [&](int pc) { return key >= 0 && key % 12 == pc; };
+    for (int i = 0; i < 7; ++i) {
+      const Rectangle<float> r(left + wide * i, up, wide - 2.5f, 114);
+      g.setGradientFill(ColourGradient(lit(white[i]) ? gold : Colour(0xfff1efea), 0, up,
+                                       lit(white[i]) ? gold.darker(.12f) : Colour(0xffd9d6cf), 0, r.getBottom(), false));
+      Path shape;
+      shape.addRoundedRectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight(), 4, 4, false, false, true, true);
+      g.fillPath(shape);
+      p.text(MidiMessage::getMidiNoteName(60 + white[i], true, false, 3), int(r.getX()), 206, int(r.getWidth()), 20, 18,
+             Justification::centred, Panel::black);
+    }
+    for (int i = 0; i < 5; ++i) {
+      const auto r = Rectangle<float>(46, 72).withCentre({left + wide * after[i] - 1, up + 36});
+      Path shape;
+      shape.addRoundedRectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight(), 4, 4, false, false, true, true);
+      g.setColour(lit(dark[i]) ? gold : Colour(0xff19191b));
+      g.fillPath(shape);
+      g.setColour(Colours::white.withAlpha(.18f));
+      g.fillRect(r.getX() + 5, r.getBottom() - 9, r.getWidth() - 10, 1.5f);
+      p.text(MidiMessage::getMidiNoteName(60 + dark[i], true, false, 3), int(r.getX()), 160, 46, 20, 17,
+             Justification::centred, lit(dark[i]) ? Panel::black : Panel::white);
     }
   }
 };

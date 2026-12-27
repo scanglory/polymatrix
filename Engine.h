@@ -65,6 +65,15 @@ struct Engine {
   std::array<int, 4> mixerSource{}, fmSource{}, gainSource{};
   std::array<float, 4> fmHz{}, pulseDepth{}, gainDepth{}, oscTap{};
   std::array<float, 2> external{}, delayTap{};
+  // Panel cables into the sound path. Each holds a control source id, zero
+  // while empty, and takes over from the matching menu while plugged in.
+  struct Sockets {
+    std::array<int, 7> audio{}; // Noise, VCF 1/2, VCA 1/2, delay 1/2.
+    std::array<int, 4> mixer{}, fm{}, width{};
+    int sync = 0;
+  } sockets;
+  static constexpr int socketBase = 16;
+  float syncWire = 0;
   std::array<int, 7> jack{}, priorJack{};
   std::array<float, 7> jackFade{}, lastJack{};
   std::array<float, 2> vcfTap{};
@@ -416,7 +425,8 @@ struct Engine {
                                clockSource, resolution, incomingEdge, arpDivision ? externalBeats() : .25);
     }
     auto &volts = cv.values;
-    bool sync = modSync == 1   ? arp.sounding >= 0
+    bool sync = sockets.sync ? syncWire > .25f
+                : modSync == 1   ? arp.sounding >= 0
                 : modSync == 2 ? arp.clockGate()
                 : modSync == 3 ? arp.keyGate()
                 : modSync == 4 ? contour.stage == ADSR::idle
@@ -493,6 +503,7 @@ struct Engine {
       signals[i] = std::clamp(signals[i], -1.f, 1.f);
     wavePatch.prepare(cv, first ? 1.f : alpha);
     cv.process(signals, first ? 1.f : alpha);
+    syncWire = sockets.sync ? cv.wire(sockets.sync, signals) : 0.f;
     audioBus.oversample = utilityOversampling && sourceFactor == 4;
     audioBus.process(cv, signals, alpha, tau * 7 * dt, first);
     for (int i = 0; i < 2; i++) {
@@ -516,7 +527,8 @@ struct Engine {
       // An end-to-own-trigger patch goes low on the very next sample.
       // Latch that pulse through attack, then release from the peak.
       if (eg.stage == ADSR::rise && !changed) {
-        const bool routedLoop = gate >= CV::route1 && gate <= CV::route3 &&
+        const bool routedLoop = gate == CV::cableBase + CV::filterEnd + i ||
+            gate >= CV::route1 && gate <= CV::route3 &&
             cv.atten[gate - CV::utility1].source == CV::filterEnd + i;
         if (gate == CV::fromFilterEnd + i || routedLoop || multAttack[i])
           high = true;
@@ -628,8 +640,17 @@ struct Engine {
     }
     seed = 1664525u * seed + 1013904223u;
     auto select = [&](int i, float normal, float vcf1 = 0, float vcf2 = 0) {
-      int id = jack[i];
-      float y = id == 0   ? normal
+      int id = sockets.audio[i] ? socketBase + sockets.audio[i] : jack[i];
+      // Sound sources take the sample being built, others the last frame.
+      const int from = id - socketBase;
+      float y = id > socketBase
+                    ? (from >= CV::osc1 && from <= CV::osc4
+                           ? (i == 0 ? previousOsc[from - CV::osc1] : oscTap[from - CV::osc1])
+                       : from == CV::mixerReturn && i > 0 ? mixTap
+                       : from == CV::filterReturn1 && i > 1 ? vcf1
+                       : from == CV::filterReturn2 && i > 2 ? vcf2
+                                                            : cv.wire(from, signals))
+                : id == 0   ? normal
                 : id == 1 ? 0.f
                 : id < 4  ? external[id - 2]
                 : id < 8  ? (i == 0 ? previousOsc[id - 4] : oscTap[id - 4])
@@ -694,6 +715,11 @@ struct Engine {
           return motion.sine;
         if (index == 8)
           return motion.triangle;
+        if (index > socketBase) {
+          const int from = index - socketBase;
+          return from >= CV::osc1 && from <= CV::osc4 ? previousOsc[from - CV::osc1]
+                                                      : cv.wire(from, signals);
+        }
         return 0.f;
       };
       if (wavePatch.used)
@@ -703,14 +729,17 @@ struct Engine {
       double remainder = -1;
       for (int i = 0; i < 4; ++i) {
         float inc = steps[i];
-        float modulator = wavePatch.select(2*i, input(fmSource[i]), alpha / os);
+        float modulator = sockets.fm[i]
+                              ? input(socketBase + sockets.fm[i])
+                              : wavePatch.select(2*i, input(fmSource[i]), alpha / os);
         if (fmAmount[i] != 0) {
           fmDC[i] += (modulator - fmDC[i]) * (dt * 12.f / os);
           inc = std::clamp(inc + (modulator - fmDC[i]) * fmAmount[i] * dt / os,
                            1.e-7f / os, .45f / os);
         }
         float pwm = pwmSource[i] ? input(pwmSource[i] - 1) : modulator;
-        pwm = wavePatch.select(2*i+1, pwm, alpha / os);
+        pwm = sockets.width[i] ? input(socketBase + sockets.width[i])
+                               : wavePatch.select(2*i+1, pwm, alpha / os);
         float shift =
             std::clamp(motion.width + pwm * widthAmount[i], -.45f, .45f);
         // Fade the second harmonic before Nyquist, including FM excursions.
@@ -794,7 +823,7 @@ struct Engine {
         audioBus.raw[subFrame++] = current;
       previousOsc = current;
       for (int i = 0; i < 4; i++) {
-        int src = mixerSource[i];
+        int src = sockets.mixer[i] ? socketBase + sockets.mixer[i] : mixerSource[i];
         float value = src == 0 ? current[i] : src == 7 ? 0.f : input(src);
         value = audioBus.feed(UtilityAudio::mixer1 + i, value);
         sum += value * level[i];
@@ -898,7 +927,9 @@ struct Engine {
       float normal = mode == 0 ? a : x;
       float in2 = active ? select(2, normal, a)
                          : audioBus.feed(UtilityAudio::filter2,
-                                         jack[2] == 9 ? a : jack[2] ? lastJack[2] : normal);
+                                         sockets.audio[2] == CV::filterReturn1 ? a
+                                         : sockets.audio[2]                    ? lastJack[2]
+                                         : jack[2] == 9 ? a : jack[2] ? lastJack[2] : normal);
       float b = filter2.tick(in2 + seed2, std::clamp(g, 20.f, ceiling), r2, rate,
                              model, factor, false, wideFilter, boostMix, depth);
       if (active)

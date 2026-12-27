@@ -273,28 +273,22 @@ struct Surface final : Component,
   }
   void paint(Graphics &g) override {
     g.fillAll(base);
-    faceplate(g, {12, 72, 976, 220});
-    g.setColour(gold);
-    g.fillRoundedRectangle(23, 21, 5, 31, 2);
-    g.setFont(FontOptions(29, Font::bold));
+    Panel::grain(g, getLocalBounds().toFloat(), .15f);
+    Panel::Print p{*this, g};
+    p.plate({12, 72, 976, 220});
+    p.knobs(*this);
     g.setColour(ink);
-    g.drawText("Bentriarch", 40, 12, 205, 48, Justification::centredLeft);
-    g.setFont(FontOptions(14));
-    g.setColour(ink.withAlpha(.85f));
+    g.setFont(Font(FontOptions(Panel::art().michroma).withHeight(24)));
+    g.drawText("BENTRIARCH", 20, 12, 225, 48, Justification::centredLeft);
     if (status.isNotEmpty())
-      g.drawText(status, 515, 87, 314, 36, Justification::centredLeft);
-    g.drawText("Out", 774, 17, 38, 38, Justification::centredLeft);
+      p.note(status, 515, 87, 314, 36, 16);
+    p.text("Out", 770, 17, 38, 38);
     float level =
         juce::jlimit(0.f, 1.f, 1 + Decibels::gainToDecibels(meter, -60.f) / 60);
-    for (int i = 0; i < 24; i++) {
-      g.setColour(i < level * 24 ? (i > 20 ? coral : mint) : panel);
-      g.fillRect(810 + i * 7, 28, 5, 16);
-    }
-    for (int i = 0; i < 8; ++i) {
-      g.setColour(knobs[i].findColour(Slider::rotarySliderFillColourId));
-      g.setFont(FontOptions(15, Font::bold));
-      g.drawText(names[i], 22 + i * 120, 144, 116, 24, Justification::centred);
-    }
+    for (int i = 0; i < 12; i++)
+      Panel::drawLed(g, {818 + i * 14.f, 36}, Colour(i > 9 ? 0xffff2a18 : i > 6 ? 0xfffff27a : 0xff8dff4f), i < level * 12, 4);
+    for (int i = 0; i < 8; ++i)
+      p.text(names[i], 22 + i * 120, 145, 116, 24, 20);
     if (keys.hasKeyboardFocus(true)) {
       g.setColour(gold);
       g.drawRect(keys.getBounds().expanded(2), 1);

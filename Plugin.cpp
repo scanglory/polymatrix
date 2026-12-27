@@ -52,6 +52,7 @@ struct Mode {
 #include "ModPanel.h"
 #include "Rack.h"
 #include "RackPanel.h"
+#include "Sockets.h"
 const char *const syncIds[] = {"syncEnable", "sync12", "sync23", "sync34"};
 const char *const syncLabels[] = {"Hard sync", "Sync 1 to 2", "Sync 2 to 3",
                                   "Sync 3 to 4"};
@@ -363,6 +364,9 @@ State::ParameterLayout parameters() {
         String(i%4+1) + " timing", multTimingChoices, 0));
   result.add(std::make_unique<AudioParameterBool>(
       ParameterID{"stageSaturation",55},"Interstage saturation",false));
+  for (int i = 0; i < plugCount; ++i)
+    result.add(std::make_unique<AudioParameterChoice>(
+        ParameterID{plugId(i), 56}, plugName(i) + " cable", plugChoices(), 0));
   return result;
 }
 #include "MidiSync.h"
@@ -370,7 +374,9 @@ State::ParameterLayout parameters() {
 #include "TonePair.h"
 class Instrument final : public AudioProcessor {
 public:
-  bool colourPanels = false; // Per editor instance, independent of preset state.
+  // How this window looks. Not part of the sound, so never saved with it.
+  bool colourPanels = true;
+  int cableView = 0, editorWidth = 0;
   std::atomic<unsigned> stateGeneration{0};
   State state{*this, nullptr, "Bentriarch", parameters()};
   std::atomic<float> *delayTapActive = state.getRawParameterValue("delayTapActive");
@@ -389,6 +395,12 @@ public:
   std::array<std::atomic<float> *,8> waveRowsIn{};
   std::array<std::atomic<float> *,5> clockRows{};
   std::array<std::atomic<float> *,2> triggerRoutesIn{};
+  std::array<std::atomic<float> *,plugCount> plugsIn{};
+  Patch patched() const {
+    Patch p;
+    for (int i = 0; i < plugCount; ++i) p.plugs[i] = int(plugsIn[i]->load());
+    return p;
+  }
   std::atomic<float> *stageSaturation = state.getRawParameterValue("stageSaturation");
   std::atomic<float> *resonanceBoost = state.getRawParameterValue("resonanceBoost");
   MidiSync syncPorts{state};
@@ -516,6 +528,8 @@ public:
       clockRows[i] = state.getRawParameterValue(clockRowId(i));
     for (int i = 0; i < 2; ++i)
       triggerRoutesIn[i] = state.getRawParameterValue(triggerRouteId(i));
+    for (int i = 0; i < plugCount; ++i)
+      plugsIn[i] = state.getRawParameterValue(plugId(i));
     pulseOptions[0] = state.getRawParameterValue("offsetPulses");
     for (int i = 0; i < 4; i++)
       pulseOptions[1 + i] = state.getRawParameterValue(osc(i) + "PWMSource");
@@ -843,6 +857,8 @@ public:
         (i % 2 ? row.cv : row.source) = link ? linkSource(link) : ControlVoltage::mixerReturn + tap - 1;
       }
     }
+    e.cv.cableGate = {};
+    patched().apply(e);
     const int bassMode = int(anchor->load());
     float powered = TonePair::interpolate(fxOn->load(), pair.power.load(), t);
     auto val = [&](int i) {
@@ -990,6 +1006,12 @@ public:
       if (std::abs(e.fmHz[i]) < .001f)
         e.fmHz[i] = 0;
       e.pulseDepth[i] = route[4]->load();
+      // The FM and PWM sockets have no depth knob beside them. A cable alone
+      // is enough to hear them. The FM & pulse width page refines the amount.
+      if (e.sockets.fm[i] && !e.fmHz[i])
+        e.fmHz[i] = 500;
+      if (e.sockets.width[i] && std::abs(e.pulseDepth[i]) < .001f)
+        e.pulseDepth[i] = .4f;
       e.gainDepth[i] = route[5]->load();
       auto &row = bank[i];
       e.oscillatorWave[i] = int(row[0]->load()) - 1;
@@ -1238,18 +1260,119 @@ public:
 };
 #include "SoundPanel.h"
 #include "SoundStrip.h"
+#include "PanelParts.h"
+#include "PanelCables.h"
 #include "InstrumentPanel.h"
+// A line in the settings list: a lamp and a printed name.
+struct PageTab final : TextButton {
+  using TextButton::TextButton;
+  void paintButton(Graphics &g, bool hover, bool) override {
+    const auto r = getLocalBounds().toFloat();
+    const bool on = getToggleState();
+    if (on || hover) {
+      g.setColour(Panel::white.withAlpha(on ? 1.f : .12f));
+      g.fillRect(r.withTrimmedLeft(29).reduced(0, 2));
+    }
+    Panel::drawLed(g, {15, r.getCentreY()}, Colour(0xffff2a18), on, 5.2f);
+    g.setColour(on ? Panel::black : Panel::white);
+    g.setFont(Panel::legend(18.5f));
+    g.drawText(getButtonText(), r.withTrimmedLeft(37).translated(0, 1), Justification::centredLeft, false);
+    if (hasKeyboardFocus(true)) {
+      g.setColour(Skin::focus());
+      g.drawRect(r.withTrimmedLeft(29).reduced(0, 2), 1.3f);
+    }
+  }
+};
+// Everything that is not on the front panel, in one drawer over the keys.
+struct Drawer final : Component {
+  struct Page {
+    PageTab *tab;
+    Component *body;
+    const char *text;
+  };
+  std::vector<Page> pages;
+  String title, text;
+  void paint(Graphics &g) override {
+    const auto all = getLocalBounds().toFloat();
+    g.fillAll(Panel::black);
+    Panel::grain(g, all, .15f);
+    g.setGradientFill(ColourGradient(Colours::black.withAlpha(.7f), 0, 0, Colours::transparentBlack, 0, 14, false));
+    g.fillRect(all.withHeight(14));
+    Panel::Print p{*this, g};
+    p.plate({12, 18, 230, 286});
+    p.plate({1206, 18, 382, 286});
+    p.text(title, 1222, 26, 350, 32, 27, Justification::centredLeft);
+    p.rule(1222, 60.5f, 1572, 60.5f);
+    AttributedString words;
+    words.setLineSpacing(3);
+    words.append(text, Panel::body(17), Panel::white);
+    words.draw(g, {1222, 70, 350, 92});
+    p.rule(1222, 172.5f, 1572, 172.5f);
+    p.text("Shared waveform", 1222, 184, 120, 32, 18.5f, Justification::centredLeft);
+  }
+};
+struct HintBar final : Component {
+  PanelCables::Hint hint;
+  void show(PanelCables::Hint next) {
+    if (next.title == hint.title && next.text == hint.text) return;
+    hint = next;
+    repaint();
+  }
+  void paint(Graphics &g) override {
+    const auto all = getLocalBounds().toFloat();
+    g.fillAll(Colour(0xff161618));
+    Panel::grain(g, all, .12f);
+    g.setColour(Colours::black);
+    g.fillRect(all.withHeight(1));
+    g.setColour(Panel::white.withAlpha(.12f));
+    g.fillRect(all.withTop(1).withHeight(1));
+    // Cable colours, always in view.
+    float x = getWidth() - 344.f;
+    const float y = getHeight() * .5f + 1;
+    for (auto [kind, name] : {std::pair{Signal::sound, "Sound"}, std::pair{Signal::movement, "Movement"},
+                              std::pair{Signal::pulse, "Pulses"}, std::pair{Signal::pitch, "Notes"}}) {
+      Path lead;
+      lead.startNewSubPath(x, y);
+      lead.lineTo(x + 22, y);
+      Panel::Jacket::draw(g, lead, PanelCables::jacket(kind), .48f);
+      g.setColour(ink);
+      g.setFont(Panel::legend(16.5f));
+      g.drawText(name, Rectangle<float>(x + 28, 2, 66, all.getHeight() - 2), Justification::centredLeft, false);
+      x += kind == Signal::movement ? 98 : 80;
+    }
+    float left = 14;
+    if (hint.title.isNotEmpty()) {
+      const auto font = Panel::legend(19);
+      const float w = Panel::textWidth(font, hint.title);
+      g.setColour(gold);
+      g.setFont(font);
+      g.drawText(hint.title, Rectangle<float>(left, 2, w + 8, all.getHeight() - 2), Justification::centredLeft, false);
+      left += w + 16;
+    }
+    g.setColour(ink);
+    g.setFont(Panel::body(16));
+    g.drawText(hint.text, Rectangle<float>(left, 1, getWidth() - 360 - left, all.getHeight() - 1), Justification::centredLeft, true);
+  }
+};
 struct Editor final : AudioProcessorEditor,
                       private MidiKeyboardState::Listener,
                       private Timer {
+  // The window is laid out once at this size and scaled as a whole.
+  static constexpr int baseWidth = 1600, barHeight = 44, hintHeight = 26;
+  static constexpr float unit = float(baseWidth) / Panel::width;
+  static constexpr int baseHeight = 771;
   Instrument &synth;
   Skin skin;
+  Component content;
   PlateSwitch plateSwitch;
   PatchPanel bay;
   SoundStrip strip;
-  TextButton studio{"Patch"}, sound{"Sound"}, flow{"Flow"}, modButton{"Mod"},
-      arpButton{"Arp"}, audioButton{"Audio"}, fxButton{"FX"}, jackButton{"I/O"},
-      cvButton{"CV"}, mixButton{"Mix"};
+  PageTab studio{"Quick connections"}, sound{"Oscillators and envelopes"}, flow{"Filter, glide and echo"},
+      modButton{"Wobble and touch"}, arpButton{"Arp and step recorder"}, audioButton{"FM and pulse width"},
+      fxButton{"Effects rack"}, jackButton{"Inputs, outputs and MIDI"}, cvButton{"Control voltages"},
+      mixButton{"Mixer, tuning and drift"};
+  TextButton done{"Back to the keys"}, undo{"Undo"}, redo{"Redo"}, ideas{"Try a patch"}, view{"Cables: solid"}, unplug{"Unplug all"},
+      more{"More settings"};
   MixPanel mixer;
   CVPanel cvPanel;
   RackPanel fxPanel;
@@ -1260,105 +1383,64 @@ struct Editor final : AudioProcessorEditor,
   FlowPanel routing;
   SoundPanel controls;
   InstrumentPanel front;
-  TextButton panelButton{"Panel"};
+  Drawer drawer;
+  HintBar hints;
   MidiKeyboardState state;
   Keys keys{state};
-  std::array<PanelDial, 8> knobs;
-  ComboBox wave, voices;
-  ToggleButton ember{"Ember"};
+  ComboBox wave;
+  ToggleButton ember{"Ember: thicker, drifting sound"};
   std::unique_ptr<State::ButtonAttachment> emberBind;
-  std::array<std::unique_ptr<State::SliderAttachment>, 8> bindings;
-  std::unique_ptr<State::ComboBoxAttachment> waveBind, voiceBind;
-  bool longTimes = false, wideShown = false;
+  std::unique_ptr<State::ComboBoxAttachment> waveBind;
+  bool longTimes = false;
   float peak = 0;
-  TooltipWindow help{this,650};
+  int lastPage = 0;
   Editor(Instrument &s)
       : AudioProcessorEditor(s), synth(s), strip(s, bay), mixer(s.state, s.tunings),
         cvPanel(s.state), fxPanel(s.state), jackPanel(s.state),
         audioPanel(s.state), arpPanel(s.state, s.sequences), modPanel(s.state),
         routing(s.state), controls(s.state, s.extended),
-        front(s, bay, arpPanel, routing, controls) {
+        front(s, arpPanel, routing, controls) {
     jackPanel.clockIn.setTooltip(s.syncPorts.name + " In - 24 PPQN. Run follows Start and Stop.");
     jackPanel.clockOut.setTooltip(s.syncPorts.name + " Out - 24 PPQN. Run sends Start and Stop.");
     setLookAndFeel(&skin);
+    setOpaque(true);
     state.addListener(this);
-    addAndMakeVisible(front);
-    addAndMakeVisible(keys);
-    addAndMakeVisible(strip);
-    addAndMakeVisible(panelButton);
-    addChildComponent(bay);
-    addAndMakeVisible(studio);
-    addChildComponent(controls);
-    addAndMakeVisible(sound);
+    addAndMakeVisible(content);
+    content.setInterceptsMouseClicks(false, true);
+    content.addAndMakeVisible(front);
+    front.setTransform(AffineTransform::scale(unit).translated(0, float(barHeight)));
+    front.setKeyboard(keys);
+    keys.setKeyWidth(112);
+    front.shiftKeys = [this](int step) { keys.shift(step); };
+    content.addChildComponent(drawer);
+    content.addAndMakeVisible(hints);
+    content.addAndMakeVisible(strip);
     mixer.changed = [this] {
       synth.updateHostDisplay(AudioProcessorListener::ChangeDetails{}.withNonParameterStateChanged(true));
     };
-    addChildComponent(mixer);
-    addAndMakeVisible(mixButton);
-    addChildComponent(cvPanel);
-    addAndMakeVisible(cvButton);
-    addChildComponent(fxPanel);
-    addChildComponent(jackPanel);
-    addAndMakeVisible(fxButton);
-    addAndMakeVisible(jackButton);
-    addChildComponent(audioPanel);
-    addAndMakeVisible(audioButton);
-    addChildComponent(arpPanel);
-    addAndMakeVisible(arpButton);
-    addChildComponent(modPanel);
-    addAndMakeVisible(modButton);
-    addChildComponent(routing);
-    addAndMakeVisible(flow);
-    panelButton.setTooltip("Open the full instrument. Click an active page again for compact controls.");
-    sound.setTooltip("Edit the four oscillators and both envelopes.");
-    mixButton.setTooltip("Adjust mixer saturation, tuning, oscillator drift and unison.");
-    flow.setTooltip("Choose filter and VCA modes, voice allocation, glide and delay timing.");
-    modButton.setTooltip("Assign the LFOs, modulation wheel, velocity and aftertouch.");
-    arpButton.setTooltip("Play arpeggios or record and edit a step sequence.");
-    studio.setTooltip("Patch modulation cables and adjust their depth.");
-    audioButton.setTooltip("Route oscillator FM and pulse width modulation.");
-    jackButton.setTooltip("Choose audio connections, MIDI channels and clock settings.");
-    cvButton.setTooltip("Patch control voltages, attenuators, triggers and mults.");
-    fxButton.setTooltip("Open the effects rack, bass anchor and tone morph options.");
-    ember.setTooltip("Layer octaves, detuning, drift and modulation with the current sound.");
-    wave.setTooltip("Choose the waveform used by oscillators set to Global.");
-    voices.setTooltip("Set the number of notes that share the four oscillators.");
-    for (auto *button :
-         {&panelButton, &studio, &sound, &flow, &modButton, &arpButton, &audioButton,
-          &fxButton, &jackButton, &cvButton, &mixButton}) {
-      button->setClickingTogglesState(true);
-      button->onClick = [this, button] {
-        for (auto *other :
-             {&panelButton, &studio, &sound, &flow, &modButton, &arpButton, &audioButton,
-              &fxButton, &jackButton, &cvButton, &mixButton})
-          if (other != button)
-            other->setToggleState(false, dontSendNotification);
-        if (!arpButton.getToggleState())
-          synth.sequences.recording.store(-1);
-        mixer.setVisible(mixButton.getToggleState());
-        cvPanel.setVisible(cvButton.getToggleState());
-        fxPanel.setVisible(fxButton.getToggleState());
-        jackPanel.setVisible(jackButton.getToggleState());
-        audioPanel.setVisible(audioButton.getToggleState());
-        if(audioPanel.isVisible()) audioPanel.showMults(cvPanel);
-        arpPanel.setVisible(arpButton.getToggleState());
-        modPanel.setVisible(modButton.getToggleState());
-        routing.setVisible(flow.getToggleState());
-        bay.setVisible(studio.getToggleState());
-        controls.setVisible(sound.getToggleState());
-        bay.refresh();
-        const bool full = panelButton.getToggleState();
-        front.setVisible(full);
-        front.pending = -1;
-        for (auto &k : knobs) k.setVisible(!full);
-        if (full) front.refresh();
-        setSize(full ? 1400 : 960, full ? 690 : button->getToggleState() ? 744 : 450);
-      };
+    drawer.pages = {
+        {&sound, &controls, "Tuning, waveform and level for each oscillator, plus every envelope time in one place."},
+        {&mixButton, &mixer, "How the mixer distorts, how the oscillators drift, fine tuning, and stacking oscillators on one note."},
+        {&flow, &routing, "Extra filter options, how notes slide into each other, and the timing of each echo."},
+        {&modButton, &modPanel, "What the wobble, the mod wheel, playing harder and pressing down on a key each change."},
+        {&arpButton, &arpPanel, "Swing, note length and a view of every step in the sequence you are recording."},
+        {&studio, &bay, "A quick grid for connecting a wobble, an envelope or a wheel to twelve targets. These connections add to the cables on the panel."},
+        {&audioButton, &audioPanel, "How strongly one oscillator shakes another, for bells and metallic tones, and what thins each pulse wave."},
+        {&jackButton, &jackPanel, "Outside sound, MIDI channels, and clocks that keep other gear in time."},
+        {&cvButton, &cvPanel, "Three more attenuators and every connection the back of the real instrument would have."},
+        {&fxButton, &fxPanel, "Drive, chorus, reverb and compression after the synth, plus a control that keeps bass solid."}};
+    for (int i = 0; i < int(drawer.pages.size()); ++i) {
+      auto &page = drawer.pages[size_t(i)];
+      drawer.addAndMakeVisible(*page.tab);
+      drawer.addChildComponent(*page.body);
+      page.tab->setClickingTogglesState(false);
+      page.tab->setTooltip(page.text);
+      page.tab->onClick = [this, i] { openPage(i); };
     }
-    for(auto &link:audioPanel.multLink)
-      link.onClick=[this] {
-        cvButton.setToggleState(true,sendNotificationSync);
-        cvPanel.mult.setToggleState(true,sendNotificationSync);
+    for (auto &link : audioPanel.multLink)
+      link.onClick = [this] {
+        cvButton.onClick();
+        cvPanel.mult.setToggleState(true, sendNotificationSync);
       };
     bay.read = [this](int k) { return synth.depth(k); };
     bay.write = [this](int k, float v) {
@@ -1367,74 +1449,66 @@ struct Editor final : AudioProcessorEditor,
     };
     bay.gesture = [this](int k, bool begin) {
       auto *param = synth.state.getParameter(routeId(k));
-      if (begin)
-        param->beginChangeGesture();
-      else
-        param->endChangeGesture();
+      if (begin) param->beginChangeGesture();
+      else param->endChangeGesture();
     };
-    addAndMakeVisible(ember);
-    emberBind =
-        std::make_unique<State::ButtonAttachment>(s.state, "ember", ember);
-    addAndMakeVisible(wave);
-    addAndMakeVisible(voices);
+    drawer.addAndMakeVisible(ember);
+    emberBind = std::make_unique<State::ButtonAttachment>(s.state, "ember", ember);
+    ember.setTooltip("Layer octaves, detuning, drift and modulation with the current sound.");
+    drawer.addAndMakeVisible(wave);
     wave.addItemList(waves, 1);
-    voices.addItemList(modes, 1);
-    wave.setTitle("Waveform");
-    voices.setTitle("Voice mode");
-    waveBind =
-        std::make_unique<State::ComboBoxAttachment>(s.state, ids[8], wave);
-    voiceBind =
-        std::make_unique<State::ComboBoxAttachment>(s.state, ids[9], voices);
-    for (int i = 0; i < 8; ++i) {
-      auto &k = knobs[i];
-      addAndMakeVisible(k);
-      k.setTitle(names[i]);
+    wave.setTitle("Shared waveform");
+    wave.setTooltip("The waveform of any oscillator set to Global on the Oscillators page.");
+    waveBind = std::make_unique<State::ComboBoxAttachment>(s.state, ids[8], wave);
 
-      k.setName(names[i]);
-      k.setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
-      k.setTextBoxStyle(Slider::TextBoxBelow, true, 104, 22);
-      k.setColour(Slider::rotarySliderFillColourId, i < 3   ? mint
-                                                    : i < 6 ? gold
-                                                            : coral);
-      bindings[i] =
-          std::make_unique<State::SliderAttachment>(s.state, ids[i], k);
-      k.textFromValueFunction = [this, i](double v) {
-        if (i == 0)
-          return String(cutoffHz(v, synth.wide->load() > .5f), 0) + " Hz";
-        if (i == 4 || i == 5)
-          return String(envelopeMs(v, i == 4 ? 3000 : 5000,
-                                   synth.extended->load() > .5f),
-                        0) +
-                 " ms";
-        if (i == 2)
-          return String(v, 2) + " oct";
-        if (i == 3)
-          return String(v, 2) + "x";
-        return String(v * 100, 0) + "%";
-      };
-      k.updateText();
+    drawer.addAndMakeVisible(done);
+    done.setTooltip("Closes these settings and shows the keyboard again.");
+    done.onClick = [this] { closeDrawer(); };
+    for (auto *b : {&undo, &redo, &ideas, &view, &unplug, &more}) {
+      content.addAndMakeVisible(b);
+      b->setMouseClickGrabsKeyboardFocus(false);
     }
-    addAndMakeVisible(plateSwitch);
+    undo.setTooltip("Takes back your last change, whatever it was: a cable, a knob or a whole sound.");
+    redo.setTooltip("Puts back the change you just undid.");
+    ideas.setTooltip("Ready-made cable patches to play with. Your knobs mostly stay put, and Undo brings your own cables back.");
+    view.setTooltip("Makes the cables see-through or hides them, so you can read the panel underneath.");
+    unplug.setTooltip("Pulls out every cable. Undo puts them back.");
+    more.setTooltip("Opens the settings that are not on the front panel, such as effects, tuning and MIDI.");
+    undo.onClick = [this] { front.replay(false); };
+    redo.onClick = [this] { front.replay(true); };
+    unplug.onClick = [this] { front.commit(); front.cables.unplugAll(); front.commit(); };
+    view.onClick = [this] { showCables((synth.cableView + 1) % 3); };
+    more.onClick = [this] { drawer.isVisible() ? closeDrawer() : openPage(lastPage); };
+    ideas.onClick = [this] { showIdeas(); };
+    front.historyChanged = [this] {
+      undo.setEnabled(!front.past.empty());
+      redo.setEnabled(!front.future.empty());
+    };
+    front.cables.changed = [this] { unplug.setEnabled(front.cables.count() > 0); };
+    strip.switched = [this] { front.forget(); };
+    front.historyChanged();
+    front.cables.changed();
+    showCables(synth.cableView);
+
+    content.addAndMakeVisible(plateSwitch);
+    plateSwitch.setTooltip("Switch between the coloured panel and the all-black one.");
     plateSwitch.setToggleState(synth.colourPanels, dontSendNotification);
     plateSwitch.onClick = [this] { updatePlates(); };
     updatePlates();
-    SoundHelp::install(*this);
-    panelButton.setToggleState(true, sendNotificationSync);
-    startTimerHz(30);
-  }
-  void updatePlates() {
-    const bool colour = plateSwitch.getToggleState();
-    synth.colourPanels = colour;
-    skin.graphite = !colour;
-    front.finish(colour);
-    for (int i = 0; i < 8; ++i) {
-      knobs[i].onLightPlate(colour && (i < 3 || i >= 6));
-      controls.knobs[i].onLightPlate(colour);
+    SoundHelp::install(drawer);
+    front.refresh();
+    setWantsKeyboardFocus(true);
+    setResizable(true, true);
+    getConstrainer()->setFixedAspectRatio(double(baseWidth) / baseHeight);
+    getConstrainer()->setSizeLimits(1000, 482, 3200, 1542);
+    int w = synth.editorWidth;
+    if (!w) {
+      w = baseWidth;
+      if (auto *display = Desktop::getInstance().getDisplays().getPrimaryDisplay())
+        w = jlimit(1000, baseWidth, roundToInt(display->userBounds.getWidth() * .94f));
     }
-    for (auto* k : {&arpPanel.speed, &arpPanel.gate, &arpPanel.swing})
-      k->onLightPlate(colour);
-    bay.colourRail = colour;
-    repaint();
+    setSize(w, roundToInt(w * double(baseHeight) / baseWidth));
+    startTimerHz(30);
   }
   ~Editor() override {
     stopTimer();
@@ -1442,114 +1516,177 @@ struct Editor final : AudioProcessorEditor,
     state.removeListener(this);
     setLookAndFeel(nullptr);
   }
+  void openPage(int index) {
+    lastPage = index;
+    for (int i = 0; i < int(drawer.pages.size()); ++i) {
+      auto &page = drawer.pages[size_t(i)];
+      page.tab->setToggleState(i == index, dontSendNotification);
+      page.body->setVisible(i == index);
+    }
+    auto &page = drawer.pages[size_t(index)];
+    drawer.title = page.tab->getButtonText();
+    drawer.text = page.text;
+    drawer.setVisible(true);
+    drawer.repaint();
+    more.setToggleState(true, dontSendNotification);
+    if (audioPanel.isVisible()) audioPanel.showMults(cvPanel);
+    bay.refresh();
+  }
+  void closeDrawer() {
+    drawer.setVisible(false);
+    more.setToggleState(false, dontSendNotification);
+  }
+  void showCables(int v) {
+    synth.cableView = v;
+    front.cables.view = PanelCables::View(v);
+    static const char *names[]{"Cables: solid", "Cables: see-through", "Cables: hidden"};
+    view.setButtonText(names[v]);
+    front.cables.repaint();
+  }
+  void showIdeas() {
+    PopupMenu m;
+    m.setLookAndFeel(&skin);
+    int id = 1;
+    for (auto &idea : InstrumentPanel::ideas())
+      m.addItem(id++, String(idea.name) + String::fromUTF8("  \xe2\x80\x93  ") + idea.text);
+    m.showMenuAsync(PopupMenu::Options().withTargetComponent(ideas), [safe = SafePointer<Editor>(this)](int chosen) {
+      if (safe && chosen) safe->front.apply(InstrumentPanel::ideas()[size_t(chosen - 1)]);
+    });
+  }
+  void updatePlates() {
+    const bool colour = plateSwitch.getToggleState();
+    synth.colourPanels = colour;
+    skin.graphite = !colour;
+    front.finish(colour);
+    repaint();
+  }
+  // The one-line explanation for whatever is under the pointer.
+  PanelCables::Hint describe(Component *c) {
+    if (front.cables.fixed >= 0) return front.cables.hint();
+    if (auto *k = dynamic_cast<Panel::Control *>(c))
+      return {k->label + ": " + k->getTextFromValue(k->getValue()), k->hint ? k->hint() : String()};
+    if (auto *k = dynamic_cast<Panel::Lamp *>(c)) return {k->getTitle(), k->hint()};
+    if (auto *k = dynamic_cast<Panel::SyncLamp *>(c)) return {"SYNC " + k->getButtonText(), k->hint()};
+    if (c == &front.cables) return front.cables.hint();
+    if (c == &keys) return {"Keyboard", "Click to play. The letters A to K on your computer keyboard play it too."};
+    for (auto *p = c; p && p != this; p = p->getParentComponent())
+      if (auto *tip = dynamic_cast<TooltipClient *>(p); tip && tip->getTooltip().isNotEmpty()) {
+        auto *b = dynamic_cast<Button *>(p);
+        const auto name = p->getTitle().isNotEmpty() ? p->getTitle() : b ? b->getButtonText() : p->getName();
+        return {name, tip->getTooltip().replaceCharacters("\r\n", "  ")};
+      }
+    if (front.cables.selected >= 0) return front.cables.hint();
+    return {{}, "Point at anything to see what it does. Drag from one round socket to another to run a cable."};
+  }
+  // Connections made in the drawer that no cable on the panel can show.
+  int unseen() const {
+    int n = 0;
+    for (int k = 0; k < 72; ++k) n += synth.depth(k) != 0;
+    return n;
+  }
+  int shownUnseen = -1;
+  bool keyPressed(const KeyPress &k) override {
+    if (front.cables.key(k)) return true;
+    if (k == KeyPress('z', ModifierKeys::commandModifier, 0)) { front.replay(false); return true; }
+    if (k == KeyPress('z', ModifierKeys::commandModifier | ModifierKeys::shiftModifier, 0)) { front.replay(true); return true; }
+    return false;
+  }
   void timerCallback() override {
     strip.refresh();
-    if (front.isVisible()) front.refresh();
+    front.refresh(); // Tells the arp page whether an outside clock is in charge.
+    arpPanel.update(synth.arpNote.load(), synth.arpHz.load());
+    if (auto *under = Desktop::getInstance().getMainMouseSource().getComponentUnderMouse(); under && isParentOf(under))
+      hints.show(describe(under));
+    else
+      hints.show(describe(nullptr));
     peak = std::max(.84f * peak, synth.meter.load() * .0001f);
     bay.refresh();
-    if (wideShown != (synth.wide->load() > .5f)) {
-      wideShown = !wideShown;
-      knobs[0].updateText();
+    if (const int n = unseen(); n != shownUnseen) {
+      shownUnseen = n;
+      more.setButtonText(n ? "More settings (" + String(n) + " in use)" : "More settings");
+      more.setTooltip(n ? "This sound also uses " + String(n) + (n == 1 ? " connection" : " connections") + " made on the Quick connections page. Open to see them."
+                        : "Opens the settings that are not on the front panel, such as effects, tuning and MIDI.");
     }
     if (longTimes != (synth.extended->load() > .5f)) {
       longTimes = !longTimes;
-      knobs[4].updateText();
-      knobs[5].updateText();
-      for (auto &k : controls.knobs)
-        k.updateText();
+      for (auto &k : controls.knobs) k.updateText();
     }
-    if(audioPanel.isVisible()) audioPanel.showMults(cvPanel);
-    if (cvPanel.isVisible()) {
-      bool patched = std::any_of(synth.waveRowsIn.begin(), synth.waveRowsIn.end(),
-                                 [](auto *v){ return v->load() == 1; });
-      patched |= std::any_of(synth.clockRows.begin(), synth.clockRows.end(),
-                             [](auto *v){ return v->load() == 1; });
-      patched |= std::any_of(synth.utilityLinks.begin(), synth.utilityLinks.end(),
-                             [](auto *v){ return v->load() == 2; });
-      if (cvPanel.firstToOsc != patched) {
-        cvPanel.firstToOsc = patched;
-        cvPanel.repaint();
+    if (drawer.isVisible()) {
+      if (audioPanel.isVisible()) audioPanel.showMults(cvPanel);
+      if (cvPanel.isVisible()) {
+        auto uses = [](auto &rows, float value) {
+          return std::any_of(rows.begin(), rows.end(), [value](auto *v) { return v->load() == value; });
+        };
+        const bool patched = uses(synth.waveRowsIn, 1) || uses(synth.clockRows, 1) || uses(synth.utilityLinks, 2);
+        if (cvPanel.firstToOsc != patched) {
+          cvPanel.firstToOsc = patched;
+          cvPanel.repaint();
+        }
       }
+      if (mixer.isVisible()) mixer.refresh();
+      if (controls.isVisible()) controls.refreshTunes();
+      if (routing.isVisible())
+        routing.update(synth.clockMs.load(), synth.unison->load() > 0, synth.leftMs.load());
     }
-    if (mixer.isVisible())
-      mixer.refresh();
-    if (controls.isVisible())
-      controls.refreshTunes();
-    if (routing.isVisible())
-      routing.update(synth.clockMs.load(), synth.unison->load() > 0,
-                     synth.leftMs.load());
-    if (arpPanel.isVisible()) {
-      arpPanel.setFollowing(synth.clockPatched());
-      arpPanel.update(synth.arpNote.load(), synth.arpHz.load());
-    }
-    repaint(890, 0, 70, 65);
+    repaintMeter();
   }
+  Rectangle<int> meterArea() const { return {1226, 9, 96, 26}; }
+  void repaintMeter() { repaint((meterArea().toFloat() * (float(getWidth()) / baseWidth)).getSmallestIntegerContainer()); }
   void handleNoteOn(MidiKeyboardState *, int, int n, float v) override {
-    synth.bridge.handleIncomingMidiMessage(nullptr,
-                                           MidiMessage::noteOn(1, n, v));
+    synth.bridge.handleIncomingMidiMessage(nullptr, MidiMessage::noteOn(1, n, v));
   }
   void handleNoteOff(MidiKeyboardState *, int, int n, float) override {
     synth.bridge.handleIncomingMidiMessage(nullptr, MidiMessage::noteOff(1, n));
   }
   void resized() override {
-    strip.setBounds(10, 59, 940, 36);
-    bay.setBounds(10, 276, 940, 286);
-    controls.setBounds(bay.getBounds());
-    routing.setBounds(bay.getBounds());
-    modPanel.setBounds(bay.getBounds());
-    arpPanel.setBounds(bay.getBounds());
-    audioPanel.setBounds(bay.getBounds());
-    fxPanel.setBounds(bay.getBounds());
-    jackPanel.setBounds(bay.getBounds());
-    cvPanel.setBounds(bay.getBounds());
-    mixer.setBounds(bay.getBounds());
-    int tabX = 471;
-    for (auto *button :
-         {&sound, &mixButton, &flow, &modButton, &arpButton, &studio,
-          &audioButton, &jackButton, &cvButton, &fxButton}) {
-      int width =
-          button == &sound || button == &studio || button == &audioButton ? 56
-          : button == &flow                                               ? 44
-          : button == &fxButton || button == &cvButton || button == &jackButton
-              ? 36
-              : 40;
-      button->setBounds(tabX, 16, width, 34);
-      tabX += width + 2;
+    synth.editorWidth = getWidth();
+    content.setBounds(0, 0, baseWidth, baseHeight);
+    content.setTransform(AffineTransform::scale(float(getWidth()) / baseWidth));
+    undo.setBounds(12, 8, 56, 28);
+    redo.setBounds(73, 8, 56, 28);
+    strip.setBounds(153, 4, 632, 36);
+    ideas.setBounds(809, 8, 116, 28);
+    view.setBounds(930, 8, 152, 28);
+    unplug.setBounds(1087, 8, 96, 28);
+    plateSwitch.setBounds(1346, 8, 46, 28);
+    more.setBounds(1397, 8, 191, 28);
+    hints.setBounds(0, baseHeight - hintHeight, baseWidth, hintHeight);
+    const int y = barHeight + roundToInt(916 * unit);
+    drawer.setBounds(0, y, baseWidth, baseHeight - hintHeight - y);
+    int row = 0;
+    for (auto &page : drawer.pages) {
+      page.tab->setBounds(16, 22 + 28 * row++, 222, 28);
+      page.body->setBounds(254, 18, 940, 286);
     }
-    ember.setBounds(394, 16, 76, 34);
-    plateSwitch.setBounds(139, 16, 34, 34);
-    wave.setBounds(180, 16, 95, 34);
-    voices.setBounds(279, 16, 112, 34);
-    for (int i = 0; i < 8; ++i)
-      knobs[i].setBounds(16 + 116 * i, 146, 116, 112);
-    keys.setBounds(16, getHeight() - 166, 928, 150);
-    front.setBounds(0, 0, 1400, 690);
-    panelButton.setBounds(10, 59, 104, 36);
-    if (front.isVisible()) keys.setBounds(188, 543, 1203, 137);
-    keys.setKeyWidth(front.isVisible() ? 41.5f : 32.f);
+    wave.setBounds(1346, 184, 226, 32);
+    ember.setBounds(1218, 222, 356, 32);
+    done.setBounds(1222, 262, 350, 30);
   }
   void paint(Graphics &g) override {
-    g.fillAll(base);
-    modulePlate(g, {10, 106, 354, 162}, synth.colourPanels ? leafPlate : printInk);
-    modulePlate(g, {370, 106, 110, 162}, printInk);
-    modulePlate(g, {486, 106, 226, 162}, printInk);
-    modulePlate(g, {718, 106, 232, 162}, synth.colourPanels ? redPlate : printInk);
-
-    g.setColour(ink);
-    g.setFont(panelType(24,.042f,true));
-    g.drawFittedText("BENTRIARCH", 12, 8, 121, 48, Justification::centredLeft, 1);
-    g.setFont(panelType(16,.045f));
-    for (int i = 0; i < 8; ++i) {
-      g.setColour(knobs[i].lightPlate ? printInk : ink);
-      g.drawText(String(names[i]).toUpperCase(), 16 + i * 116, 118, 116, 26, Justification::centred);
+    g.fillAll(Panel::black);
+    g.addTransform(content.getTransform());
+    const Rectangle<float> rail(0, 0, float(baseWidth), float(barHeight));
+    g.setGradientFill(ColourGradient(Colour(0xff2f2f32), 0, 0, Colour(0xff1a1a1c), 0, rail.getBottom(), false));
+    g.fillRect(rail);
+    Panel::grain(g, rail, .15f);
+    g.setColour(Colours::white.withAlpha(.12f));
+    g.fillRect(rail.withHeight(1));
+    g.setColour(Colours::black.withAlpha(.8f));
+    g.fillRect(rail.withTop(rail.getBottom() - 1.5f));
+    for (float x : {141.f, 797.f, 1195.f, 1334.f}) {
+      g.setColour(Colours::black.withAlpha(.7f));
+      g.fillRect(x, 9.f, 1.2f, 26.f);
+      g.setColour(Colours::white.withAlpha(.13f));
+      g.fillRect(x + 1.2f, 9.f, 1.f, 26.f);
     }
     g.setColour(ink);
-
-    float level = 1 + Decibels::gainToDecibels(peak, -60.f) / 60;
-    for (int i = 0; i < 9; ++i) {
-      g.setColour(i < level * 9 ? (i > 7 ? coral : mint) : panel);
-      g.fillRect(935, 49 - i * 4, 11, 3);
-    }
+    g.setFont(Panel::legend(17));
+    g.drawText("Out", 1205, 9, 26, 27, Justification::centredLeft);
+    const float level = 1 + Decibels::gainToDecibels(peak, -60.f) / 60;
+    const auto area = meterArea().toFloat();
+    static const Colour lamps[]{Colour(0xff8dff4f), Colour(0xfffff27a), Colour(0xffff2a18)};
+    for (int i = 0; i < 7; ++i)
+      Panel::drawLed(g, {area.getX() + 13 + 12.f * i, area.getCentreY()}, lamps[i < 4 ? 0 : i < 6 ? 1 : 2], i < level * 7, 3.4f);
   }
 };
 AudioProcessorEditor *Instrument::createEditor() { return new Editor(*this); }

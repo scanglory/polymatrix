@@ -103,29 +103,30 @@ struct ModPanel final : Component {
     }
   }
   void paint(Graphics &g) override {
-    faceplate(g, {0, 0, 466, 286});
-    faceplate(g, {474, 0, 210, 286});
-    faceplate(g, {692, 0, 248, 286});
-    auto label = [&](String t, int x, int y, int w, Colour c) {
-      g.setFont(FontOptions(14, Font::bold));
-      g.setColour(c);
-      g.drawText(t, x, y, w, 21, Justification::centred);
-    };
-    label("MAIN MODULATION", 0, 7, 466, violet);
-    label("AUX LFO", 474, 7, 210, mint);
-    label("EXPRESSION", 692, 7, 248, gold);
-    label("Waveform", 15, 32, 212, ink);
-    label("Pitch group", 242, 32, 208, ink);
-    label("Waveform", 490, 32, 174, ink);
+    Panel::Print p{*this, g};
+    p.plate({0, 0, 466, 286});
+    p.plate({474, 0, 210, 286});
+    p.plate({692, 0, 248, 286}, Panel::yellow);
+    p.knobs(*this);
+    p.title("MAIN MODULATION", 0, 6, 466, 26);
+    p.title("AUX LFO", 474, 6, 210, 26);
+    p.title("EXPRESSION", 692, 6, 248, 26);
+    p.text("Waveform", 15, 33, 212, 22);
+    p.text("Pitch group", 242, 33, 208, 22);
+    p.text("Waveform", 490, 33, 178, 22);
+    // Boxed in the colour of the section each amount reaches.
     const char *names[] = {"Rate",      "Pitch", "Cutoff", "Width",
                            "Wheel min", "Rate",  "Cutoff"};
+    const Colour reach[]{{}, Panel::blue, Panel::green, Panel::blue, {}, {}, Panel::green};
     for (int i = 0; i < 7; i++)
-      label(names[i], dials[i].getX(), 108, dials[i].getWidth(), ink);
-    label("Velocity", 708, 56, 125, ink);
-    label("Pressure", 708, 161, 125, ink);
-    label("Key curve", 698, 250, 109, gold);
-    label("Pitch bend", 226, 248, 112, violet);
-    g.setColour(base);
-    g.drawHorizontalLine(136, 705, 927);
+      if (reach[i].isTransparent())
+        p.text(names[i], dials[i].getX(), 107, dials[i].getWidth(), 23);
+      else
+        p.boxed(names[i], dials[i].getX(), 107, dials[i].getWidth(), 23, reach[i]);
+    p.text("Velocity", 708, 59, 125, 23);
+    p.text("Pressure", 708, 164, 125, 23);
+    p.text("Key curve", 702, 250, 105, 23);
+    p.text("Pitch bend", 226, 249, 112, 23);
+    p.rule(705, 137.5f, 927, 137.5f);
   }
 };

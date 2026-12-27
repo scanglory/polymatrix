@@ -1,286 +1,308 @@
-void checkInstrumentPanel() {
+// The front panel, driven through the same mouse handlers and choices used live.
+struct FrontCheck {
   Instrument synth;
-  synth.prepareToPlay(48000,128);
-  Editor ui(synth);
-  auto &f=ui.front;
-  auto require=[](bool ok,int line=__builtin_LINE()) { if(!ok) throw std::runtime_error("instrument panel regression at line "+std::to_string(line)); };
-  {
-    auto &keys=ui.keys;
-    require(keys.ivory.getWidth()==160 && keys.ebony.getWidth()==112);
-    require(ui.skin.fader.getWidth()==176 && ui.skin.tyre.getHeight()==304);
-    for(int note=36;note<=84;++note) {
-      auto area=keys.getRectangleForKey(note);
-      require(area.getWidth()>12 && area.getHeight()>70);
-      auto point=Point<int>(roundToInt(area.getCentreX()),roundToInt(area.getBottom()-28));
-      auto snapshot=[&] {
-        auto image=keys.createComponentSnapshot(keys.getLocalBounds());
-        std::array<Colour,45> pixels{};
-        int index=0;
-        for(int y=-2;y<=2;++y)
-          for(int x=-4;x<=4;++x)
-            pixels[index++]=image.getPixelAt(point.x+x,point.y+y);
-        return pixels;
-      };
-      auto initial=snapshot();
-      ui.state.noteOn(1,note,.75f);
-      if(snapshot()==initial) throw std::runtime_error("No depression for note "+std::to_string(note));
-      ui.state.noteOff(1,note,0);
-      require(snapshot()==initial);
-    }
-    auto indicator=[](Slider &s,double v) {
-      s.setValue(v,dontSendNotification);
-      auto image=s.createComponentSnapshot(s.getLocalBounds());
-      for(int y=5;y<image.getHeight()-5;++y)
-        if(image.getPixelAt(image.getWidth()/2,y).getRed()<90) return y;
-      return -1;
-    };
-    for(auto *slider:{&f.pitch,&f.wheel}) {
-      auto initial=slider->getValue();
-      int low=indicator(*slider,slider->getMinimum());
-      int high=indicator(*slider,slider->getMaximum());
-      if(high<0 || low-high<=37) throw std::runtime_error("Wheel positions "+std::to_string(low)+" / "+std::to_string(high));
-      slider->setValue(initial,dontSendNotification);
-    }
-    auto header=panelType(16,.065f,true);
-    auto legend=panelType(13,.028f);
-    std::cout<<"Panel lettering "<<header.getTypefacePtr()->getName()<<" and "
-             <<legend.getTypefacePtr()->getName()<<", "<<f.labels.size()<<" captions, "
-             <<"49 key presses and releases, both wheel endpoints PASS"<<std::endl;
+  std::unique_ptr<Editor> window;
+  AudioBuffer<float> audio{2, 256};
+  MidiBuffer midi;
+  FrontCheck() {
+    synth.prepareToPlay(48000, 256);
+    window = std::make_unique<Editor>(synth);
   }
-  for(auto &lens:f.lenses)
-    require(lens.getWidth()==96 && lens.getHeight()==96 && lens.getPixelAt(0,0).isTransparent());
-  auto lensPixel=[&](unsigned state) {
-    f.lastLights=state;
-    auto image=f.createComponentSnapshot({f.leds[3]-10,303,20,20},true,1.f);
-    return image.getPixelAt(10,10);
+  static void require(bool ok, int line = __builtin_LINE()) {
+    if (!ok) throw std::runtime_error("front panel regression at line " + std::to_string(line));
+  }
+  InstrumentPanel &front() { return window->front; }
+  PanelCables &cables() { return window->front.cables; }
+  int find(const char *title) { return InstrumentPanel::find(title); }
+  float plug(const char *title) { return front().raw(plugId(find(title) - outCount)); }
+  MouseEvent mouse(Point<float> p, Point<float> from, int keys = ModifierKeys::leftButtonModifier, int clicks = 1) {
+    return MouseEvent(Desktop::getInstance().getMainMouseSource(), p, ModifierKeys(keys), 1, 0, 0, 0, 0,
+                      &cables(), &cables(), Time(), from, Time(), clicks, p != from);
+  }
+  void drag(Point<float> a, Point<float> b, int keys = 0) {
+    keys |= ModifierKeys::leftButtonModifier;
+    cables().mouseDown(mouse(a, a, keys));
+    for (int i = 1; i <= 8; ++i) cables().mouseDrag(mouse(a + (b - a) * (i / 8.f), a, keys));
+    cables().mouseUp(mouse(b, a, keys));
+  }
+  void drag(const char *a, const char *b, int keys = 0) { drag(PanelCables::place(find(a)), PanelCables::place(find(b)), keys); }
+  void block() {
+    audio.clear();
+    midi.clear();
+    synth.processBlock(audio, midi);
+    front().refresh();
+  }
+};
+void checkCableHands() {
+  FrontCheck t;
+  auto &c = t.cables();
+  auto &f = t.front();
+  auto require = [](bool ok, int line = __builtin_LINE()) { FrontCheck::require(ok, line); };
+  // Every socket can be grabbed: no knob, switch or lamp covers its centre.
+  for (int n = 0; n < PanelCables::nodeCount; ++n) {
+    const auto at = PanelCables::place(n);
+    require(!f.controlAt(at) && c.nodeAt(at) == n);
+    for (int m = 0; m < PanelCables::nodeCount; ++m) require(c.fit(n, m) == c.fit(m, n));
+  }
+  t.drag("LFO triangle out", "Filter cutoff 1 in");
+  require(c.count() == 1 && t.plug("Filter cutoff 1 in") == t.find("LFO triangle out") + 1);
+  // Moving either end keeps one cable.
+  t.drag("Filter cutoff 1 in", "Filter cutoff 2 in");
+  require(c.count() == 1 && !t.plug("Filter cutoff 1 in") && t.plug("Filter cutoff 2 in"));
+  t.drag("LFO triangle out", "LFO square out");
+  require(c.count() == 1 && t.plug("Filter cutoff 2 in") == t.find("LFO square out") + 1);
+  // Alt-drag starts another cable from a used output.
+  t.drag("LFO square out", "Delay mix in", ModifierKeys::altModifier);
+  require(c.count() == 2 && t.plug("Filter cutoff 2 in") == t.plug("Delay mix in"));
+  // An input holds one cable. The newcomer replaces it.
+  t.drag("Modulation wave out", "Delay mix in");
+  require(c.count() == 2 && t.plug("Delay mix in") == t.find("Modulation wave out") + 1);
+  // Two outputs never join, and the attempt changes nothing.
+  t.drag("Oscillator 1 wave out", "Oscillator 2 wave out");
+  require(c.count() == 2 && c.fixed < 0);
+  // Dropped in open space, a cable is unplugged. Undo brings it back whole.
+  f.commit();
+  const auto steps = f.past.size();
+  t.drag(PanelCables::place(t.find("Delay mix in")), {1900, 960});
+  f.commit();
+  require(c.count() == 1 && f.past.size() == steps + 1);
+  f.replay(false);
+  require(c.count() == 2 && t.plug("Delay mix in"));
+  f.replay(true);
+  require(c.count() == 1);
+  // Moving a plug is one undo step, though it changes two sockets.
+  t.drag("Filter cutoff 2 in", "Filter cutoff 1 in");
+  f.commit();
+  f.replay(false);
+  require(!t.plug("Filter cutoff 1 in") && t.plug("Filter cutoff 2 in"));
+  // Click one socket, then another. Escape puts a held cable away.
+  const auto from = PanelCables::place(t.find("Modulation noise out")), to = PanelCables::place(t.find("Mixer noise in"));
+  auto click = [&](Point<float> at) { c.mouseDown(t.mouse(at, at)); c.mouseUp(t.mouse(at, at)); };
+  click(from);
+  require(c.fixed == t.find("Modulation noise out"));
+  require(c.key(KeyPress(KeyPress::escapeKey)) && c.fixed < 0 && !t.plug("Mixer noise in"));
+  click(from);
+  click(to);
+  require(t.plug("Mixer noise in") && c.fixed < 0);
+  c.mouseDoubleClick(t.mouse(to, to, ModifierKeys::leftButtonModifier, 2));
+  require(!t.plug("Mixer noise in"));
+  // A mult passes one source on, and refuses a second.
+  c.unplugAll();
+  require(c.count() == 0);
+  t.drag("Modulation S/H out", "Mult 1 socket 1");
+  t.drag("Mult 1 socket 2", "Mult 2 socket 1");
+  t.drag("Mult 2 socket 3", "Filter cutoff 1 in");
+  require(c.count() == 3 && c.driver(t.find("Mult 2 socket 4")) == t.find("Modulation S/H out"));
+  t.drag("LFO square out", "Mult 1 socket 3");
+  require(c.count() == 3);
+  // The settings page's attenuator menus are cables too.
+  c.unplugAll();
+  for (int row = 0; row < 3; ++row) {
+    auto &menu = t.window->cvPanel.menus[2 + 4 * row];
+    menu.setSelectedId(ControlVoltage::ampEG + 1, sendNotificationSync);
+    f.refresh();
+    const auto socket = "Attenuator " + std::to_string(row + 1) + " input";
+    require(c.count() == 1 && c.cables[0].from == t.find("Amplitude envelope out") && c.cables[0].to == t.find(socket.c_str()));
+    c.unplug(0);
+    require(c.count() == 0 && menu.getSelectedId() == 1);
+  }
+  std::cout << "74 sockets: drag, move, copy, replace, unplug, click, undo, mults and attenuator menus PASS" << std::endl;
+}
+// Each input must change the sound when a suitable cable reaches it.
+void checkCableSound() {
+  auto render = [](const std::vector<std::pair<const char *, const char *>> &wires, const InstrumentPanel::Idea *idea, float seconds) {
+    FrontCheck t;
+    auto &f = t.front();
+    for (auto [id, v] : std::initializer_list<std::pair<const char *, float>>{
+             {"noise", .4f}, {"wet", .5f}, {"feedback", .4f}, {"wave", 4}, {"cutoff", 900}, {"res", .4f}, {"envDepth", 1.5f},
+             {"mainHz", 6}, {"auxRate", 5}, {"cutAmt", 1}, {"pitchAmt", 60}, {"link", 0}, {"tapBpm", 240}, {"arpOn", 1},
+             {"voices", 0}, {"wheelMin", 1}})
+      f.set(id, v);
+    for (int row = 0; row < 3; ++row) f.set(cvId(5 + 4 * row), .6f);
+    if (idea) f.apply(*idea);
+    for (auto &[a, b] : wires) FrontCheck::require(f.cables.join(t.find(a), t.find(b)));
+    std::vector<float> out;
+    t.window->state.noteOn(1, 57, .8f);
+    t.window->state.noteOn(1, 64, .8f);
+    for (int i = 0; i < int(seconds * 48000 / 256); ++i) {
+      t.audio.clear();
+      t.midi.clear();
+      t.synth.processBlock(t.audio, t.midi);
+      for (int ch = 0; ch < 2; ++ch)
+        out.insert(out.end(), t.audio.getReadPointer(ch), t.audio.getReadPointer(ch) + 256);
+    }
+    for (float v : out)
+      if (!std::isfinite(v) || std::abs(v) > 8) throw std::runtime_error("a cable made the output unstable");
+    return out;
   };
-  auto dark=lensPixel(0), ruby=lensPixel(8), amber=lensPixel(24), green=lensPixel(40);
-  require(ruby.getRed()>dark.getRed()+60 && ruby.getRed()>ruby.getGreen());
-  require(amber.getGreen()>ruby.getGreen() && green.getGreen()>green.getRed());
-  f.lastLights=0;
-  std::cout<<"Panel lens off, red, amber and green at native scale PASS"<<std::endl;
-  auto &atlas=ui.bay.plugs;
-  require(atlas.getWidth()==768 && atlas.getHeight()==2048);
-  for(int pose=0;pose<8;++pose) {
-    require(PatchPanel::plugPose(5.f*pose)==pose);
-    for(int x=0;x<768;++x)
-      for(int edge:{0,255}) require(atlas.getPixelAt(x,256*pose+edge).getAlpha()==0);
-    for(int col=0;col<6;++col)
-      require(atlas.getPixelAt(128*col+64,256*pose+152).getAlpha()>240);
+  auto differs = [](const std::vector<float> &a, const std::vector<float> &b) {
+    double d = 0, e = 0;
+    for (size_t i = 0; i < a.size(); ++i) { d += std::pow(a[i] - b[i], 2); e += a[i] * a[i]; }
+    return std::sqrt(d / std::max(e, 1.e-9));
+  };
+  auto partner = [](const InSocket &in) {
+    return in.feeds == Feeds::mixer ? "Modulation noise out"
+         : in.suits & sounds && in.feeds != Feeds::attenuator ? "Oscillator 4 wave out"
+         : in.suits == pulses ? "LFO square out" : "LFO triangle out";
+  };
+  std::map<String, std::vector<float>> plain;
+  std::vector<std::string> silent;
+  for (auto &in : inSockets) {
+    // Attenuator sockets are heard through the attenuator's own output.
+    std::vector<std::pair<const char *, const char *>> base;
+    static const char *const rows[]{"Attenuator 1 output", "Attenuator 2 output", "Attenuator 3 output"},
+        *const feeds[]{"Attenuator 1 input", "Attenuator 2 input", "Attenuator 3 input"};
+    if (in.feeds == Feeds::attenuator || in.feeds == Feeds::attenuatorControl) base = {{rows[in.index], "Filter cutoff 1 in"}};
+    if (in.feeds == Feeds::attenuatorControl) base.push_back({"Amplitude envelope out", feeds[in.index]});
+    if (in.feeds == Feeds::control && in.index == ControlVoltage::auxRate) base = {{"LFO triangle out", "Filter cutoff 1 in"}};
+    auto wired = base;
+    const bool ownLfo = in.feeds == Feeds::control && in.index == ControlVoltage::auxRate;
+    wired.push_back({ownLfo ? "Modulation wave out" : partner(in), in.title});
+    String key;
+    for (auto &w : base) key << w.first << w.second;
+    if (!plain.count(key)) plain[key] = render(base, nullptr, .8f);
+    if (differs(plain[key], render(wired, nullptr, .8f)) < .02) silent.push_back(in.title);
   }
-  require(PatchPanel::plugPose(500)==7);
-  std::cout<<"48 Blender plug tiles, transparent pose boundaries and lift range PASS"<<std::endl;
-  for(float end : {-480.f,0.f,480.f})
-    for(float height : {-18.f,24.f,81.f})
-      for(float sway : {-69.f,0.f,69.f}) {
+  if (!silent.empty()) {
+    std::string all;
+    for (auto &s : silent) all += s + "; ";
+    throw std::runtime_error("cables with no effect: " + all);
+  }
+  std::cout << inCount << " input sockets change the sound when a cable is plugged in PASS" << std::endl;
+  const auto dry = render({}, nullptr, 1.6f);
+  for (auto &idea : InstrumentPanel::ideas()) {
+    const auto wet = render({}, &idea, 1.6f);
+    float peak = 0;
+    for (float v : wet) peak = std::max(peak, std::abs(v));
+    if (peak < .01f || differs(dry, wet) < .1) throw std::runtime_error(std::string("patch idea is not heard: ") + idea.name);
+  }
+  std::cout << InstrumentPanel::ideas().size() << " ready-made patches are audible and stable PASS" << std::endl;
+}
+void checkInstrumentPanel() {
+  FrontCheck t;
+  auto &ui = *t.window;
+  auto &f = t.front();
+  auto require = [](bool ok, int line = __builtin_LINE()) { FrontCheck::require(ok, line); };
+  auto &synth = t.synth;
+  for (int note = 36; note <= 84; ++note) {
+    const auto area = ui.keys.getRectangleForKey(note).getSmallestIntegerContainer();
+    auto picture = [&] {
+      auto image = ui.keys.createComponentSnapshot(area.withTrimmedTop(area.getHeight() * 3 / 4), true, .5f);
+      std::vector<uint32> pixels;
+      for (int y = 0; y < image.getHeight(); y += 2)
+        for (int x = 0; x < image.getWidth(); x += 2) pixels.push_back(image.getPixelAt(x, y).getARGB());
+      return pixels;
+    };
+    const auto rest = picture();
+    ui.state.noteOn(1, note, .75f);
+    if (picture() == rest) throw std::runtime_error("No depression for note " + std::to_string(note));
+    ui.state.noteOff(1, note, 0);
+    require(picture() == rest);
+  }
+  // Cast shadows must fade out inside their frame, or they show a cut edge.
+  const auto &art = Panel::art();
+  const std::tuple<const Image *, int, int> sheets[]{{&art.knob, 168, 168}, {&art.knobShadow, 256, 256}, {&art.selector, 320, 320},
+                                                     {&art.jack, 168, 168}, {&art.toggle, 224, 224}, {&art.button, 160, 160},
+                                                     {&art.slider, art.slider.getWidth(), art.slider.getHeight()}, {&art.plug, 288, 288}};
+  for (auto [sheet, w, h] : sheets) {
+    require(sheet->getWidth() % w == 0 && sheet->getHeight() % h == 0);
+    for (int y = 0; y < sheet->getHeight(); ++y)
+      for (int x = 0; x < sheet->getWidth(); ++x)
+        if (x % w == 0 || x % w == w - 1 || y % h == 0 || y % h == h - 1) require(sheet->getPixelAt(x, y).getAlpha() < 3);
+  }
+  std::cout << "49 key presses and releases, uncut artwork shadows PASS" << std::endl;
+  for (float end : {-480.f, 0.f, 480.f})
+    for (float height : {-18.f, 24.f, 81.f})
+      for (float sway : {-69.f, 0.f, 69.f}) {
         Path cable;
-        PatchPanel::flex(cable,0,0,end,height,height*.5f,sway);
+        PatchPanel::flex(cable, 0, 0, end, height, height * .5f, sway);
         Path::Iterator it(cable);
-        require(it.next() && it.elementType==Path::Iterator::startNewSubPath);
-        require(it.next() && it.elementType==Path::Iterator::cubicTo && it.x1==0 && it.y1>0);
-        auto x=2*it.x3-it.x2, y=2*it.y3-it.y2;
-        require(it.next() && it.elementType==Path::Iterator::cubicTo);
-        require(it.x1==x && it.y1==y && it.x2==end && it.y2<height);
-        require(it.x3==end && it.y3==height && !it.next());
+        require(it.next() && it.elementType == Path::Iterator::startNewSubPath);
+        require(it.next() && it.elementType == Path::Iterator::cubicTo && it.x1 == 0 && it.y1 > 0);
+        auto x = 2 * it.x3 - it.x2, y = 2 * it.y3 - it.y2;
+        require(it.next() && it.elementType == Path::Iterator::cubicTo);
+        require(it.x1 == x && it.y1 == y && it.x2 == end && it.y2 < height);
+        require(it.x3 == end && it.y3 == height && !it.next());
       }
-  std::cout<<"27 cable positions, continuous tangent and sleeve alignment PASS"<<std::endl;
-  require(f.isVisible() && f.ports.size()==18);
-  auto layout=[&] { for(auto *child:f.getChildren()) {
-    require(child->getBottom()<=690);
-    if(child->getY()>=100 && child->getY()<532) require(child->getBottom()<=532);
-    for(auto *other:f.getChildren())
-      if(child!=other && child->isVisible() && other->isVisible() && child->getBounds().intersects(other->getBounds()))
-        throw std::runtime_error("overlap "+child->getBounds().toString().toStdString()+" / "+other->getBounds().toString().toStdString());
-  }};
-  layout();
-  f.patch(2);
-  f.patch(12);
-  require(synth.depth(30)==.25f);
-  f.depth.setValue(-40,sendNotificationSync);
-  require(std::abs(synth.depth(30)+.4f)<.0001f);
-  auto path=f.cablePath(30);
-  require(f.hit(path.getPointAlongPath(path.getLength()*.5f))==30);
-  f.drag(12,{f.centre(13),145});
-  require(synth.depth(30)!=0);
-  f.release({f.centre(13),145});
-  require(synth.depth(30)==0 && std::abs(synth.depth(31)+.4f)<.0001f);
-  f.drag(2,{f.centre(1),145});
-  f.release({f.centre(1),145});
-  require(synth.depth(31)==0 && std::abs(synth.depth(19)+.4f)<.0001f);
-  f.drag(1,{f.centre(12),145});
-  f.release({f.centre(12),145});
-  require(synth.depth(18)==.25f && synth.depth(19)!=0);
-  f.disconnect.onClick();
-  require(synth.depth(18)==0);
-  f.patch(13);
-  f.disconnect.onClick();
-  require(synth.depth(19)==0);
-  require(synth.depth(30)==0);
+  std::cout << "27 cable positions, continuous tangent and sleeve alignment PASS" << std::endl;
+  // A typed value lands on what the readout says, in its own units.
+  auto typed = [&](Panel::Control &k, const char *text, const char *shown) {
+    f.type(k, text);
+    if (const auto got = k.getTextFromValue(k.getValue()); got != shown)
+      throw std::runtime_error("typing " + std::string(text) + " gave " + got.toStdString());
+  };
+  typed(*f.cutoff, "2 khz", "2.00 kHz");
+  typed(*f.cutoff, "300", "300 Hz");
+  for (auto *k : f.knobs)
+    if (k->getName() == "osc2Tune") typed(*k, "-5 semitones", "-5 semitones");
   f.multi->onClick();
-  require(f.multi->glow && f.raw("trigger")==1);
+  require(f.multi->lit && f.raw("trigger") == 1);
   ui.arpPanel.tapAt(1000);
   ui.arpPanel.tapAt(1500);
   f.refresh();
-  require(f.tap->glow && f.raw("tapBpm")==120);
+  require(f.tap->lit && f.raw("tapBpm") == 120);
   ui.arpPanel.host.onClick();
-  f.set("division",5);
-  f.set("echoClock",1);
-  AudioBuffer<float> audio(2,128);
-  audio.clear();
-  MidiBuffer midi;
-  synth.processBlock(audio,midi);
-  f.refresh();
-  require(!f.tap->glow && (f.lastLights&47)==47);
-  layout();
-  auto block=[&] {
-    audio.clear();
-    midi.clear();
-    synth.processBlock(audio,midi);
-    f.refresh();
-  };
-  auto start=Time::getMillisecondCounterHiRes();
-  auto ms=f.raw("timeMs"), offset=f.raw("offsetMs");
+  f.set("division", 5);
+  f.set("echoClock", 1);
+  t.block();
+  require(!f.tap->lit && (f.lastLights & 47) == 47);
+  const auto start = Time::getMillisecondCounterHiRes();
+  const auto ms = f.raw("timeMs"), offset = f.raw("offsetMs");
   f.delayTap->onClick();
-  require(!f.raw("division") && !f.delayTap->glow && f.freeTime->isVisible());
-  f.set("echoClock",0);
-  f.delayPress(start,100);
-  require(f.delayTap->glow && f.raw("echoClock")==1 && f.raw("division")==5);
+  require(!f.raw("division") && !f.delayTap->lit && f.freeTime->isVisible());
+  f.set("echoClock", 0);
+  f.delayPress(start, 100);
+  require(f.delayTap->lit && f.raw("echoClock") == 1 && f.raw("division") == 5);
   require(f.syncTime->isVisible() && !f.freeSpacing->isVisible());
-  f.syncTime->setValue(3,sendNotificationSync);
-  f.syncSpacing->setValue(1,sendNotificationSync);
-  require(f.raw("division")==3 && f.raw("echoLeft")==4);
-  f.syncTime->setValue(4,sendNotificationSync);
-  require(f.raw("echoLeft")==5 && f.syncSpacing->getValue()==1);
-  f.syncTime->setValue(3,sendNotificationSync);
-  f.set("ember",1);
-  f.set("cross",0);
+  f.syncTime->setValue(3, sendNotificationSync);
+  f.syncSpacing->setValue(1, sendNotificationSync);
+  require(f.raw("division") == 3 && f.raw("echoLeft") == 4);
+  f.syncTime->setValue(4, sendNotificationSync);
+  require(f.raw("echoLeft") == 5 && f.syncSpacing->getValue() == 1);
+  f.syncTime->setValue(3, sendNotificationSync);
+  f.set("ember", 1);
+  f.set("cross", 0);
   f.refresh();
-  require(f.ping->glow);
+  require(f.ping->lit);
   f.ping->onClick();
-  require(!f.ping->glow && f.raw("cross")==1);
+  require(!f.ping->lit && f.raw("cross") == 1);
   f.ping->onClick();
-  require(f.ping->glow && f.raw("cross")==2);
-  f.delayPress(start,800);
+  require(f.ping->lit && f.raw("cross") == 2);
+  f.delayPress(start, 800);
   require(f.armingTap && !f.tapped());
-  f.delayPress(start+10,30);
-  f.delayPress(start+410,30);
-  require(!f.tapped() && f.delayTap->getButtonText()=="TAP 2/3");
-  f.delayPress(start+810,30);
-  require(f.tapped() && !f.armingTap && f.raw("delayBpm")==150);
-  block();
-  require(synth.clockMs==200 && synth.leftMs==300 && (f.lastLights&48u)==0);
-  require(f.delayTap->glow && f.clockMenu->getSelectedId()==5);
-  require(f.delayReadout=="L 300   R 200 ms");
-  if(File::getCurrentWorkingDirectory().getChildFile("build").isDirectory()) {
-    auto stream=File::getCurrentWorkingDirectory().getChildFile("build/Delay-Panel.png").createOutputStream();
-    require(stream!=nullptr);
-    stream->setPosition(0);
-    stream->truncate();
-    require(PNGImageFormat().writeImageToStream(ui.createComponentSnapshot({1131,96,162,441},true,2),*stream));
+  f.delayPress(start + 10, 30);
+  f.delayPress(start + 410, 30);
+  require(!f.tapped() && f.tapStatus().contains("2 of 3"));
+  f.delayPress(start + 810, 30);
+  require(f.tapped() && !f.armingTap && f.raw("delayBpm") == 150);
+  t.block();
+  require(synth.clockMs == 200 && synth.leftMs == 300 && (f.lastLights & 48u) == 0);
+  int red = 0, yellow = 0;
+  for (int i = 0; i < 150; ++i) {
+    const auto prev = f.lastLights;
+    t.block();
+    const auto rising = f.lastLights & ~prev;
+    red += bool(rising & 8u);
+    yellow += bool(rising & 64u);
   }
-  int red=0,yellow=0;
-  for(int i=0;i<300;++i) {
-    auto prev=f.lastLights;
-    block();
-    auto rising=f.lastLights & ~prev;
-    red+=bool(rising&8u);
-    yellow+=bool(rising&64u);
-  }
-  require(red==4 && yellow==2);
-  f.delayPress(start+1700,850);
-  block();
+  require(red == 4 && yellow == 2);
+  f.delayPress(start + 1700, 850);
+  t.block();
   require(!f.tapped() && !f.raw("division") && !f.raw("delayTapActive"));
   require(f.freeTime->isVisible() && f.freeSpacing->isVisible() && !f.syncTime->isVisible());
-  require(f.raw("timeMs")==ms && f.raw("offsetMs")==offset);
-  f.set("longDelay",1);
-  block();
-  require(f.freeTime->isEnabled() && f.freeSpacing->isEnabled());
-  f.set(clockRowId(4),2);
-  f.delayPress(start+1800,10);
-  require(f.raw(clockRowId(4))==2 && f.raw("division")==3);
-  block();
-  require(f.delayReadout=="Waiting for clock" && f.clockMenu->getSelectedId()==7);
-  f.clockMenu->setSelectedId(2,sendNotificationSync);
-  block();
-  require(!f.raw(clockRowId(4)) && f.raw("echoClock")==1 && synth.clockMs>0);
-  f.syncSpacing->setValue(0,sendNotificationSync);
-  block();
-  require(synth.leftMs==synth.clockMs && f.raw("echoLeft")==3);
-  layout();
-  std::cout<<"Delay free, sync, independent tap, 150 BPM lights, left 300 / right 200 ms, Ping Pong and utility source PASS"<<std::endl;
-  for(auto &c:f.controls)
-    if(c.id=="cutoff") {
-      c.dial->setValue(800,sendNotificationSync);
-      require(std::abs(ui.knobs[0].getValue()-800)<.1);
-      ui.knobs[0].setValue(500,sendNotificationSync);
-      require(std::abs(c.dial->getValue()-500)<.1);
-    }
-  std::cout<<"Panel bounds, shared cutoff, signed cable, tap, trigger and clock lights PASS"<<std::endl;
-}
-// Capture a patch gesture with live processor clocks at 60 frames per second.
-void renderFrontGesture() {
-  Instrument synth;
-  synth.prepareToPlay(48000,800);
-  Editor ui(synth);
-  auto &f=ui.front;
-  auto &b=ui.bay;
-  f.set("arpOn",1);
-  f.set("arpHold",1);
-  f.set("tapBpm",140);
-  f.set("trigger",1);
-  f.set("division",3);
-  f.set("echoClock",1);
-  f.set("syncEnable",1);
-  f.set("sync12",1);
-  for(int k:{29,46,59,19,6}) {
-    b.source=k/12;
-    b.target=k%12;
-    b.change(k==19 ? -.4f : .35f);
-  }
-  auto *port=f.ports[12];
-  auto start=port->getBounds().getCentre().toFloat();
-  auto end=f.ports[8]->getBounds().getCentre().toFloat();
-  auto mouse=[&](Point<float> point) {
-    auto offset=port->getPosition().toFloat();
-    return MouseEvent(Desktop::getInstance().getMainMouseSource(),point-offset,
-        ModifierKeys(ModifierKeys::leftButtonModifier),1,0,0,0,0,port,port,
-        Time(),start-offset,Time(),1,point!=start);
-  };
-  auto dir=File::getCurrentWorkingDirectory().getChildFile("build/front-frames");
-  dir.createDirectory();
-  AudioBuffer<float> audio(2,800);
-  MidiBuffer midi;
-  for(int i=0;i<144;i++) {
-    audio.clear();
-    midi.clear();
-    synth.processBlock(audio,midi);
-    f.refresh();
-    if(i==18) static_cast<Component*>(port)->mouseDown(mouse(start));
-    if(i>18 && i<=84) {
-      float t=(i-18)/66.f;
-      auto pt=start+(end-start)*(t*t*(3-2*t));
-      pt.y+=72*std::sin(t*MathConstants<float>::pi);
-      port->mouseDrag(mouse(pt));
-    }
-    if(i==85) port->mouseUp(mouse(end));
-    if(i>=85) {
-      b.seatedAt=Time::getMillisecondCounterHiRes()-(i-85)*1000./60;
-      b.settle((i-85)/60.f);
-    }
-    if(std::abs(synth.depth(i<85 ? 6 : 2)-.35f)>.0001f || synth.depth(i<85 ? 2 : 6)!=0)
-      throw std::runtime_error("front plug release");
-    auto write=[&](File file,Rectangle<int> box,float zoom) {
-      auto stream=file.createOutputStream();
-      if(!stream) throw std::runtime_error("front capture file");
-      stream->setPosition(0);
-      stream->truncate();
-      if(!PNGImageFormat().writeImageToStream(ui.createComponentSnapshot(box,true,zoom),*stream))
-        throw std::runtime_error("front capture image");
-    };
-    if(i==0) write(dir.getSiblingFile("Live-Panel.png"),ui.getLocalBounds(),2);
-    write(dir.getChildFile(String(i).paddedLeft('0',3)+".png"),{0,96,1400,232},1.5f);
-  }
-  std::cout<<"Front socket mouse drag and processor light capture PASS"<<std::endl;
+  require(f.raw("timeMs") == ms && f.raw("offsetMs") == offset);
+  f.set(clockRowId(4), 2);
+  f.delayPress(start + 1800, 10);
+  require(f.raw(clockRowId(4)) == 2 && f.raw("division") == 3);
+  t.block();
+  require(synth.clockMs == 0);
+  f.set(clockRowId(4), 0);
+  t.block();
+  require(f.raw("echoClock") == 1 && synth.clockMs > 0);
+  f.syncSpacing->setValue(0, sendNotificationSync);
+  t.block();
+  require(synth.leftMs == synth.clockMs && f.raw("echoLeft") == 3);
+  std::cout << "Typed values, tap, trigger, 150 BPM lights, left 300 / right 200 ms, Ping Pong and utility source PASS" << std::endl;
 }
 
 // Native editor exercise, including the same socket mouse handlers used live.
@@ -292,7 +314,7 @@ void checkCableMove(bool frames) {
   Editor ui(synth);
   ui.studio.setToggleState(true, sendNotificationSync);
   checkInstrumentPanel();
-  if(frames) renderFrontGesture();
+  checkCableHands();
   auto &bay = ui.bay;
   for (int id=0; id<72; ++id) {
     const auto empty = bay.routeHelp(id);
@@ -336,7 +358,7 @@ void checkCableMove(bool frames) {
     require(stream != nullptr);
     stream->setPosition(0);
     stream->truncate();
-    auto image = ui.createComponentSnapshot({0,268,960,302},true,1.5f);
+    auto image = ui.createComponentSnapshot(ui.getLocalArea(&bay,bay.getLocalBounds()),true,1.5f);
     require(PNGImageFormat().writeImageToStream(image,*stream));
   };
   for (int i=0; i<18; ++i) capture();
